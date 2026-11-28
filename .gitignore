@@ -1,0 +1,25 @@
+# Secretos
+.env
+.env.*
+!.env.example
+
+# Respaldos (contienen flows_cred.json y datos de la BD)
+backups/*
+!backups/.gitkeep
+
+# Node-RED: estado de runtime, credenciales cifradas y dependencias
+services/nodered/data/node_modules/
+services/nodered/data/flows_cred.json
+services/nodered/data/.config.*.json
+services/nodered/data/.*.backup
+services/nodered/data/*.backup
+services/nodered/data/context/
+services/nodered/data/.npm/
+services/nodered/data/.npmrc
+
+# Editores / SO
+.vscode/*
+!.vscode/extensions.json
+.idea/
+Thumbs.db
+.DS_Store

@@ -1,0 +1,12 @@
+# Lo que leen los contenedores Linux va con LF
+* text=auto
+*.js    text eol=lf
+*.json  text eol=lf
+*.sql   text eol=lf
+*.yaml  text eol=lf
+*.yml   text eol=lf
+*.sh    text eol=lf
+.env.example text eol=lf
+# Scripts de Windows
+*.ps1   text eol=crlf
+*.psm1  text eol=crlf

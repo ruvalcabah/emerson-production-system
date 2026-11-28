@@ -1,0 +1,10 @@
+{
+    "name": "wo-pokayoke-nodered",
+    "description": "Palette de Node-RED de work-order-pokayoke. Instalar solo con scripts/nr-install.ps1",
+    "version": "1.0.0",
+    "private": true,
+    "dependencies": {
+        "node-red-contrib-mssql-plus": "0.13.1",
+        "node-red-contrib-postgresql": "0.16.2"
+    }
+}
