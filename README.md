@@ -33,19 +33,21 @@ cd C:\emerson-production-system
 powershell -ExecutionPolicy Bypass -File scripts\bootstrap.ps1
 ```
 
-Crea `.env` con los secretos generados. La primera vez marca como faltantes los datos de SQL Server.
+Crea `.env` con los secretos generados. La primera vez marca como faltantes los datos de abajo.
 
-**3. Completar SQL Server en `.env`**
+**3. Completar `.env`**
 
-`MSSQL_HOST`, `MSSQL_PORT`, `MSSQL_DATABASE`, `MSSQL_USER`, `MSSQL_PASSWORD`.
+- Usuarios: `NR_ADMIN_USER` (editor de Node-RED) y `POSTGRES_USER` (base de datos).
+- SQL Server: `MSSQL_HOST`, `MSSQL_PORT`, `MSSQL_DATABASE`, `MSSQL_USER`, `MSSQL_PASSWORD`.
+- `STATION_NAME`: nombre de la estación (opcional).
 
-**4. Validar**
+**4. Contraseña del editor y validación**
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\bootstrap.ps1
+powershell -ExecutionPolicy Bypass -File scripts\bootstrap.ps1 -SetAdminPassword
 ```
 
-Repetir hasta que no reporte problemas.
+Pide la contraseña del editor y valida todo. Repetir `bootstrap.ps1` (sin parámetros) hasta que no reporte problemas.
 
 **5. Construir y levantar**
 

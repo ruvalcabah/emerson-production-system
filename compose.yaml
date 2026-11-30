@@ -42,9 +42,9 @@ services:
     environment:
       TZ: ${TZ}
       NR_CREDENTIAL_SECRET: ${NR_CREDENTIAL_SECRET:?falta NR_CREDENTIAL_SECRET en .env}
-      # Login del editor opcional (vacío = sin login)
-      NR_ADMIN_USER: ${NR_ADMIN_USER:-app_user}
-      NR_ADMIN_PASSWORD_HASH: ${NR_ADMIN_PASSWORD_HASH:-}
+      # Login del editor (obligatorio)
+      NR_ADMIN_USER: ${NR_ADMIN_USER:?falta NR_ADMIN_USER en .env}
+      NR_ADMIN_PASSWORD_HASH: ${NR_ADMIN_PASSWORD_HASH:?falta NR_ADMIN_PASSWORD_HASH en .env (bootstrap.ps1 -SetAdminPassword)}
       NR_LOG_LEVEL: ${NR_LOG_LEVEL:-info}
       SCANNER_TCP_PORT: ${SCANNER_TCP_PORT:?falta SCANNER_TCP_PORT en .env}
       # SQL Server corporativo (los config nodes leen estas variables)

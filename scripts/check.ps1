@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   - Estado/health de cada servicio y código de salida de timescaledb-dbmate.
-  - Editor: responde; si hay NR_ADMIN_PASSWORD_HASH, verifica que el login esté activo.
+  - Editor: responde y exige login (la Admin API responde 401 sin token).
   - Desde DENTRO de node-red: DNS, TCP y login a SQL Server; login a TimescaleDB y extensión instalada.
   - Puerto del escáner publicado en el host.
   Sale con código 1 si alguna prueba falla.
@@ -44,13 +44,16 @@ Write-Step 'Editor de Node-RED'
 $base = "http://127.0.0.1:$($vars['NR_HTTP_HOST_PORT'])"
 try {
     $login = Invoke-RestMethod -Uri "$base/auth/login" -TimeoutSec 5
-    Add-Result $true "Editor responde en $base"
-    if ($vars['NR_ADMIN_PASSWORD_HASH']) {
-        Add-Result ($login.type -eq 'credentials') "Login del editor activo (tipo: $($login.type))"
-    } else {
-        Write-Info 'Editor sin login (NR_ADMIN_PASSWORD_HASH vacío)'
-    }
+    Add-Result ($login.type -eq 'credentials') "Login del editor activo (tipo: $($login.type))"
 } catch { Add-Result $false "No responde $base/auth/login : $($_.Exception.Message)" }
+try {
+    $null = Invoke-WebRequest -Uri "$base/flows" -UseBasicParsing -TimeoutSec 5
+    Add-Result $false 'GET /flows respondió sin autenticación (el login no protege la Admin API)'
+} catch {
+    $status = $null
+    if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode }
+    Add-Result ($status -eq 401) "GET /flows sin token -> $status (se espera 401)"
+}
 
 # ─── Escáner ─────────────────────────────────────────────────────────────────
 Write-Step 'Puerto del escáner'

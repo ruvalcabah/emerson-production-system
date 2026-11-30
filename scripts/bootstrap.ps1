@@ -7,7 +7,7 @@
   2. Advierte si el repo está dentro de OneDrive.
   3. Crea carpetas (respaldos, lib de Node-RED).
   4. Crea .env desde .env.example si no existe y genera los secretos vacíos (nunca sobrescribe uno existente).
-  5. Opcional: genera el hash bcrypt del usuario del editor (-SetAdminPassword).
+  5. Genera el hash bcrypt de la contraseña del editor (-SetAdminPassword; obligatorio la primera vez).
   6. Valida variables, formatos y que los puertos de host estén libres.
   7. Valida compose.yaml.
   No construye ni levanta contenedores.
@@ -17,7 +17,7 @@
 #>
 [CmdletBinding()]
 param(
-    # Opcional: genera (o regenera) NR_ADMIN_PASSWORD_HASH para activar el login del editor
+    # Genera (o regenera) NR_ADMIN_PASSWORD_HASH: contraseña del login del editor
     [switch]$SetAdminPassword,
     [SecureString]$AdminPassword
 )
@@ -100,16 +100,16 @@ Write-Step 'Validación de .env'
 $vars = Read-DotEnv -FileOnly
 $rawEnv = [IO.File]::ReadAllText($envFile)
 
-$required = 'COMPOSE_PROJECT_NAME', 'TZ', 'NR_HTTP_HOST_PORT', 'NR_CREDENTIAL_SECRET', 'NUXT_HOST_PORT',
+$required = 'COMPOSE_PROJECT_NAME', 'TZ', 'NR_HTTP_HOST_PORT', 'NR_CREDENTIAL_SECRET', 'NR_ADMIN_USER', 'NUXT_HOST_PORT',
     'SCANNER_TCP_PORT', 'SCANNER_TCP_HOST_PORT', 'MSSQL_HOST', 'MSSQL_PORT', 'MSSQL_DATABASE', 'MSSQL_USER', 'MSSQL_PASSWORD',
     'POSTGRES_USER', 'POSTGRES_PASSWORD', 'PG_DATABASE', 'PG_HOST_PORT',
     'DOCKHAND_HOST_PORT', 'DOCKHAND_ENCRYPTION_KEY'
 foreach ($key in $required) {
     if (-not $vars.ContainsKey($key) -or -not $vars[$key]) { $problems.Add("$key está vacío") }
 }
-# Login del editor opcional: solo se valida el formato si hay hash
+# Login del editor obligatorio: el hash debe existir y venir entre comillas simples
 if (-not $vars['NR_ADMIN_PASSWORD_HASH']) {
-    Write-Info 'Editor sin login (NR_ADMIN_PASSWORD_HASH vacío)'
+    $problems.Add('NR_ADMIN_PASSWORD_HASH está vacío: ejecute bootstrap.ps1 -SetAdminPassword')
 } elseif ($rawEnv -notmatch "(?m)^NR_ADMIN_PASSWORD_HASH='\`$2[aby]\`$\d{2}\`$.{53}'\s*$") {
     $problems.Add("NR_ADMIN_PASSWORD_HASH debe ser un hash bcrypt entre comillas simples (use -SetAdminPassword)")
 }

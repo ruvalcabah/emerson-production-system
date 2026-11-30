@@ -66,5 +66,5 @@ Nodos base: `node-red-contrib-mssql-plus@0.13.1`, `node-red-contrib-postgresql@0
 ## Notas
 
 - `settings.js` falla al arrancar si falta `NR_CREDENTIAL_SECRET` (falla explícita).
-- Login del editor opcional: se activa con `scripts\bootstrap.ps1 -SetAdminPassword`; vacío = sin login.
+- Login del editor obligatorio: usuario `NR_ADMIN_USER` en `.env`; la contraseña se fija con `scripts\bootstrap.ps1 -SetAdminPassword`.
 - Node.js 20 de la variante Debian ya no recibe soporte upstream; cambiar de imagen es una decisión explícita (`docs/versions.md`).

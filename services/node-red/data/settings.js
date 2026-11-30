@@ -22,19 +22,13 @@ const credentialSecret = requireEnv(
     'Debe tener al menos 32 caracteres (bootstrap.ps1 la genera).'
 );
 
-// Login del editor opcional: solo se activa si NR_ADMIN_PASSWORD_HASH tiene valor
-const adminPasswordHash = process.env.NR_ADMIN_PASSWORD_HASH || '';
-if (adminPasswordHash && !/^\$2[aby]\$\d{2}\$.{53}$/.test(adminPasswordHash)) {
-    throw new Error('[settings.js] NR_ADMIN_PASSWORD_HASH no es un hash bcrypt válido (debe ir entre comillas simples en .env).');
-}
-const adminAuth = adminPasswordHash ? {
-    type: 'credentials',
-    users: [{
-        username: process.env.NR_ADMIN_USER || 'app_user',
-        password: adminPasswordHash,
-        permissions: '*'
-    }]
-} : undefined;
+// Login del editor obligatorio (el editor queda expuesto en la red de planta)
+const adminUser = requireEnv('NR_ADMIN_USER');
+const adminPasswordHash = requireEnv(
+    'NR_ADMIN_PASSWORD_HASH',
+    (v) => /^\$2[aby]\$\d{2}\$.{53}$/.test(v),
+    'Debe ser un hash bcrypt entre comillas simples en .env (bootstrap.ps1 -SetAdminPassword).'
+);
 
 const validLogLevels = ['fatal', 'error', 'warn', 'info', 'debug', 'trace'];
 const logLevel = process.env.NR_LOG_LEVEL || 'info';
@@ -57,8 +51,14 @@ module.exports = {
     // queda en /data/node_modules; si un nodo está en ambos lados, Node-RED usa el de la imagen.
     nodesDir: ['/usr/src/nodes'],
 
-    // Sin hash en .env el editor queda abierto en la red de planta
-    adminAuth: adminAuth,
+    adminAuth: {
+        type: 'credentials',
+        users: [{
+            username: adminUser,
+            password: adminPasswordHash,
+            permissions: '*'
+        }]
+    },
 
     // httpNodeAuth no se activa: los consumidores actuales de POST /bom no envían autenticación
 

@@ -5,7 +5,7 @@ migración hasta que lo apruebes (Fase 2). En la Fase 1 solo se crea la migraci�
 
 ## 1. Usuario
 
-Un solo usuario, `app_user` (`POSTGRES_USER`, superusuario), decisión del 2026-11-30. Lo usan Node-RED,
+Un solo usuario, `POSTGRES_USER` (superusuario), decisión del 2026-11-30. Lo usan Node-RED,
 `timescaledb-dbmate` y los respaldos. Desde Node-RED solo se consultan, agregan, editan y eliminan registros; los cambios de
 estructura se hacen con scripts SQL (migraciones), no desde los flujos.
 
