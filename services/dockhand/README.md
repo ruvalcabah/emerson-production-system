@@ -1,6 +1,6 @@
 # dockhand
 
-Monitoreo y administración de contenedores (`fnsys/dockhand:v1.0.59`). Datos en el volumen `wo-pokayoke_dockhand` (`/app/data`).
+Monitoreo y administración de contenedores (`fnsys/dockhand:v1.0.59`). Datos en el volumen `eps_dockhand` (`/app/data`).
 
 - Abrir `http://localhost:3000` desde la PC donde corre el proyecto.
 - **La autenticación viene desactivada.** En el primer acceso: Settings → Authentication → activar y crear el usuario admin.

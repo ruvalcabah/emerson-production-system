@@ -1,6 +1,6 @@
 # timescaledb
 
-PostgreSQL 17 + TimescaleDB `2.32.1` (variante community, no `-oss`). Datos en el volumen `wo-pokayoke_pgdata`.
+PostgreSQL 17 + TimescaleDB `2.32.1` (variante community, no `-oss`). Datos en el volumen `eps_pgdata`.
 
 - Publicado solo en `127.0.0.1:${PG_HOST_PORT}`; Node-RED usa la red interna (`timescaledb:5432`).
 - Un solo usuario (`POSTGRES_USER`, superusuario): lo usan Node-RED, `timescaledb-dbmate` y los respaldos.

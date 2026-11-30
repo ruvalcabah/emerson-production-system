@@ -42,7 +42,7 @@ $inOneDrive = $false
 foreach ($od in $oneDriveRoots) { if ($root.StartsWith($od, [StringComparison]::OrdinalIgnoreCase)) { $inOneDrive = $true } }
 if ($inOneDrive -or $root -match 'OneDrive') {
     Write-Warn "El repo está dentro de OneDrive ($root). Se sincronizarían .env, flows_cred.json, node_modules y respaldos."
-    Write-Warn 'Recomendado: clonar en una carpeta local no sincronizada, p. ej. C:\pokayoke.'
+    Write-Warn 'Recomendado: clonar en una carpeta local no sincronizada, p. ej. C:\emerson-production-system.'
 } else {
     Write-Ok "Repo en $root (fuera de OneDrive)"
 }
@@ -100,7 +100,7 @@ Write-Step 'Validación de .env'
 $vars = Read-DotEnv -FileOnly
 $rawEnv = [IO.File]::ReadAllText($envFile)
 
-$required = 'COMPOSE_PROJECT_NAME', 'TZ', 'NR_HTTP_HOST_PORT', 'NR_CREDENTIAL_SECRET',
+$required = 'COMPOSE_PROJECT_NAME', 'TZ', 'NR_HTTP_HOST_PORT', 'NR_CREDENTIAL_SECRET', 'NUXT_HOST_PORT',
     'SCANNER_TCP_PORT', 'SCANNER_TCP_HOST_PORT', 'MSSQL_HOST', 'MSSQL_PORT', 'MSSQL_DATABASE', 'MSSQL_USER', 'MSSQL_PASSWORD',
     'POSTGRES_USER', 'POSTGRES_PASSWORD', 'PG_DATABASE', 'PG_HOST_PORT',
     'DOCKHAND_HOST_PORT', 'DOCKHAND_ENCRYPTION_KEY'
@@ -118,7 +118,7 @@ foreach ($key in 'POSTGRES_PASSWORD', 'POSTGRES_USER', 'PG_DATABASE') {
     if ($vars[$key] -and $vars[$key] -notmatch '^[A-Za-z0-9_-]+$') { $problems.Add("$key solo admite [A-Za-z0-9_-] (va dentro de una URL de conexión)") }
 }
 if ($vars['MSSQL_PASSWORD'] -and $vars['MSSQL_PASSWORD'] -match '["\\]') { $problems.Add('MSSQL_PASSWORD no puede contener comillas dobles ni backslash (limitación de mssql-plus)') }
-foreach ($key in 'NR_HTTP_HOST_PORT', 'SCANNER_TCP_PORT', 'SCANNER_TCP_HOST_PORT', 'MSSQL_PORT', 'PG_HOST_PORT', 'DOCKHAND_HOST_PORT') {
+foreach ($key in 'NR_HTTP_HOST_PORT', 'NUXT_HOST_PORT', 'SCANNER_TCP_PORT', 'SCANNER_TCP_HOST_PORT', 'MSSQL_PORT', 'PG_HOST_PORT', 'DOCKHAND_HOST_PORT') {
     if ($vars[$key] -and ($vars[$key] -notmatch '^\d+$' -or [int]$vars[$key] -lt 1 -or [int]$vars[$key] -gt 65535)) { $problems.Add("$key no es un puerto válido") }
 }
 if ($vars['NR_LOG_LEVEL'] -and $vars['NR_LOG_LEVEL'] -notin @('fatal', 'error', 'warn', 'info', 'debug', 'trace')) { $problems.Add('NR_LOG_LEVEL inválido') }
@@ -127,7 +127,7 @@ if ($vars['NR_LOG_LEVEL'] -and $vars['NR_LOG_LEVEL'] -notin @('fatal', 'error', 
 Write-Step 'Puertos de host'
 # Procesos de Docker Desktop que publican puertos (si es nuestro stack, el puerto está "ocupado" por ellos)
 $dockerProcs = @('com.docker.backend', 'wslrelay', 'vpnkit', 'com.docker.proxy', 'docker-proxy')
-foreach ($key in 'NR_HTTP_HOST_PORT', 'SCANNER_TCP_HOST_PORT', 'PG_HOST_PORT', 'DOCKHAND_HOST_PORT') {
+foreach ($key in 'NR_HTTP_HOST_PORT', 'NUXT_HOST_PORT', 'SCANNER_TCP_HOST_PORT', 'PG_HOST_PORT', 'DOCKHAND_HOST_PORT') {
     if (-not $vars[$key] -or $vars[$key] -notmatch '^\d+$') { continue }
     $port = [int]$vars[$key]
     $listeners = @(Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue)

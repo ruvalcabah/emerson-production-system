@@ -28,7 +28,7 @@ function Add-Result([bool]$ok, [string]$msg) {
 
 # ─── Servicios ───────────────────────────────────────────────────────────────
 Write-Step 'Servicios'
-foreach ($svc in 'timescaledb', 'node-red', 'dockhand') {
+foreach ($svc in 'dockhand', 'node-red', 'nuxt-app', 'timescaledb') {
     $h = Get-ServiceHealth $svc
     Add-Result ($h -eq 'healthy') "$svc : $h"
 }

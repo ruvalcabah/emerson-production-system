@@ -24,3 +24,9 @@ services/node-red/data/.npmrc
 .idea/
 Thumbs.db
 .DS_Store
+
+# Frontend Nuxt (se instala y compila; no se versiona)
+services/nuxt-app/node_modules/
+services/nuxt-app/.nuxt/
+services/nuxt-app/.output/
+services/nuxt-app/.data/

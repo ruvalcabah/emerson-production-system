@@ -12,6 +12,12 @@ Cada cambio de imagen o de nodo se registra aquí (regla 4). Antes de cambiar: `
 | fnsys/dockhand | `v1.0.59` | 2026-11-27 | |
 | node-red-contrib-mssql-plus | `0.13.1` | 2026-11-27 | Última publicada; requiere Node-RED ≥2, Node ≥18. |
 | node-red-contrib-postgresql | `0.16.2` | 2026-11-27 | |
+| node (base de nuxt-app) | `24.22.3-bookworm-slim` | 2026-11-30 | Node 24 LTS; Nuxt 4.7 requiere ^22.22.3 o ^24.15.0. |
+| nuxt | `4.7.1` | 2026-11-30 | |
+| vuetify / vite-plugin-vuetify | `4.3.5` / `2.1.3` | 2026-11-30 | Plugin propio (vuetify-nuxt-module solo tiene rc para Vuetify 4). |
+| pinia / @pinia/nuxt / pinia-plugin-persistedstate | `4.1.0` / `1.0.3` / `4.7.1` | 2026-11-30 | |
+| @mdi/font / typescript | `7.4.47` / `5.9.3` | 2026-11-30 | TypeScript 5.x por compatibilidad con las herramientas de Vue. |
+| sass-embedded | `1.108.2` | 2026-11-30 | Compila las variables SASS de Vuetify (`app/assets/styles/settings.scss`). |
 
 ## Historial
 
@@ -20,3 +26,4 @@ Cada cambio de imagen o de nodo se registra aquí (regla 4). Antes de cambiar: `
 | 2026-11-27 | (todos) | — → versiones iniciales | Fase 1 |
 | 2026-11-30 | fnsys/dockhand | v1.0.59 → (eliminado) | Docker Desktop cubre la administración local |
 | 2026-11-30 | fnsys/dockhand | (eliminado) → v1.0.59 | Reincorporado para monitorear el estado de los contenedores |
+| 2026-11-30 | nuxt-app (nuevo) | — → versiones iniciales | Frontend de EPS |

@@ -1,12 +1,5 @@
-# Lo que leen los contenedores Linux va con LF
-* text=auto
-*.js    text eol=lf
-*.json  text eol=lf
-*.sql   text eol=lf
-*.yaml  text eol=lf
-*.yml   text eol=lf
-*.sh    text eol=lf
-.env.example text eol=lf
-# Scripts de Windows
+# Finales de línea: todo en LF (lo leen los contenedores Linux y lo aceptan VS Code y Docker en Windows),
+# salvo los scripts de PowerShell, que van en CRLF.
+* text=auto eol=lf
 *.ps1   text eol=crlf
 *.psm1  text eol=crlf

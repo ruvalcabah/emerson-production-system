@@ -1,0 +1,7 @@
+// Estilos globales de la aplicación (se cargan en todas las páginas desde nuxt.config.ts).
+// Para cambiar Vuetify usar app/assets/styles/settings.scss, no este archivo.
+
+html,
+body {
+  overflow-y: auto;
+}

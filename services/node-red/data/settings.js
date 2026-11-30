@@ -1,5 +1,5 @@
 /**
- * settings.js de Node-RED 4.1 para work-order-pokayoke.
+ * settings.js de Node-RED 4.1 para Emerson Production System (EPS).
  * Basado en el settings.js por defecto de 4.1.18. Versionado en git: no contiene secretos,
  * todo lo sensible llega por variables de entorno desde .env (ver compose.yaml).
  *

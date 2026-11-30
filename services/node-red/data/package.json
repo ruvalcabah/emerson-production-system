@@ -1,6 +1,6 @@
 {
-    "name": "wo-pokayoke-node-red",
-    "description": "Nodos de Node-RED de work-order-pokayoke. Se instalan al construir la imagen; el Palette Manager actualiza este archivo",
+    "name": "eps-node-red",
+    "description": "Nodos de Node-RED de EPS. Se instalan al construir la imagen; el Palette Manager actualiza este archivo",
     "version": "1.0.0",
     "private": true,
     "dependencies": {

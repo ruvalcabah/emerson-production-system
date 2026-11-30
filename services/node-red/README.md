@@ -12,7 +12,7 @@ Arranca sin esperar a TimescaleDB.
 | `SCANNER_TCP_HOST_PORT` (5100) | `SCANNER_TCP_PORT` (5100) | Listener TCP del escáner (nodo `tcp in` en modo server) |
 
 En Windows, el escáner necesita una regla de entrada en el firewall:
-`New-NetFirewallRule -DisplayName "pokayoke scanner" -Direction Inbound -Protocol TCP -LocalPort 5100 -Action Allow`
+`New-NetFirewallRule -DisplayName "EPS scanner" -Direction Inbound -Protocol TCP -LocalPort 5100 -Action Allow`
 
 ## `/data` (bind mount a `data/`)
 

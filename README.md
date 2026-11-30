@@ -1,9 +1,11 @@
-# work-order-pokayoke
+# Emerson Production System (EPS)
 
-Plataforma para la verificación de material por escaneo: Node-RED, TimescaleDB, migraciones (dbmate) y Dockhand, con Docker Compose.
+Base de un MES (Sistema de Ejecución de Manufactura) in-house, con Docker Compose: frontend Nuxt, Node-RED, TimescaleDB,
+migraciones (dbmate) y Dockhand. Primer módulo: verificación de material por escaneo.
 
 | Servicio | Puerto |
 |---|---|
+| Frontend (Nuxt) | 5000 |
 | Node-RED (editor y `POST /bom`) | 1880 |
 | Escáner (TCP) | 5100 |
 | TimescaleDB | 127.0.0.1:5432 |
@@ -21,8 +23,8 @@ Ejecutar en PowerShell, desde la carpeta del repo.
 **1. Clonar**
 
 ```powershell
-git clone <url-del-repo> C:\pokayoke
-cd C:\pokayoke
+git clone <url-del-repo> C:\emerson-production-system
+cd C:\emerson-production-system
 ```
 
 **2. Crear `.env`**
@@ -51,7 +53,8 @@ Repetir hasta que no reporte problemas.
 docker compose up -d --build --wait
 ```
 
-Construye la imagen de Node-RED con sus nodos y levanta todos los servicios.
+Construye las imágenes de Node-RED y del frontend y levanta todos los servicios.
+Antes del primer build del frontend: `npm install` en `services/nuxt-app` para generar `package-lock.json` (ver su README).
 
 **6. Verificar**
 
@@ -72,6 +75,7 @@ Abrir `http://localhost:1880` e importar los flujos. Los valores de los config n
 | Ver logs | `docker compose logs -f node-red` |
 | Instalar un nodo | Palette Manager del editor; commit de `package.json` y `package-lock.json` |
 | Reconstruir Node-RED | `docker compose up -d --build node-red` |
+| Reconstruir el frontend | `docker compose up -d --build nuxt-app` |
 | Respaldar | `scripts\backup.ps1` |
 | Restaurar | `scripts\restore.ps1 <carpeta-del-respaldo>` |
 
