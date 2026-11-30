@@ -1,0 +1,27 @@
+# Modo desarrollo del frontend: se suma a compose.yaml.
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+# o, en la PC de desarrollo, en .env:  COMPOSE_FILE=compose.yaml;compose.dev.yaml
+# y luego el docker compose de siempre.
+
+services:
+  nuxt-app:
+    build:
+      target: dev
+    environment:
+      # Proxy /nodered/** hacia el contenedor de Node-RED
+      NODE_RED_URL: http://node-red:1880
+      # Docker Desktop en Windows no propaga eventos de archivos: detectar cambios por sondeo
+      NUXT_DEV_POLLING: "true"
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      # Código del frontend (los cambios se recargan en el navegador)
+      - ./services/nuxt-app:/app
+      # node_modules propio del contenedor (binarios de Linux; no se mezcla con el de Windows)
+      - nuxt-app-node-modules:/app/node_modules
+    healthcheck:
+      # npm install + compilación inicial de nuxt dev tardan más que el build de producción
+      start_period: 180s
+
+volumes:
+  nuxt-app-node-modules:
+    name: ${COMPOSE_PROJECT_NAME:-eps}_nuxt-app-node-modules

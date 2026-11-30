@@ -24,6 +24,7 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.scss'],
 
   modules: [
+    '@nuxt/eslint',
     '@pinia/nuxt',
     'pinia-plugin-persistedstate/nuxt',
     // Vuetify con importación automática de componentes y variables SASS propias
@@ -46,6 +47,10 @@ export default defineNuxtConfig({
     vue: {
       template: { transformAssetUrls },
     },
+    server: {
+      // Modo desarrollo en contenedor sobre Windows: los cambios se detectan por sondeo (compose.dev.yaml)
+      watch: { usePolling: process.env.NUXT_DEV_POLLING === 'true', interval: 300 },
+    },
   },
 
   runtimeConfig: {
@@ -53,6 +58,8 @@ export default defineNuxtConfig({
       // Puerto de Node-RED en la PC, para WebSocket directo desde el navegador
       // (se sobrescribe con NUXT_PUBLIC_NODE_RED_PORT)
       nodeRedPort: '1880',
+      // Texto del footer: nombre de la estación de esta PC (NUXT_PUBLIC_STATION_NAME)
+      stationName: '',
     },
   },
 

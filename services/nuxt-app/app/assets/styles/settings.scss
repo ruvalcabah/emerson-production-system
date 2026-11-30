@@ -1,8 +1,13 @@
 // Variables SASS de Vuetify. Se compilan con los estilos de Vuetify (styles.configFile en nuxt.config.ts).
 // Lista de variables: https://vuetifyjs.com/features/sass-variables/
-@use 'vuetify/settings' with (
-  // Ejemplos (descomentar para cambiar):
-  // $body-font-family: ('Roboto', sans-serif),
-  // $border-radius-root: 4px,
-  // $button-height: 40px,
-);
+//
+// Para cambiar variables, reemplazar la línea @use de abajo por un bloque "with" con al menos una variable
+// (un "with ()" vacío es un error de SASS):
+//
+// @use 'vuetify/settings' with (
+//   $body-font-family: ('Roboto', sans-serif),
+//   $border-radius-root: 4px,
+//   $button-height: 40px
+// );
+
+@use 'vuetify/settings';

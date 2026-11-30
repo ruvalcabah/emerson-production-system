@@ -1,4 +1,15 @@
-# Frontend Nuxt de EPS: build de producción en dos etapas.
+# Frontend Nuxt de EPS.
+#   dev:     nuxt dev con recarga en caliente (compose.dev.yaml monta el código y usa este target)
+#   build / runtime: build de producción (compose.yaml, target por defecto)
+
+# ─── Desarrollo ──────────────────────────────────────────────────────────────
+FROM node:24.22.3-bookworm-slim AS dev
+WORKDIR /app
+ENV HOST=0.0.0.0 \
+    PORT=3000
+EXPOSE 3000
+# El código llega por bind mount y node_modules por volumen: se sincroniza al arrancar
+CMD ["sh", "-c", "npm install --no-audit --no-fund && npx nuxt dev --host 0.0.0.0 --port 3000"]
 
 # ─── Build ───────────────────────────────────────────────────────────────────
 FROM node:24.22.3-bookworm-slim AS build
@@ -7,13 +18,13 @@ WORKDIR /app
 # Destino del proxy /nodered/** (nombre del servicio en compose)
 ENV NODE_RED_URL=http://node-red:1880
 
-# npm ci exige package-lock.json: si falta, el build falla (generarlo con npm install y versionarlo)
+# npm ci exige package-lock.json: si falta, el build falla (se genera con npm install y se versiona)
 COPY . .
 RUN npm ci --no-audit --no-fund
 RUN npm run build
 
-# ─── Runtime ─────────────────────────────────────────────────────────────────
-FROM node:24.22.3-bookworm-slim
+# ─── Runtime (producción) ────────────────────────────────────────────────────
+FROM node:24.22.3-bookworm-slim AS runtime
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000

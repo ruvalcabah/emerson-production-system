@@ -18,6 +18,7 @@ Cada cambio de imagen o de nodo se registra aquí (regla 4). Antes de cambiar: `
 | pinia / @pinia/nuxt / pinia-plugin-persistedstate | `4.1.0` / `1.0.3` / `4.7.1` | 2026-11-30 | |
 | @mdi/font / typescript | `7.4.47` / `5.9.3` | 2026-11-30 | TypeScript 5.x por compatibilidad con las herramientas de Vue. |
 | sass-embedded | `1.108.2` | 2026-11-30 | Compila las variables SASS de Vuetify (`app/assets/styles/settings.scss`). |
+| @nuxt/eslint / eslint | `1.17.0` / `10.16.0` | 2026-11-30 | Lint del frontend (`npm run lint`) y soporte de la extensión ESLint de VS Code. |
 
 ## Historial
 

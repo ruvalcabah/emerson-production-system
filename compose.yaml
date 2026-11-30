@@ -79,9 +79,11 @@ services:
     logging: *default-logging
 
   nuxt-app:
-    # Frontend: build de producción de services/nuxt-app (datos vía Node-RED)
+    # Frontend: build de producción de services/nuxt-app (datos vía Node-RED).
+    # Modo desarrollo con recarga en caliente: compose.dev.yaml
     build:
       context: ./services/nuxt-app
+      target: runtime
       args:
         HTTP_PROXY: ${HTTP_PROXY:-}
         HTTPS_PROXY: ${HTTPS_PROXY:-}
@@ -91,6 +93,8 @@ services:
       TZ: ${TZ}
       # Puerto de Node-RED en la PC, para WebSocket desde el navegador
       NUXT_PUBLIC_NODE_RED_PORT: ${NR_HTTP_HOST_PORT}
+      # Nombre de la estación que se muestra en el footer
+      NUXT_PUBLIC_STATION_NAME: ${STATION_NAME:-}
     ports:
       - "${NUXT_HOST_PORT:?falta NUXT_HOST_PORT en .env}:3000"
     healthcheck:

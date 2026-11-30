@@ -54,7 +54,8 @@ docker compose up -d --build --wait
 ```
 
 Construye las imágenes de Node-RED y del frontend y levanta todos los servicios.
-Antes del primer build del frontend: `npm install` en `services/nuxt-app` para generar `package-lock.json` (ver su README).
+Antes del primer build de producción del frontend hace falta `package-lock.json` en `services/nuxt-app`: se genera
+al levantarlo una vez en modo desarrollo (ver [services/nuxt-app/README.md](services/nuxt-app/README.md)).
 
 **6. Verificar**
 
@@ -76,6 +77,7 @@ Abrir `http://localhost:1880` e importar los flujos. Los valores de los config n
 | Instalar un nodo | Palette Manager del editor; commit de `package.json` y `package-lock.json` |
 | Reconstruir Node-RED | `docker compose up -d --build node-red` |
 | Reconstruir el frontend | `docker compose up -d --build nuxt-app` |
+| Frontend en modo desarrollo (recarga en caliente) | `docker compose -f compose.yaml -f compose.dev.yaml up -d --build nuxt-app` |
 | Respaldar | `scripts\backup.ps1` |
 | Restaurar | `scripts\restore.ps1 <carpeta-del-respaldo>` |
 

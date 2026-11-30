@@ -1,5 +1,13 @@
 {
     // Los .sql de este repo son PostgreSQL/TimescaleDB, no T-SQL:
     // la extensión SQL Server (mssql) los marcaría como errores de sintaxis
-    "mssql.intelliSense.enableErrorChecking": false
+    "mssql.intelliSense.enableErrorChecking": false,
+
+    // TypeScript 7 (tsgo) no carga el plugin de Vue (Volar): en este proyecto se usa el TypeScript 5 del frontend
+    "typescript.experimental.useTsgo": false,
+    "typescript.tsdk": "services/nuxt-app/node_modules/typescript/lib",
+    "typescript.enablePromptUseWorkspaceTsdk": true,
+
+    // ESLint vive en services/nuxt-app (no en la raíz del repo)
+    "eslint.workingDirectories": ["services/nuxt-app"]
 }
