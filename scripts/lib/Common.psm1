@@ -88,8 +88,25 @@ function Invoke-Native {
     if ($Quiet) { return ,@($out | ForEach-Object { "$_" }) }
 }
 
+# Archivos de compose: los de COMPOSE_FILE (entorno o .env, separados por ';') o compose.yaml.
+# Así los scripts usan compose.dev.yaml cuando la PC de desarrollo lo tiene activado.
 function Get-ComposeArgs {
-    return @('compose', '--project-directory', $script:RepoRoot, '-f', (Join-Path $script:RepoRoot 'compose.yaml'))
+    $composeFile = [Environment]::GetEnvironmentVariable('COMPOSE_FILE')
+    if (-not $composeFile) {
+        $envPath = Get-EnvFilePath
+        if (Test-Path $envPath) {
+            $line = [IO.File]::ReadAllLines($envPath) | Where-Object { $_ -match '^\s*COMPOSE_FILE\s*=' } | Select-Object -Last 1
+            if ($line) { $composeFile = ($line -split '=', 2)[1].Trim().Trim("'").Trim('"') }
+        }
+    }
+    if (-not $composeFile) { $composeFile = 'compose.yaml' }
+    $result = @('compose', '--project-directory', $script:RepoRoot)
+    foreach ($file in ($composeFile -split ';' | Where-Object { $_.Trim() })) {
+        $path = $file.Trim()
+        if (-not [IO.Path]::IsPathRooted($path)) { $path = Join-Path $script:RepoRoot $path }
+        $result += @('-f', $path)
+    }
+    return $result
 }
 
 # docker compose <args> con salida visible; falla si el código no es 0

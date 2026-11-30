@@ -88,8 +88,9 @@ if ($doDb) {
     Invoke-Compose -Quiet -Arguments @('cp', (Join-Path $source 'timescaledb.dump'), "timescaledb:$tmp") | Out-Null
     $psqlPg = @('exec', '-T', 'timescaledb', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', $su, '-d', 'postgres', '-c')
     Invoke-Compose -Arguments ($psqlPg + "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$db' AND pid <> pg_backend_pid()")
-    Invoke-Compose -Arguments ($psqlPg + "DROP DATABASE IF EXISTS `"$db`"")
-    Invoke-Compose -Arguments ($psqlPg + "CREATE DATABASE `"$db`"")
+    # dropdb/createdb en lugar de SQL con comillas dobles (PowerShell 5.1 las borra al pasarlas a docker)
+    Invoke-Compose -Arguments @('exec', '-T', 'timescaledb', 'dropdb', '-U', $su, '--if-exists', $db)
+    Invoke-Compose -Arguments @('exec', '-T', 'timescaledb', 'createdb', '-U', $su, $db)
     $psqlDb = @('exec', '-T', 'timescaledb', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', $su, '-d', $db, '-c')
     Invoke-Compose -Arguments ($psqlDb + "CREATE EXTENSION IF NOT EXISTS timescaledb VERSION '$($manifest.timescaledb_extension)'")
     Invoke-Compose -Arguments ($psqlDb + 'SELECT timescaledb_pre_restore()')

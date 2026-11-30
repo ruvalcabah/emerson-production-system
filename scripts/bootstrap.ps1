@@ -79,11 +79,14 @@ if ($SetAdminPassword) {
     if (-not $AdminPassword) { $AdminPassword = Read-Host -AsSecureString 'Contraseña (mín. 10 caracteres)' }
     $plain = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($AdminPassword))
     if ($plain.Length -lt 10) { Stop-WithError 'La contraseña debe tener al menos 10 caracteres.' }
-    # La contraseña viaja por variable de entorno al contenedor, no por línea de comandos
+    # La contraseña viaja por variable de entorno al contenedor, no por línea de comandos.
+    # El script de node va sin comillas dobles ni espacios: PowerShell 5.1 borra las comillas dobles internas
+    # al pasar argumentos a programas externos (la ruta del módulo llega por la variable BCRYPT_MODULE).
     $env:NR_PW_TMP = $plain
     try {
-        $hashOut = Invoke-Native -Exe 'docker' -Quiet -Arguments @('run', '--rm', '-e', 'NR_PW_TMP', '--entrypoint', 'node', $nrImage,
-            '-e', 'process.stdout.write(require("/usr/src/node-red/node_modules/bcryptjs").hashSync(process.env.NR_PW_TMP, 10))')
+        $hashOut = Invoke-Native -Exe 'docker' -Quiet -Arguments @('run', '--rm', '-e', 'NR_PW_TMP',
+            '-e', 'BCRYPT_MODULE=/usr/src/node-red/node_modules/bcryptjs', '--entrypoint', 'node', $nrImage,
+            '-e', 'process.stdout.write(require(process.env.BCRYPT_MODULE).hashSync(process.env.NR_PW_TMP,10))')
     } finally {
         Remove-Item Env:\NR_PW_TMP -ErrorAction SilentlyContinue
         $plain = $null
