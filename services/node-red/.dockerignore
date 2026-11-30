@@ -1,0 +1,4 @@
+# Solo package.json y package-lock.json entran al build
+*
+!data/package.json
+!data/package-lock.json

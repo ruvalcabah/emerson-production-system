@@ -3,10 +3,9 @@
   Diagnóstico de la plataforma: servicios, login del editor, puertos y conectividad desde Node-RED.
 
 .DESCRIPTION
-  - Estado/health de cada servicio y código de salida de los one-shot (db-migrate, db-roles).
+  - Estado/health de cada servicio y código de salida de timescaledb-dbmate.
   - Editor: responde; si hay NR_ADMIN_PASSWORD_HASH, verifica que el login esté activo.
-  - Desde DENTRO de nodered: DNS, TCP y login a SQL Server; login a TimescaleDB con el rol de app
-    y verificación de privilegios mínimos.
+  - Desde DENTRO de node-red: DNS, TCP y login a SQL Server; login a TimescaleDB y extensión instalada.
   - Puerto del escáner publicado en el host.
   Sale con código 1 si alguna prueba falla.
 
@@ -29,11 +28,11 @@ function Add-Result([bool]$ok, [string]$msg) {
 
 # ─── Servicios ───────────────────────────────────────────────────────────────
 Write-Step 'Servicios'
-foreach ($svc in 'timescaledb', 'nodered', 'dockhand') {
+foreach ($svc in 'timescaledb', 'node-red', 'dockhand') {
     $h = Get-ServiceHealth $svc
     Add-Result ($h -eq 'healthy') "$svc : $h"
 }
-foreach ($svc in 'db-migrate', 'db-roles') {
+foreach ($svc in @('timescaledb-dbmate')) {
     $id = Get-ServiceContainerId $svc
     if (-not $id) { Add-Result $false "$svc : no se ha ejecutado"; continue }
     $code = ((Invoke-Native -Exe 'docker' -Arguments @('inspect', '--format', '{{.State.ExitCode}}', $id) -Quiet) -join '').Trim()
@@ -61,14 +60,14 @@ Add-Result $listening "Puerto $scanPort publicado en el host"
 Write-Info 'El listener real existe solo cuando el flujo Scan (tcp in) está desplegado con ${SCANNER_TCP_PORT}.'
 
 # ─── Conectividad desde el contenedor ────────────────────────────────────────
-Write-Step 'Conectividad desde nodered'
-if ((Get-ServiceHealth 'nodered') -ne 'healthy') {
-    Add-Result $false 'nodered no está healthy: se omiten pruebas de conectividad'
+Write-Step 'Conectividad desde node-red'
+if ((Get-ServiceHealth 'node-red') -ne 'healthy') {
+    Add-Result $false 'node-red no está healthy: se omiten pruebas de conectividad'
 } else {
     $js = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'lib\connectivity.js'))
     $execArgs = (Get-ComposeArgs) + @('exec', '-T')
     if ($SkipMssqlLogin) { $execArgs += @('-e', 'CHECK_SKIP_MSSQL_LOGIN=1') }
-    $execArgs += @('nodered', 'node', '-')
+    $execArgs += @('node-red', 'node', '-')
     $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
     # El script se envía por stdin: forzar UTF-8 (PS 5.1 usa ASCII por defecto)
     $OutputEncoding = New-Object System.Text.UTF8Encoding($false)
@@ -85,7 +84,7 @@ if ((Get-ServiceHealth 'nodered') -ne 'healthy') {
 
 Write-Step 'Resultado'
 if ($failures -gt 0) {
-    Write-Fail "$failures prueba(s) fallaron. Diagnóstico: services/nodered/README.md (sección Conectividad)."
+    Write-Fail "$failures prueba(s) fallaron. Diagnóstico: services/node-red/README.md (sección Conectividad)."
     exit 1
 }
 Write-Ok 'Todas las pruebas pasaron'

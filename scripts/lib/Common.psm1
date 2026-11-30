@@ -5,7 +5,7 @@ Set-StrictMode -Version 2.0
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } catch { }
 
 $script:RepoRoot =(Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$script:NodeRedDataDir = Join-Path $script:RepoRoot 'services\nodered\data'
+$script:NodeRedDataDir = Join-Path $script:RepoRoot 'services\node-red\data'
 
 function Get-RepoRoot { return $script:RepoRoot }
 function Get-NodeRedDataDir { return $script:NodeRedDataDir }

@@ -1,0 +1,5 @@
+{
+    // Los .sql de este repo son PostgreSQL/TimescaleDB, no T-SQL:
+    // la extensión SQL Server (mssql) los marcaría como errores de sintaxis
+    "mssql.intelliSense.enableErrorChecking": false
+}

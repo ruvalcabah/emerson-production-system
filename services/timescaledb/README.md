@@ -3,10 +3,10 @@
 PostgreSQL 17 + TimescaleDB `2.32.1` (variante community, no `-oss`). Datos en el volumen `wo-pokayoke_pgdata`.
 
 - Publicado solo en `127.0.0.1:${PG_HOST_PORT}`; Node-RED usa la red interna (`timescaledb:5432`).
-- Superusuario (`POSTGRES_USER`): solo migraciones, respaldo y administración.
-- `nodered_app`: rol de Node-RED, sin superusuario ni DDL (lo crea la migración `..._app_roles_and_schema.sql`).
+- Un solo usuario (`POSTGRES_USER`, superusuario): lo usan Node-RED, `timescaledb-dbmate` y los respaldos.
+  Se crea con la contraseña de `.env` la primera vez que se crea el volumen.
+- Los cambios de estructura (tablas, funciones) van como migraciones en `services/timescaledb-dbmate/migrations/`.
 - Healthcheck: `pg_isready`.
-- `/docker-entrypoint-initdb.d` no se usa: todo cambio de esquema va por `db-migrate`.
 
 ## Respaldo y restauración
 
@@ -16,7 +16,7 @@ PostgreSQL 17 + TimescaleDB `2.32.1` (variante community, no `-oss`). Datos en e
 ## Actualizar versión
 
 1. `scripts\backup.ps1 -Label pre-upgrade`
-2. Cambiar el tag en `compose.yaml` (y en `db-roles`) y registrar en `docs/versions.md`.
-3. `docker compose up -d timescaledb` y luego `ALTER EXTENSION timescaledb UPDATE;` con el superusuario.
+2. Cambiar el tag en `compose.yaml` y registrar en `docs/versions.md`.
+3. `docker compose up -d timescaledb` y luego `ALTER EXTENSION timescaledb UPDATE;`.
 
 Retención/compresión de `scan_event`: pendiente de definir (se agregará como migración).

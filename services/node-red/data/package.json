@@ -1,0 +1,10 @@
+{
+    "name": "wo-pokayoke-node-red",
+    "description": "Nodos de Node-RED de work-order-pokayoke. Se instalan al construir la imagen; el Palette Manager actualiza este archivo",
+    "version": "1.0.0",
+    "private": true,
+    "dependencies": {
+        "node-red-contrib-mssql-plus": "0.13.1",
+        "node-red-contrib-postgresql": "0.16.2"
+    }
+}

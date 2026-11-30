@@ -30,7 +30,7 @@ if (adminPasswordHash && !/^\$2[aby]\$\d{2}\$.{53}$/.test(adminPasswordHash)) {
 const adminAuth = adminPasswordHash ? {
     type: 'credentials',
     users: [{
-        username: process.env.NR_ADMIN_USER || 'admin',
+        username: process.env.NR_ADMIN_USER || 'app_user',
         password: adminPasswordHash,
         permissions: '*'
     }]
@@ -52,6 +52,10 @@ module.exports = {
 
     // Puerto fijo dentro del contenedor; el puerto del host se mapea en compose.yaml
     uiPort: 1880,
+
+    // Nodos instalados al construir la imagen (Dockerfile). Lo instalado con el Palette Manager
+    // queda en /data/node_modules; si un nodo está en ambos lados, Node-RED usa el de la imagen.
+    nodesDir: ['/usr/src/nodes'],
 
     // Sin hash en .env el editor queda abierto en la red de planta
     adminAuth: adminAuth,
@@ -109,8 +113,8 @@ module.exports = {
         },
     },
 
-    // Los módulos se instalan solo con scripts/nr-install.ps1 o el Palette Manager,
-    // nunca desde nodos function (quedarían fuera de package.json)
+    // Los nodos se instalan con el Palette Manager (actualiza package.json) o editando
+    // package.json y reconstruyendo; nunca desde nodos function (quedarían fuera de package.json)
     functionExternalModules: false,
     globalFunctionTimeout: 0,
     functionTimeout: 0,

@@ -3,20 +3,11 @@
 La semántica la definen los flujos. Esto es un punto de partida para discutir; nada de esto se escribe como
 migración hasta que lo apruebes (Fase 2). En la Fase 1 solo se crea la migración que habilita la extensión.
 
-## 1. Roles
+## 1. Usuario
 
-| Rol | Tipo | Uso |
-|---|---|---|
-| `POSTGRES_USER` (superusuario) | LOGIN | dbmate, `pg_dump`, administración. Nunca lo usa Node-RED. |
-| `app_owner` | NOLOGIN | Dueño del esquema `app`, tablas y funciones. |
-| `nodered_app` | LOGIN (contraseña por `db-roles`) | Node-RED. `NOSUPERUSER NOCREATEDB NOCREATEROLE`, sin DDL. |
-
-**Propuesta de privilegios (opción A, recomendada):** `nodered_app` tiene `USAGE` en `app`, `SELECT` en las tablas y
-`EXECUTE` en las funciones. **Toda escritura pasa por funciones** `SECURITY DEFINER` (dueño `app_owner`,
-`SET search_path = app, pg_temp`). Ventaja: un flujo no puede dejar el estado a medias ni saltarse una regla.
-Costo: cada caso de escritura nuevo requiere una función/migración.
-
-Opción B: además `INSERT` directo en `scan_event` para eventos simples. Más flexible, menos garantías.
+Un solo usuario, `app_user` (`POSTGRES_USER`, superusuario), decisión del 2026-11-30. Lo usan Node-RED,
+`timescaledb-dbmate` y los respaldos. Desde Node-RED solo se consultan, agregan, editan y eliminan registros; los cambios de
+estructura se hacen con scripts SQL (migraciones), no desde los flujos.
 
 ## 2. Tablas
 
@@ -114,10 +105,9 @@ No hay políticas en la Fase 2. Sin política, `scan_event` crece sin límite (v
 
 | Fase | Archivo | Contenido |
 |---|---|---|
-| 1 | `..._enable_timescaledb.sql` | `CREATE EXTENSION IF NOT EXISTS timescaledb;` |
-| 2 | `..._roles_and_schema.sql` | `app_owner`, `nodered_app` (NOLOGIN), esquema `app`, `GRANT`/`ALTER DEFAULT PRIVILEGES` |
-| 2 | `..._core_tables.sql` | Tablas aprobadas + hypertable + índices |
-| 2 | `..._session_functions.sql` | Funciones aprobadas + `GRANT EXECUTE` |
-| Futuro | `..._scan_event_policies.sql` | Compresión/retención, cuando se definan |
+| 1 (hecha) | `001_enable_timescaledb.sql` | `CREATE EXTENSION IF NOT EXISTS timescaledb;` |
+| 2 | `002_core_tables.sql` | Esquema `app`, tablas aprobadas, hypertable e índices |
+| 2 | `003_session_functions.sql` | Funciones aprobadas |
+| Futuro | `0NN_scan_event_policies.sql` | Compresión/retención, cuando se definan |
 
 Cada migración con `-- migrate:up` y `-- migrate:down`.

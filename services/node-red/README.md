@@ -1,6 +1,8 @@
-# nodered
+# node-red
 
-Runtime de los flujos (BOM API, Scan, Persistencia). Imagen `nodered/node-red:4.1.18-debian` (Node.js 20).
+Runtime de los flujos (BOM API, Scan, Persistencia). Imagen propia (`Dockerfile`) sobre
+`nodered/node-red:4.1.18-debian` (Node.js 20) con los nodos de `data/package.json` instalados al construir.
+Arranca sin esperar a TimescaleDB.
 
 ## Puertos
 
@@ -20,19 +22,18 @@ En Windows, el escáner necesita una regla de entrada en el firewall:
 | `flows.json` | sí | sí |
 | `flows_cred.json` | no | sí |
 | `package.json`, `package-lock.json` | sí | sí |
-| `node_modules/`, `.config.*.json` | no | no |
+| `node_modules/` (lo del Palette Manager) | no | no |
+| `.config.*.json` | no | no |
 | `lib/` | sí | — |
 
-## Instalar nodos
+## Nodos
 
-Siempre dentro del contenedor, nunca `npm` desde Windows en `data/`:
-
-```powershell
-scripts\nr-install.ps1 node-red-contrib-xyz@1.2.3   # versión exacta
-scripts\nr-install.ps1 -Sync                        # tras clonar o restaurar
-```
-
-También funciona el Palette Manager del editor; después hay que versionar `package.json` y `package-lock.json`.
+- Al construir, el `Dockerfile` instala lo de `data/package.json` en la imagen (`/usr/src/nodes`).
+- **Instalar uno nuevo:** Palette Manager del editor. Queda en `data/node_modules` y se agrega a `package.json`;
+  hacer commit de `package.json` y `package-lock.json` para que la próxima construcción lo incluya.
+- **Reconstruir:** `docker compose up -d --build node-red` (también tras un `git pull` que cambie `package.json`).
+- Los nodos que vienen en la imagen el Palette Manager no los puede actualizar ni quitar: se cambia la versión en
+  `package.json` y se reconstruye.
 
 Nodos base: `node-red-contrib-mssql-plus@0.13.1`, `node-red-contrib-postgresql@0.16.2`.
 
@@ -42,8 +43,8 @@ Nodos base: `node-red-contrib-mssql-plus@0.13.1`, `node-red-contrib-postgresql@0
 |---|---|---|
 | MSSQL (mssql-plus) | Server / Port / Database | `${MSSQL_HOST}` / `${MSSQL_PORT}` / `${MSSQL_DATABASE}` |
 | MSSQL (mssql-plus) | Username / Password | `{{{MSSQL_USER}}}` / `{{{MSSQL_PASSWORD}}}` (triple llave) |
-| PostgreSQL | Host / Port / Database | tipo **env**: `PG_APP_HOST` / `PG_APP_PORT` / `PG_DATABASE` |
-| PostgreSQL | User / Password | tipo **env**: `PG_APP_USER` / `PG_APP_PASSWORD` |
+| PostgreSQL | Host / Port / Database | tipo **env**: `PG_HOST` / `PG_PORT` / `PG_DATABASE` |
+| PostgreSQL | User / Password | tipo **env**: `PG_USER` / `PG_PASSWORD` |
 | TCP in (Scan) | Port | `${SCANNER_TCP_PORT}` |
 
 - mssql-plus no evalúa `${VAR}` en credenciales; usa Mustache sobre `process.env`. Con doble llave escapa
@@ -60,7 +61,7 @@ Nodos base: `node-red-contrib-mssql-plus@0.13.1`, `node-red-contrib-postgresql@0
 | `mssql.tcp ETIMEDOUT` | Firewall / VPN / ruta | `Test-NetConnection <host> -Port 1433` desde Windows; si allí funciona y en el contenedor no, revisar VPN/proxy de Docker Desktop |
 | `mssql.tcp ECONNREFUSED` | Puerto o instancia equivocada | Instancia nombrada → puerto fijo de la instancia |
 | `mssql.login` | Credenciales, base o TLS | `MSSQL_*` en `.env` |
-| `npm` falla con error de certificado | Proxy SSL corporativo | `HTTP(S)_PROXY` en `.env`; no usar `NODE_TLS_REJECT_UNAUTHORIZED=0` |
+| `npm` falla con error de certificado (build o Palette Manager) | Proxy SSL corporativo | `HTTP(S)_PROXY` en `.env`; no usar `NODE_TLS_REJECT_UNAUTHORIZED=0` |
 
 ## Notas
 

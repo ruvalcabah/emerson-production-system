@@ -12,6 +12,72 @@ x-logging: &default-logging
     max-file: "5"
 
 services:
+  dockhand:
+    # Monitoreo y administración de contenedores
+    image: fnsys/dockhand:v1.0.59
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+      ENCRYPTION_KEY: ${DOCKHAND_ENCRYPTION_KEY:?falta DOCKHAND_ENCRYPTION_KEY en .env}
+      DISABLE_WHATS_NEW: "true"
+    volumes:
+      # El socket de Docker equivale a acceso root al host: publicar solo en localhost
+      - /var/run/docker.sock:/var/run/docker.sock
+      - dockhand:/app/data
+    ports:
+      - "127.0.0.1:${DOCKHAND_HOST_PORT:?falta DOCKHAND_HOST_PORT en .env}:3000"
+    logging: *default-logging
+
+  node-red:
+    # Imagen propia sobre nodered/node-red:4.1.18-debian con los nodos de data/package.json
+    build:
+      context: ./services/node-red
+      args:
+        # Proxy corporativo opcional para npm durante el build
+        HTTP_PROXY: ${HTTP_PROXY:-}
+        HTTPS_PROXY: ${HTTPS_PROXY:-}
+        NO_PROXY: ${NO_PROXY:-}
+    restart: unless-stopped
+    # Sin depends_on: la BOM API y el escáner no necesitan TimescaleDB para arrancar
+    environment:
+      TZ: ${TZ}
+      NR_CREDENTIAL_SECRET: ${NR_CREDENTIAL_SECRET:?falta NR_CREDENTIAL_SECRET en .env}
+      # Login del editor opcional (vacío = sin login)
+      NR_ADMIN_USER: ${NR_ADMIN_USER:-app_user}
+      NR_ADMIN_PASSWORD_HASH: ${NR_ADMIN_PASSWORD_HASH:-}
+      NR_LOG_LEVEL: ${NR_LOG_LEVEL:-info}
+      SCANNER_TCP_PORT: ${SCANNER_TCP_PORT:?falta SCANNER_TCP_PORT en .env}
+      # SQL Server corporativo (los config nodes leen estas variables)
+      MSSQL_HOST: ${MSSQL_HOST:?falta MSSQL_HOST en .env}
+      MSSQL_PORT: ${MSSQL_PORT:?falta MSSQL_PORT en .env}
+      MSSQL_DATABASE: ${MSSQL_DATABASE}
+      MSSQL_USER: ${MSSQL_USER}
+      MSSQL_PASSWORD: ${MSSQL_PASSWORD}
+      # TimescaleDB (config node de PostgreSQL)
+      PG_HOST: timescaledb
+      PG_PORT: "5432"
+      PG_DATABASE: ${PG_DATABASE}
+      PG_USER: ${POSTGRES_USER}
+      PG_PASSWORD: ${POSTGRES_PASSWORD}
+      # Proxy corporativo opcional (Palette Manager)
+      HTTP_PROXY: ${HTTP_PROXY:-}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      NO_PROXY: ${NO_PROXY:-}
+    volumes:
+      # Flujos, credenciales, settings.js, package*.json y lo instalado con el Palette Manager
+      - ./services/node-red/data:/data
+    ports:
+      - "${NR_HTTP_HOST_PORT:?falta NR_HTTP_HOST_PORT en .env}:1880"
+      - "${SCANNER_TCP_HOST_PORT:?falta SCANNER_TCP_HOST_PORT en .env}:${SCANNER_TCP_PORT}"
+    healthcheck:
+      # Mismo test que trae la imagen; solo se ajustan los tiempos
+      test: ["CMD-SHELL", "node /healthcheck.js"]
+      interval: 15s
+      timeout: 10s
+      retries: 4
+      start_period: 40s
+    logging: *default-logging
+
   timescaledb:
     image: timescale/timescaledb:2.32.1-pg17
     restart: unless-stopped
@@ -36,7 +102,7 @@ services:
       start_period: 20s
     logging: *default-logging
 
-  db-migrate:
+  timescaledb-dbmate:
     image: amacneil/dbmate:2.38.2
     restart: "no"
     depends_on:
@@ -50,96 +116,12 @@ services:
       DBMATE_WAIT_TIMEOUT: 60s
       DBMATE_MIGRATION_LOCK: "true"
     volumes:
-      - ./services/db-migrate/migrations:/migrations:ro
+      - ./services/timescaledb-dbmate/migrations:/migrations:ro
     command: ["up"]
     logging: *default-logging
 
-  db-roles:
-    # Misma imagen que la BD: solo se usa psql. Fija la contraseña del rol de aplicación desde .env.
-    image: timescale/timescaledb:2.32.1-pg17
-    restart: "no"
-    depends_on:
-      db-migrate:
-        condition: service_completed_successfully
-    environment:
-      PGHOST: timescaledb
-      PGPORT: "5432"
-      PGUSER: ${POSTGRES_USER}
-      PGPASSWORD: ${POSTGRES_PASSWORD}
-      PGDATABASE: ${PG_DATABASE}
-      APP_ROLE: ${PG_APP_USER:?falta PG_APP_USER en .env}
-      APP_PASSWORD: ${PG_APP_PASSWORD:?falta PG_APP_PASSWORD en .env}
-    volumes:
-      - ./services/db-roles/sync-roles.sql:/sync-roles.sql:ro
-    entrypoint: ["sh", "-c"]
-    # ON_ERROR_STOP: cualquier error termina con código != 0 y bloquea a nodered
-    command:
-      - 'psql -X -v ON_ERROR_STOP=1 -v app_role="$$APP_ROLE" -v app_password="$$APP_PASSWORD" -f /sync-roles.sql'
-    logging: *default-logging
-
-  nodered:
-    image: nodered/node-red:4.1.18-debian
-    restart: unless-stopped
-    depends_on:
-      timescaledb:
-        condition: service_healthy
-      db-roles:
-        condition: service_completed_successfully
-    environment:
-      TZ: ${TZ}
-      NR_CREDENTIAL_SECRET: ${NR_CREDENTIAL_SECRET:?falta NR_CREDENTIAL_SECRET en .env}
-      # Login del editor opcional (vacío = sin login)
-      NR_ADMIN_USER: ${NR_ADMIN_USER:-admin}
-      NR_ADMIN_PASSWORD_HASH: ${NR_ADMIN_PASSWORD_HASH:-}
-      NR_LOG_LEVEL: ${NR_LOG_LEVEL:-info}
-      SCANNER_TCP_PORT: ${SCANNER_TCP_PORT:?falta SCANNER_TCP_PORT en .env}
-      # SQL Server corporativo (los config nodes leen estas variables)
-      MSSQL_HOST: ${MSSQL_HOST:?falta MSSQL_HOST en .env}
-      MSSQL_PORT: ${MSSQL_PORT:?falta MSSQL_PORT en .env}
-      MSSQL_DATABASE: ${MSSQL_DATABASE}
-      MSSQL_USER: ${MSSQL_USER}
-      MSSQL_PASSWORD: ${MSSQL_PASSWORD}
-      # TimescaleDB con el rol de aplicación (nunca el superusuario)
-      PG_APP_HOST: timescaledb
-      PG_APP_PORT: "5432"
-      PG_DATABASE: ${PG_DATABASE}
-      PG_APP_USER: ${PG_APP_USER}
-      PG_APP_PASSWORD: ${PG_APP_PASSWORD}
-      # Proxy corporativo opcional (npm dentro del contenedor)
-      HTTP_PROXY: ${HTTP_PROXY:-}
-      HTTPS_PROXY: ${HTTPS_PROXY:-}
-      NO_PROXY: ${NO_PROXY:-}
-    volumes:
-      - ./services/nodered/data:/data
-    ports:
-      - "${NR_HTTP_HOST_PORT:?falta NR_HTTP_HOST_PORT en .env}:1880"
-      - "${SCANNER_TCP_HOST_PORT:?falta SCANNER_TCP_HOST_PORT en .env}:${SCANNER_TCP_PORT}"
-    healthcheck:
-      # Mismo test que trae la imagen; solo se ajustan los tiempos
-      test: ["CMD-SHELL", "node /healthcheck.js"]
-      interval: 15s
-      timeout: 10s
-      retries: 4
-      start_period: 40s
-    logging: *default-logging
-
-  dockhand:
-    image: fnsys/dockhand:v1.0.59
-    restart: unless-stopped
-    environment:
-      TZ: ${TZ}
-      ENCRYPTION_KEY: ${DOCKHAND_ENCRYPTION_KEY:?falta DOCKHAND_ENCRYPTION_KEY en .env}
-      DISABLE_WHATS_NEW: "true"
-    volumes:
-      # El socket de Docker equivale a acceso root al host: publicar solo en localhost
-      - /var/run/docker.sock:/var/run/docker.sock
-      - dockhand:/app/data
-    ports:
-      - "127.0.0.1:${DOCKHAND_HOST_PORT:?falta DOCKHAND_HOST_PORT en .env}:3000"
-    logging: *default-logging
-
 volumes:
-  pgdata:
-    name: ${COMPOSE_PROJECT_NAME:-wo-pokayoke}_pgdata
   dockhand:
     name: ${COMPOSE_PROJECT_NAME:-wo-pokayoke}_dockhand
+  pgdata:
+    name: ${COMPOSE_PROJECT_NAME:-wo-pokayoke}_pgdata

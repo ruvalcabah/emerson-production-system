@@ -8,18 +8,19 @@ backups/*
 !backups/.gitkeep
 
 # Node-RED: estado de runtime, credenciales cifradas y dependencias
-services/nodered/data/node_modules/
-services/nodered/data/flows_cred.json
-services/nodered/data/.config.*.json
-services/nodered/data/.*.backup
-services/nodered/data/*.backup
-services/nodered/data/context/
-services/nodered/data/.npm/
-services/nodered/data/.npmrc
+services/node-red/data/node_modules/
+services/node-red/data/flows_cred.json
+services/node-red/data/.config.*.json
+services/node-red/data/.*.backup
+services/node-red/data/*.backup
+services/node-red/data/context/
+services/node-red/data/.npm/
+services/node-red/data/.npmrc
 
 # Editores / SO
 .vscode/*
 !.vscode/extensions.json
+!.vscode/settings.json
 .idea/
 Thumbs.db
 .DS_Store

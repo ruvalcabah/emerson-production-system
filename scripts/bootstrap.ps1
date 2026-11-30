@@ -9,18 +9,17 @@
   4. Crea .env desde .env.example si no existe y genera los secretos vacíos (nunca sobrescribe uno existente).
   5. Opcional: genera el hash bcrypt del usuario del editor (-SetAdminPassword).
   6. Valida variables, formatos y que los puertos de host estén libres.
-  7. Valida compose.yaml e instala los nodos de Node-RED si falta node_modules.
+  7. Valida compose.yaml.
+  No construye ni levanta contenedores.
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File scripts\bootstrap.ps1 -SetAdminPassword
+  powershell -ExecutionPolicy Bypass -File scripts\bootstrap.ps1
 #>
 [CmdletBinding()]
 param(
-    # Genera (o regenera) NR_ADMIN_PASSWORD_HASH. Si no se pasa -AdminPassword, lo pide.
+    # Opcional: genera (o regenera) NR_ADMIN_PASSWORD_HASH para activar el login del editor
     [switch]$SetAdminPassword,
-    [SecureString]$AdminPassword,
-    # No instala node_modules aunque falte
-    [switch]$SkipNodeInstall
+    [SecureString]$AdminPassword
 )
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'lib\Common.psm1') -Force
@@ -61,7 +60,6 @@ $generated = @()
 $secrets = @{
     'NR_CREDENTIAL_SECRET'    = { New-RandomSecret 48 }
     'POSTGRES_PASSWORD'       = { New-RandomSecret 32 }
-    'PG_APP_PASSWORD'         = { New-RandomSecret 32 }
     'DOCKHAND_ENCRYPTION_KEY' = { New-Base64Key 32 }
 }
 foreach ($key in $secrets.Keys) {
@@ -104,7 +102,7 @@ $rawEnv = [IO.File]::ReadAllText($envFile)
 
 $required = 'COMPOSE_PROJECT_NAME', 'TZ', 'NR_HTTP_HOST_PORT', 'NR_CREDENTIAL_SECRET',
     'SCANNER_TCP_PORT', 'SCANNER_TCP_HOST_PORT', 'MSSQL_HOST', 'MSSQL_PORT', 'MSSQL_DATABASE', 'MSSQL_USER', 'MSSQL_PASSWORD',
-    'POSTGRES_USER', 'POSTGRES_PASSWORD', 'PG_DATABASE', 'PG_HOST_PORT', 'PG_APP_USER', 'PG_APP_PASSWORD',
+    'POSTGRES_USER', 'POSTGRES_PASSWORD', 'PG_DATABASE', 'PG_HOST_PORT',
     'DOCKHAND_HOST_PORT', 'DOCKHAND_ENCRYPTION_KEY'
 foreach ($key in $required) {
     if (-not $vars.ContainsKey($key) -or -not $vars[$key]) { $problems.Add("$key está vacío") }
@@ -116,10 +114,9 @@ if (-not $vars['NR_ADMIN_PASSWORD_HASH']) {
     $problems.Add("NR_ADMIN_PASSWORD_HASH debe ser un hash bcrypt entre comillas simples (use -SetAdminPassword)")
 }
 if ($vars['NR_CREDENTIAL_SECRET'] -and $vars['NR_CREDENTIAL_SECRET'].Length -lt 32) { $problems.Add('NR_CREDENTIAL_SECRET debe tener al menos 32 caracteres') }
-foreach ($key in 'POSTGRES_PASSWORD', 'PG_APP_PASSWORD', 'POSTGRES_USER', 'PG_DATABASE') {
+foreach ($key in 'POSTGRES_PASSWORD', 'POSTGRES_USER', 'PG_DATABASE') {
     if ($vars[$key] -and $vars[$key] -notmatch '^[A-Za-z0-9_-]+$') { $problems.Add("$key solo admite [A-Za-z0-9_-] (va dentro de una URL de conexión)") }
 }
-if ($vars['PG_APP_USER'] -and $vars['PG_APP_USER'] -ne 'nodered_app') { $problems.Add('PG_APP_USER debe ser nodered_app (es el rol que crea la migración)') }
 if ($vars['MSSQL_PASSWORD'] -and $vars['MSSQL_PASSWORD'] -match '["\\]') { $problems.Add('MSSQL_PASSWORD no puede contener comillas dobles ni backslash (limitación de mssql-plus)') }
 foreach ($key in 'NR_HTTP_HOST_PORT', 'SCANNER_TCP_PORT', 'SCANNER_TCP_HOST_PORT', 'MSSQL_PORT', 'PG_HOST_PORT', 'DOCKHAND_HOST_PORT') {
     if ($vars[$key] -and ($vars[$key] -notmatch '^\d+$' -or [int]$vars[$key] -lt 1 -or [int]$vars[$key] -gt 65535)) { $problems.Add("$key no es un puerto válido") }
@@ -162,17 +159,10 @@ if ($problems.Count -gt 0) {
 }
 Write-Ok '.env válido'
 
-# ─── 8. compose y nodos ──────────────────────────────────────────────────────
+# ─── 8. compose ──────────────────────────────────────────────────────────────
 Write-Step 'compose.yaml'
 Invoke-Compose -Arguments @('config', '--quiet')
 Write-Ok 'compose.yaml válido con este .env'
 
-if (-not $SkipNodeInstall -and -not (Test-Path (Join-Path (Get-NodeRedDataDir) 'node_modules'))) {
-    Write-Step 'Nodos de Node-RED (node_modules no existe)'
-    & (Join-Path $PSScriptRoot 'nr-install.ps1') -Sync -NoStart
-} else {
-    Write-Ok 'node_modules presente (use nr-install.ps1 -Sync para reinstalar desde el lock)'
-}
-
 Write-Step 'Bootstrap completo'
-Write-Info 'Siguiente paso: docker compose up -d   y luego   scripts\check.ps1'
+Write-Info 'Siguiente paso: docker compose up -d --build --wait   y luego   scripts\check.ps1'

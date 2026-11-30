@@ -6,8 +6,8 @@ Plataforma para la verificación de material por escaneo: Node-RED, TimescaleDB,
 |---|---|
 | Node-RED (editor y `POST /bom`) | 1880 |
 | Escáner (TCP) | 5100 |
-| Dockhand | 127.0.0.1:3000 |
 | TimescaleDB | 127.0.0.1:5432 |
+| Dockhand (monitoreo de contenedores) | 127.0.0.1:3000 |
 
 ## Requisitos
 
@@ -43,13 +43,15 @@ Crea `.env` con los secretos generados. La primera vez marca como faltantes los 
 powershell -ExecutionPolicy Bypass -File scripts\bootstrap.ps1
 ```
 
-Repetir hasta que no reporte problemas. Instala los nodos de Node-RED si no están instalados.
+Repetir hasta que no reporte problemas.
 
-**5. Levantar**
+**5. Construir y levantar**
 
 ```powershell
-docker compose up -d --wait
+docker compose up -d --build --wait
 ```
+
+Construye la imagen de Node-RED con sus nodos y levanta todos los servicios.
 
 **6. Verificar**
 
@@ -60,15 +62,16 @@ powershell -ExecutionPolicy Bypass -File scripts\check.ps1
 **7. Importar los flujos**
 
 Abrir `http://localhost:1880` e importar los flujos. Los valores de los config nodes están en
-[services/nodered/README.md](services/nodered/README.md).
+[services/node-red/README.md](services/node-red/README.md).
 
 ## Operación
 
 | Tarea | Comando |
 |---|---|
 | Detener | `docker compose down` |
-| Ver logs | `docker compose logs -f nodered` |
-| Instalar un nodo | `scripts\nr-install.ps1 paquete@x.y.z` |
+| Ver logs | `docker compose logs -f node-red` |
+| Instalar un nodo | Palette Manager del editor; commit de `package.json` y `package-lock.json` |
+| Reconstruir Node-RED | `docker compose up -d --build node-red` |
 | Respaldar | `scripts\backup.ps1` |
 | Restaurar | `scripts\restore.ps1 <carpeta-del-respaldo>` |
 

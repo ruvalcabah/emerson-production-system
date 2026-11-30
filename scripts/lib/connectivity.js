@@ -1,5 +1,5 @@
-// Diagnóstico de conectividad que se ejecuta DENTRO del contenedor nodered:
-//   docker compose exec -T nodered node - < scripts/lib/connectivity.js
+// Diagnóstico de conectividad que se ejecuta DENTRO del contenedor node-red:
+//   docker compose exec -T node-red node - < scripts/lib/connectivity.js
 // Usa los mismos módulos que los config nodes (mssql de mssql-plus, pg de postgresql).
 // Imprime una línea por prueba: "OK|FAIL|SKIP <prueba> <detalle>". Código de salida 1 si algo falla.
 'use strict';
@@ -20,8 +20,12 @@ function tcpProbe(host, port, ms) {
     });
 }
 
+// Busca el módulo donde lo instala el Dockerfile y, si no, donde lo deja el Palette Manager
 function tryRequire(mod) {
-    try { return require(mod); } catch (e) { return null; }
+    for (const base of ['/usr/src/nodes/node_modules/', '/data/node_modules/']) {
+        try { return require(base + mod); } catch (e) { /* siguiente ruta */ }
+    }
+    return null;
 }
 
 async function main() {
@@ -56,9 +60,9 @@ async function main() {
     } else if (!tcpOk) {
         report('SKIP', 'mssql.login', 'sin conexión TCP');
     } else {
-        const mssql = tryRequire('/data/node_modules/mssql');
+        const mssql = tryRequire('mssql');
         if (!mssql) {
-            report('FAIL', 'mssql.login', 'módulo mssql no instalado (nr-install.ps1 -Sync)');
+            report('FAIL', 'mssql.login', 'módulo mssql no instalado (reconstruir la imagen: docker compose up -d --build node-red)');
         } else {
             const pool = new mssql.ConnectionPool({
                 server: host, port: Number(port), database: env.MSSQL_DATABASE,
@@ -78,29 +82,24 @@ async function main() {
         }
     }
 
-    // ─── TimescaleDB con el rol de aplicación ────────────────────────────────
-    const pg = tryRequire('/data/node_modules/pg');
+    // ─── TimescaleDB (mismas variables que el config node de PostgreSQL) ─────
+    const pg = tryRequire('pg');
     if (!pg) {
-        report('FAIL', 'pg.app', 'módulo pg no instalado (nr-install.ps1 -Sync)');
+        report('FAIL', 'pg', 'módulo pg no instalado (reconstruir la imagen: docker compose up -d --build node-red)');
     } else {
         const client = new pg.Client({
-            host: env.PG_APP_HOST, port: Number(env.PG_APP_PORT), database: env.PG_DATABASE,
-            user: env.PG_APP_USER, password: env.PG_APP_PASSWORD, connectionTimeoutMillis: 5000,
+            host: env.PG_HOST, port: Number(env.PG_PORT), database: env.PG_DATABASE,
+            user: env.PG_USER, password: env.PG_PASSWORD, connectionTimeoutMillis: 5000,
         });
         try {
             await client.connect();
             const r = await client.query(`SELECT current_user AS usr,
-                (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AS is_super,
-                (SELECT extversion FROM pg_extension WHERE extname = 'timescaledb') AS tsdb,
-                has_schema_privilege('app', 'USAGE') AS app_usage,
-                has_schema_privilege('app', 'CREATE') AS app_create`);
+                (SELECT extversion FROM pg_extension WHERE extname = 'timescaledb') AS tsdb`);
             const row = r.rows[0];
-            report('OK', 'pg.app.login', `user=${row.usr} timescaledb=${row.tsdb}`);
-            if (row.is_super || row.app_create) report('FAIL', 'pg.app.privileges', `privilegios excesivos (super=${row.is_super}, create en app=${row.app_create})`);
-            else if (!row.app_usage) report('FAIL', 'pg.app.privileges', 'sin USAGE en el esquema app');
-            else report('OK', 'pg.app.privileges', 'no superusuario, USAGE en app, sin CREATE');
+            if (row.tsdb) report('OK', 'pg.login', `user=${row.usr} timescaledb=${row.tsdb}`);
+            else report('FAIL', 'pg.timescaledb', `user=${row.usr}: extensión timescaledb no instalada (¿corrió timescaledb-dbmate?)`);
         } catch (e) {
-            report('FAIL', 'pg.app.login', `${e.code || ''} ${e.message}`);
+            report('FAIL', 'pg.login', `${e.code || ''} ${e.message}`);
         } finally {
             await client.end().catch(() => {});
         }

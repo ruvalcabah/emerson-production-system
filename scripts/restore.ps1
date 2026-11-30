@@ -6,13 +6,13 @@
   restore.ps1 <nombre> [-Target NodeRed|Db|All] [-Restart] [-Force]
 
   NodeRed (default): verifica sha256, hace un respaldo de seguridad del estado actual y copia
-    flows.json, flows_cred.json, package.json y package-lock.json a services/nodered/data.
-    - Si package*.json cambiaron: detiene nodered, npm ci dentro del contenedor y lo arranca.
+    flows.json, flows_cred.json, package.json y package-lock.json a services/node-red/data.
+    - Si package*.json cambiaron: reconstruye la imagen.
     - Si no: recarga los flujos SIN reiniciar el contenedor con la Admin API
       (POST /flows, header Node-RED-Deployment-Type: reload), que relee flows y credenciales del disco.
-      Requiere la contraseña del editor. Con -Restart reinicia el contenedor en su lugar.
-  Db: detiene nodered, recrea la BD, restaura el dump con timescaledb_pre_restore()/post_restore(),
-    aplica migraciones pendientes y la contraseña del rol, y arranca nodered.
+      Si el editor tiene login, pide la contraseña. Con -Restart reinicia el contenedor en su lugar.
+  Db: detiene node-red, recrea la BD, restaura el dump con timescaledb_pre_restore()/post_restore(),
+    aplica migraciones pendientes y arranca node-red.
     Exige la misma versión de la extensión TimescaleDB que registró el respaldo.
 
   settings.js no se restaura (está en git).
@@ -54,7 +54,7 @@ foreach ($entry in $manifest.files.PSObject.Properties) {
     if ((Get-FileSha256 $path) -ne $entry.Value) { Stop-WithError "sha256 no coincide: $($entry.Name) (respaldo dañado)" }
     Write-Ok $entry.Name
 }
-if ($doNodeRed -and -not (Test-Path (Join-Path $source 'nodered\flows.json'))) { Stop-WithError 'El respaldo no contiene flows.json' }
+if ($doNodeRed -and -not (Test-Path (Join-Path $source 'node-red\flows.json'))) { Stop-WithError 'El respaldo no contiene flows.json' }
 if ($doDb -and -not (Test-Path (Join-Path $source 'timescaledb.dump'))) { Stop-WithError 'El respaldo no contiene timescaledb.dump' }
 
 if ($doDb) {
@@ -83,15 +83,13 @@ if (-not $doDb -or (Get-ServiceHealth 'timescaledb') -ne 'healthy') { $safetyArg
 if ($doDb) {
     Write-Step 'Restaurando TimescaleDB'
     $db = $vars['PG_DATABASE']; $su = $vars['POSTGRES_USER']
-    Invoke-Compose -Arguments @('stop', 'nodered')
+    Invoke-Compose -Arguments @('stop', 'node-red')
     $tmp = '/tmp/restore.dump'
     Invoke-Compose -Quiet -Arguments @('cp', (Join-Path $source 'timescaledb.dump'), "timescaledb:$tmp") | Out-Null
     $psqlPg = @('exec', '-T', 'timescaledb', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', $su, '-d', 'postgres', '-c')
     Invoke-Compose -Arguments ($psqlPg + "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$db' AND pid <> pg_backend_pid()")
     Invoke-Compose -Arguments ($psqlPg + "DROP DATABASE IF EXISTS `"$db`"")
     Invoke-Compose -Arguments ($psqlPg + "CREATE DATABASE `"$db`"")
-    # Los roles son globales (no van en pg_dump): asegurar que existan antes de restaurar los GRANT/OWNER
-    Invoke-Compose -Arguments ($psqlPg + "DO `$`$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='app_owner') THEN CREATE ROLE app_owner NOLOGIN; END IF; IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='nodered_app') THEN CREATE ROLE nodered_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION; END IF; END `$`$")
     $psqlDb = @('exec', '-T', 'timescaledb', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', $su, '-d', $db, '-c')
     Invoke-Compose -Arguments ($psqlDb + "CREATE EXTENSION IF NOT EXISTS timescaledb VERSION '$($manifest.timescaledb_extension)'")
     Invoke-Compose -Arguments ($psqlDb + 'SELECT timescaledb_pre_restore()')
@@ -102,9 +100,8 @@ if ($doDb) {
         Invoke-Compose -Quiet -AllowFailure -Arguments @('exec', '-T', 'timescaledb', 'rm', '-f', $tmp) | Out-Null
     }
     Write-Ok 'Dump restaurado'
-    Write-Step 'Migraciones pendientes y contraseña del rol'
-    Invoke-Compose -Arguments @('run', '--rm', 'db-migrate')
-    Invoke-Compose -Arguments @('run', '--rm', '--no-deps', 'db-roles')
+    Write-Step 'Migraciones pendientes'
+    Invoke-Compose -Arguments @('run', '--rm', 'timescaledb-dbmate')
 }
 
 # ─── Node-RED ────────────────────────────────────────────────────────────────
@@ -112,23 +109,25 @@ if ($doNodeRed) {
     Write-Step 'Restaurando archivos de Node-RED'
     $pkgChanged = $false
     foreach ($file in 'package.json', 'package-lock.json') {
-        $src = Join-Path $source "nodered\$file"; $dst = Join-Path $dataDir $file
+        $src = Join-Path $source "node-red\$file"; $dst = Join-Path $dataDir $file
         if ((Test-Path $src) -and (-not (Test-Path $dst) -or (Get-FileSha256 $src) -ne (Get-FileSha256 $dst))) { $pkgChanged = $true }
     }
     foreach ($file in 'flows.json', 'flows_cred.json', 'package.json', 'package-lock.json') {
-        $src = Join-Path $source "nodered\$file"
+        $src = Join-Path $source "node-red\$file"
         if (Test-Path $src) { Copy-Item -LiteralPath $src -Destination $dataDir -Force; Write-Ok $file }
         else { Write-Warn "$file no está en el respaldo (se conserva el actual)" }
     }
 
     if ($pkgChanged) {
-        Write-Info 'package*.json cambiaron: reinstalando nodos'
-        & (Join-Path $PSScriptRoot 'nr-install.ps1') -Sync
-    } elseif ($Restart -or $doDb -or (Get-ServiceHealth 'nodered') -ne 'healthy') {
-        Write-Step 'Arrancando/reiniciando nodered'
-        Invoke-Compose -Arguments @('up', '-d', 'nodered')
-        Invoke-Compose -Arguments @('restart', 'nodered')
-        Wait-ServiceHealthy 'nodered'
+        # Los nodos se instalan al construir la imagen desde package.json
+        Write-Step 'package*.json cambiaron: reconstruyendo node-red'
+        Invoke-Compose -Arguments @('up', '-d', '--build', 'node-red')
+        Wait-ServiceHealthy 'node-red'
+    } elseif ($Restart -or $doDb -or (Get-ServiceHealth 'node-red') -ne 'healthy') {
+        Write-Step 'Arrancando/reiniciando node-red'
+        Invoke-Compose -Arguments @('up', '-d', 'node-red')
+        Invoke-Compose -Arguments @('restart', 'node-red')
+        Wait-ServiceHealthy 'node-red'
     } else {
         Write-Step 'Recargando flujos con la Admin API (sin reiniciar el contenedor)'
         $base = "http://127.0.0.1:$($vars['NR_HTTP_HOST_PORT'])"
@@ -158,8 +157,8 @@ if ($doNodeRed) {
 }
 
 if ($doDb -and -not $doNodeRed) {
-    Invoke-Compose -Arguments @('up', '-d', 'nodered')
-    Wait-ServiceHealthy 'nodered'
+    Invoke-Compose -Arguments @('up', '-d', 'node-red')
+    Wait-ServiceHealthy 'node-red'
 }
 
 Write-Step 'Restauración completa'

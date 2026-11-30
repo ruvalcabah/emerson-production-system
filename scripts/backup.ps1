@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Crea <BACKUP_DIR>\<yyyyMMdd-HHmmss>[-label]\ con:
-    nodered\flows.json, flows_cred.json, package.json, package-lock.json, settings.js
+    node-red\flows.json, flows_cred.json, package.json, package-lock.json, settings.js
     timescaledb.dump   (pg_dump -Fc)
     manifest.json      (versiones de imágenes y extensión, sha256 de cada archivo)
   Solo LEE los archivos de Node-RED. Conserva los BACKUP_KEEP respaldos más recientes.
@@ -33,7 +33,7 @@ $backupRoot = Resolve-BackupDir $vars
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $name = if ($Label) { "$stamp-$Label" } else { $stamp }
 $target = Join-Path $backupRoot $name
-$nrTarget = Join-Path $target 'nodered'
+$nrTarget = Join-Path $target 'node-red'
 
 Write-Step "Respaldo $name -> $target"
 New-Item -ItemType Directory -Force $nrTarget | Out-Null
@@ -54,10 +54,10 @@ foreach ($file in 'flows.json', 'flows_cred.json', 'package.json', 'package-lock
     $src = Join-Path $dataDir $file
     if (Test-Path $src) {
         Copy-Item -LiteralPath $src -Destination $nrTarget
-        $manifest.files["nodered/$file"] = Get-FileSha256 (Join-Path $nrTarget $file)
+        $manifest.files["node-red/$file"] = Get-FileSha256 (Join-Path $nrTarget $file)
         Write-Ok $file
     } else {
-        $manifest.missing += "nodered/$file"
+        $manifest.missing += "node-red/$file"
         Write-Warn "$file no existe (no se respalda)"
     }
 }
