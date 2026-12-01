@@ -34,6 +34,8 @@ WORKDIR /app
 
 # Solo la salida compilada (.output incluye servidor y archivos públicos)
 COPY --from=build --chown=node:node /app/.output ./
+# Nuxt Content guarda su base SQLite de trabajo en .data/: el usuario node debe poder escribir ahí
+RUN mkdir -p .data && chown node:node .data
 USER node
 EXPOSE 3000
 CMD ["node", "server/index.mjs"]

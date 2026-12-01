@@ -32,6 +32,8 @@ const homePath = computed(() => (operation.value ? operationPath(operation.value
         :exact="item.to === homePath"
         @click="open = false"
       />
+      <v-divider class="my-2" />
+      <v-list-item :to="helpPath" prepend-icon="mdi-help-circle-outline" title="Ayuda" @click="open = false" />
     </v-list>
   </v-navigation-drawer>
 </template>

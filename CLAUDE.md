@@ -37,6 +37,8 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
   módulos en `moduleDefinitions` (`app/utils/navigation.ts`) y `app/pages/[operation]/<módulo>/`.
   Versiones exactas en `package.json`; `package-lock.json` versionado. Desarrollo con recarga en caliente dentro del
   contenedor: `compose.dev.yaml` (target `dev`, código montado, `node_modules` en volumen `eps_nuxt-app-node-modules`).
+- Ayuda y runbook: Markdown en `services/nuxt-app/content/` (Nuxt Content), publicado en `/help` (decisión del usuario:
+  sin servicio CMS aparte). La documentación técnica del repo sigue en `docs/` y los README.
 - Todo cambio de esquema va por dbmate (`services/timescaledb-dbmate/migrations/`, nombres `NNN_descripcion.sql`).
 - Un solo usuario de base: `POSTGRES_USER` (superusuario); Node-RED se conecta con él (decisión del usuario).
   Desde Node-RED solo DML y consultas; la estructura se cambia con migraciones.
@@ -69,9 +71,8 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
 - Fase 1 (plataforma): archivos escritos. Servicios: dockhand, node-red, nuxt-app, timescaledb, timescaledb-dbmate.
 - 2026-11-30: proyecto renombrado a Emerson Production System (EPS); servicio `nuxt-app` con estructura completa.
   En el commit `8585b4a`. La carpeta local ya se renombró a `emerson-production-system`.
-- Pendiente, solo cuando el usuario lo indique:
-  1. Levantar `nuxt-app` en modo desarrollo (`compose.dev.yaml`) para probar Nuxt 4 + Vuetify 4 + Pinia 4 en el navegador
-     (`package-lock.json` ya existe; `npm install` en la PC solo sirve a VS Code).
-  2. Primer despliegue con el `.env` real: `bootstrap.ps1`, `docker compose up -d --build`, `check.ps1`.
-     (`--wait` no sirve: trata la salida normal de `timescaledb-dbmate` como falla.)
-- Fase 2 (esquema de negocio): pendiente de aprobación (`docs/02-db-schema-proposal.md`).
+- 2026-12-01: plataforma corriendo en desarrollo (5 servicios healthy); frontend con rutas por operación; Dockhand y
+  TimescaleDB accesibles por nombre de PC; escáner como servidor TCP; ayuda en `/help` con el runbook inicial.
+  (`docker compose up --wait` no sirve: trata la salida normal de `timescaledb-dbmate` como falla.)
+- Fase 2 (esquema de negocio): pendiente de aprobación (`docs/02-db-schema-proposal.md`); se hará en una sesión nueva.
+- Fase 3 (runbook): completar las páginas *pendiente* de `services/nuxt-app/content/2.runbook/`.

@@ -19,6 +19,7 @@ Cada cambio de imagen o de nodo se registra aquí (regla 4). Antes de cambiar: `
 | vuetify / vite-plugin-vuetify | `4.3.5` / `2.1.3` | 2026-11-30 | Plugin propio (vuetify-nuxt-module solo tiene rc para Vuetify 4). |
 | pinia / @pinia/nuxt / pinia-plugin-persistedstate | `4.1.0` / `1.0.3` / `4.7.1` | 2026-11-30 | |
 | @mdi/font / typescript | `7.4.47` / `5.9.3` | 2026-11-30 | TypeScript 5.x por compatibilidad con las herramientas de Vue. |
+| @nuxt/content | `3.17.0` | 2026-12-01 | Ayuda en `/help` desde Markdown (`content/`); SQLite nativo de Node (`node:sqlite`). |
 | sass-embedded | `1.108.2` | 2026-11-30 | Compila las variables SASS de Vuetify (`app/assets/styles/settings.scss`). |
 | @nuxt/eslint / eslint | `1.17.0` / `10.16.0` | 2026-11-30 | Lint del frontend (`npm run lint`) y soporte de la extensión ESLint de VS Code. |
 | @nuxt/devtools | `4.2.2` | 2026-11-30 | Herramientas de desarrollo en el navegador (Shift + Alt + D); no entra al build de producción. |
@@ -31,4 +32,5 @@ Cada cambio de imagen o de nodo se registra aquí (regla 4). Antes de cambiar: `
 | 2026-11-30 | fnsys/dockhand | v1.0.59 → (eliminado) | Docker Desktop cubre la administración local |
 | 2026-11-30 | fnsys/dockhand | (eliminado) → v1.0.59 | Reincorporado para monitorear el estado de los contenedores |
 | 2026-11-30 | nuxt-app (nuevo) | — → versiones iniciales | Frontend de EPS |
+| 2026-12-01 | nuxt-app | + @nuxt/content 3.17.0 | Sección de ayuda y runbook en `/help` |
 | 2026-11-30 | nodered/node-red | 4.1.18-debian → 5.0.10-debian | 5.0 es la línea vigente (latest) y 4.1 pasó a mantenimiento; sale de Node.js 20 (sin soporte) a Node.js 24. settings.js sin cambios (mismas opciones activas por defecto); orden de carga de nodos verificado igual. Nota de 5.0: el archivo de credenciales va junto al de flujos (aquí ya lo estaba). |

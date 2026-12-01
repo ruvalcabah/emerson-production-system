@@ -22,11 +22,18 @@ Todo va bajo la operación de la PC (`EPS_OPERATION`):
 | `/` | Redirige a `/<operación>` |
 | `/<operación>` (p. ej. `/moulding-press`) | Índice de módulos: tarjetas o lista (se recuerda), con búsqueda |
 | `/<operación>/<módulo>` (p. ej. `/moulding-press/pokayoke`) | Página del módulo |
+| `/help/**` | Ayuda y runbook (Markdown de `content/`), común a todas las operaciones |
 
 Solo aparecen los módulos de `EPS_MODULES`; un módulo no activo o una ruta de otra operación redirige al índice.
 
 **Agregar un módulo:** su definición (id, título, ícono, descripción) en `moduleDefinitions` de
 `app/utils/navigation.ts`, sus páginas en `app/pages/[operation]/<id>/` y su id en `EPS_MODULES` de cada PC.
+
+## Ayuda (`/help`)
+ Content convierte los archivos Markdown de `content/` en páginas bajo `/help` (colección `docs` en
+`content.config.ts`). El menú lateral tiene la entrada *Ayuda*. Cómo escribir páginas: `content/2.runbook/6.documentacion.md`
+(publicada en `/help/runbook/documentacion`). El contenido se incluye en el build: en producción, un cambio requiere
+`docker compose up -d --build nuxt-app`.
 
 ## Apariencia
 
@@ -52,10 +59,11 @@ app/
   layouts/default.vue          barra superior + menú lateral + contenido + pie
   middleware/                  middleware de rutas
   pages/[operation]/           index.vue (índice de módulos) y una carpeta por módulo (pokayoke/, andon/)
+  pages/help/[...slug].vue     ayuda: índice + página Markdown
   plugins/vuetify.ts           Vuetify y colores
   stores/app.ts                tema y vista del índice (persist: true)
   utils/                       navigation.ts (módulos y rutas), format.ts (fechas) (auto-import)
-public/                        favicon.ico, img/emerson-logo.svg
+content/                       ayuda en Markdown (/help); content.config.ts define la colección/                        favicon.ico, img/emerson-logo.svg
 server/api/health.get.ts       healthcheck del contenedor
 shared/types/, shared/utils/   tipos y utilidades comunes a app/ y server/
 ```

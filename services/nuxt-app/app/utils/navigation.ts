@@ -31,6 +31,9 @@ export const moduleDefinitions: ModuleDefinition[] = [
   },
 ]
 
+/** Documentación de la plataforma (Markdown de content/), común a todas las operaciones */
+export const helpPath = '/help'
+
 /** Índice de módulos de la operación: /<operación> */
 export function operationPath(operation: string): string {
   return `/${operation}`

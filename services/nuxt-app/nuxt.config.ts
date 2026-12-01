@@ -33,6 +33,8 @@ export default defineNuxtConfig({
 
   modules: [
     '@nuxt/eslint',
+    // Documentación / ayuda: Markdown en content/, publicado en /help
+    '@nuxt/content',
     '@pinia/nuxt',
     'pinia-plugin-persistedstate/nuxt',
     // Vuetify con importación automática de componentes y variables SASS propias
@@ -46,6 +48,11 @@ export default defineNuxtConfig({
       })
     },
   ],
+
+  content: {
+    // SQLite incluido en Node 24 (node:sqlite): sin módulos nativos que compilar en la imagen
+    experimental: { sqliteConnector: 'native' },
+  },
 
   build: {
     transpile: ['vuetify'],

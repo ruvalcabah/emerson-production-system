@@ -97,6 +97,7 @@ Abrir `http://localhost:1880` e importar los flujos. Los valores de los config n
 
 ## Documentación
 
+- Ayuda y runbook dentro de EPS: `http://<EPS_HOSTNAME>:5000/help` (Markdown en `services/nuxt-app/content/`)
 - [docs/01-architecture.md](docs/01-architecture.md) — arquitectura y decisiones
 - [docs/versions.md](docs/versions.md) — versiones de imágenes y nodos
 - `services/*/README.md` — detalle por servicio
