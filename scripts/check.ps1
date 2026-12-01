@@ -62,6 +62,18 @@ try {
     Add-Result ($status -eq 401) "GET /flows sin token -> $status (se espera 401)"
 }
 
+# ─── Acceso por nombre de la PC ──────────────────────────────────────────────
+if ($vars['EPS_HOSTNAME']) {
+    Write-Step "Acceso por nombre ($($vars['EPS_HOSTNAME']))"
+    foreach ($url in "http://$($vars['EPS_HOSTNAME']):$($vars['NUXT_HOST_PORT'])/api/health", "http://$($vars['EPS_HOSTNAME']):$($vars['NR_HTTP_HOST_PORT'])/auth/login") {
+        try {
+            $null = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 5
+            Add-Result $true "$url responde"
+        } catch { Add-Result $false "$url : $($_.Exception.Message)" }
+    }
+    Write-Info 'Desde otras PCs además se necesita la regla de entrada en el firewall de Windows (ver README).'
+}
+
 # ─── Dispositivos ────────────────────────────────────────────────────────────
 Write-Info 'Dispositivos: se prueban desde node-red en la sección de conectividad (pares <NOMBRE>_HOST/_PORT de .env).'
 

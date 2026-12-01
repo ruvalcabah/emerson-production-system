@@ -1,6 +1,6 @@
 /**
- * settings.js de Node-RED 4.1 para Emerson Production System (EPS).
- * Basado en el settings.js por defecto de 4.1.18. Versionado en git: no contiene secretos,
+ * settings.js de Node-RED 5.0 para Emerson Production System (EPS).
+ * Basado en el settings.js por defecto de 4.1.18 (sin cambios en las opciones activas de 5.0.10). Versionado en git: no contiene secretos,
  * todo lo sensible llega por variables de entorno desde .env (ver compose.yaml).
  *
  * Este archivo también lo carga /healthcheck.js de la imagen: si falta una variable

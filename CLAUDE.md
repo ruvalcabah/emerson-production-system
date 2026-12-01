@@ -58,6 +58,8 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
   como `<NOMBRE>_HOST`/`<NOMBRE>_PORT` (puertos 5n00: escáner 5100…). Todo `.env` llega a Node-RED. Sin puertos publicados.
 - `NR_CREDENTIAL_SECRET` igual en todas las PCs: el login y los config nodes son los mismos en todas las estaciones.
 - Puertos de host: 1880 (editor + `POST /bom`), 5000 (frontend), 3000 (Dockhand), 5432 (TimescaleDB, localhost).
+- `EPS_HOSTNAME` (nombre de la PC, p. ej. mex-eng-039): acceso por intranet; el servidor de desarrollo de Nuxt solo
+  acepta ese nombre y localhost (`vite.server.allowedHosts`). `MSSQL_HOST` siempre con nombre completo (FQDN).
 
 ## Estado
 - Fase 0: aprobada el 2026-11-27.

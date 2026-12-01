@@ -29,7 +29,7 @@ services:
     logging: *default-logging
 
   node-red:
-    # Imagen propia sobre nodered/node-red:4.1.18-debian con los nodos de data/package.json
+    # Imagen propia sobre nodered/node-red:5.0.10-debian con los nodos de data/package.json
     build:
       context: ./services/node-red
       args:

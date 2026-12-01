@@ -4,7 +4,9 @@
     "version": "1.0.0",
     "private": true,
     "dependencies": {
+        "node-red-contrib-cip-suite": "0.2.3",
         "node-red-contrib-mssql-plus": "0.13.1",
+        "node-red-contrib-open-protocol": "1.0.3",
         "node-red-contrib-postgresql": "0.16.2"
     }
 }

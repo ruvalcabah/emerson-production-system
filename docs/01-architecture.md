@@ -36,7 +36,7 @@ flowchart LR
   subgraph host["PC Windows + Docker Desktop"]
     subgraph compose["proyecto compose: eps"]
       NX["nuxt-app<br/>Dockerfile sobre node:24.22.3-bookworm-slim"]
-      NR["node-red<br/>Dockerfile sobre nodered/node-red:4.1.18-debian<br/>/data ← bind mount"]
+      NR["node-red<br/>Dockerfile sobre nodered/node-red:5.0.10-debian<br/>/data ← bind mount"]
       TS[("timescaledb<br/>timescale/timescaledb:2.32.1-pg17<br/>volumen nombrado")]
       MIG["timescaledb-dbmate (una vez por up)<br/>amacneil/dbmate:2.38.2"]
       DH["dockhand<br/>fnsys/dockhand:v1.0.59<br/>socket docker"]
@@ -58,7 +58,7 @@ Orden de arranque: solo `timescaledb-dbmate` espera a `timescaledb (healthy)`. `
 
 | Servicio | Imagen (tag exacto) | Responsabilidad | Persistencia | Puertos de host |
 |---|---|---|---|---|
-| `node-red` | build `services/node-red` (`FROM nodered/node-red:4.1.18-debian`) | Runtime de los flujos (BOM API, Scan, Persistencia) | bind mount `./services/node-red/data` → `/data`; nodos base en la imagen (`/usr/src/nodes`) | `${NR_HTTP_HOST_PORT}`→1880 |
+| `node-red` | build `services/node-red` (`FROM nodered/node-red:5.0.10-debian`) | Runtime de los flujos (BOM API, Scan, Persistencia) | bind mount `./services/node-red/data` → `/data`; nodos base en la imagen (`/usr/src/nodes`) | `${NR_HTTP_HOST_PORT}`→1880 |
 | `nuxt-app` | build `services/nuxt-app` (`FROM node:24.22.3-bookworm-slim`) | Frontend (Nuxt 4, Vuetify 4, Pinia) | — (sin estado en el servidor) | `${NUXT_HOST_PORT}`→3000 |
 | `timescaledb` | `timescale/timescaledb:2.32.1-pg17` | Estado, eventos, snapshots | volumen `eps_pgdata` + respaldos `pg_dump` en `backups/` | `${PG_HOST_BIND}:${PG_HOST_PORT}`→5432 (default propuesto: solo `127.0.0.1`) |
 | `timescaledb-dbmate` | `amacneil/dbmate:2.38.2` | `dbmate --wait up`; termina con código 0/≠0 | `./services/timescaledb-dbmate/migrations` (ro) | — |
@@ -76,7 +76,7 @@ volumen está vacío. Node-RED, `timescaledb-dbmate` y los respaldos lo usan. No
 - El `Dockerfile` los instala en `/usr/src/nodes` al construir; `settings.js` lo agrega con `nodesDir`.
 - El Palette Manager instala en `/data/node_modules` (carpeta del repo, fuera de git) y actualiza `package.json`,
   así que la siguiente construcción lo incluye en la imagen.
-- Si un nodo está en ambos lados, Node-RED usa el de la imagen (verificado en `@node-red/registry` 4.1.18,
+- Si un nodo está en ambos lados, Node-RED usa el de la imagen (verificado en `@node-red/registry` 4.1.18 y 5.0.10,
   `lib/localfilesystem.js`: los módulos se indexan por nombre y `nodesDir` se lee después de `/data/node_modules`).
 - Los nodos de la imagen no se actualizan desde el Palette Manager: se cambia `package.json` y se reconstruye.
 
@@ -158,7 +158,7 @@ emerson-production-system/
 │   │   ├── server/               # api/ (health), middleware/, utils/
 │   │   └── shared/               # types/, utils/ comunes a app y server
 │   ├── node-red/
-│   │   ├── Dockerfile            # FROM nodered/node-red:4.1.18-debian + npm ci de data/package.json
+│   │   ├── Dockerfile            # FROM nodered/node-red:5.0.10-debian + npm ci de data/package.json
 │   │   ├── README.md             # puertos, variables, config nodes, escáner, nodos
 │   │   └── data/                 # ← bind mount /data
 │   │       ├── settings.js

@@ -10,6 +10,10 @@ services:
     environment:
       # Proxy /nodered/** hacia el contenedor de Node-RED
       NODE_RED_URL: http://node-red:1880
+      # Nombre de la PC: el servidor de desarrollo solo acepta localhost y los nombres autorizados
+      EPS_HOSTNAME: ${EPS_HOSTNAME:-}
+      # Puerto publicado del frontend: orígenes aceptados por Nuxt DevTools
+      EPS_FRONTEND_PORT: ${NUXT_HOST_PORT}
       # Docker Desktop en Windows no propaga eventos de archivos: detectar cambios por sondeo
       NUXT_DEV_POLLING: "true"
       CHOKIDAR_USEPOLLING: "true"
@@ -18,9 +22,18 @@ services:
       - ./services/nuxt-app:/app
       # node_modules propio del contenedor (binarios de Linux; no se mezcla con el de Windows)
       - nuxt-app-node-modules:/app/node_modules
+    ports:
+      # Nuxt DevTools usa un WebSocket propio en 9777 (autorización y paneles); el navegador se conecta directo
+      - "9777:9777"
     healthcheck:
       # npm install + compilación inicial de nuxt dev tardan más que el build de producción
       start_period: 180s
+
+  node-red:
+    ports:
+      # Simulación del escáner con PuTTY: el flujo escucha (tcp in en modo servidor) en SCANNER_PORT
+      # y PuTTY se conecta a localhost:<SCANNER_PORT>. Solo en desarrollo.
+      - "${SCANNER_PORT:-5100}:${SCANNER_PORT:-5100}"
 
 volumes:
   nuxt-app-node-modules:

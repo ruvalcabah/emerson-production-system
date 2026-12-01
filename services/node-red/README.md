@@ -1,7 +1,7 @@
 # node-red
 
 Runtime de los flujos (BOM API, Scan, Persistencia). Imagen propia (`Dockerfile`) sobre
-`nodered/node-red:4.1.18-debian` (Node.js 20) con los nodos de `data/package.json` instalados al construir.
+`nodered/node-red:5.0.10-debian` (Node.js 24) con los nodos de `data/package.json` instalados al construir.
 Arranca sin esperar a TimescaleDB.
 
 ## Puertos
@@ -16,6 +16,13 @@ Node-RED siempre inicia la conexión con cada dispositivo (escáner, multímetro
 publican puertos para ellos. Cada uno se define en `.env` de la PC como `<NOMBRE>_HOST` y `<NOMBRE>_PORT`
 (convención 5n00: escáner 5100, siguiente 5200…) y los flujos los leen con `${SCANNER_HOST}` / `${SCANNER_PORT}`
 (todo `.env` llega a Node-RED). `scripts\check.ps1` prueba la conexión TCP a cada par definido.
+
+**Simular el escáner en desarrollo (PuTTY):** `compose.dev.yaml` publica `SCANNER_PORT` (5100) solo en desarrollo.
+El flujo escucha con un nodo `tcp in` en modo servidor en `${SCANNER_PORT}` y PuTTY se conecta en modo *Raw* a
+`localhost:5100`. Si el escáner real trabaja como servidor, en producción el flujo usa modo cliente hacia
+`${SCANNER_HOST}:${SCANNER_PORT}`; si trabaja como cliente, también hay que publicar el puerto en `compose.yaml`.
+Para simular dispositivos donde Node-RED es el cliente, el simulador debe escuchar (p. ej. Hercules SETUP, pestaña
+*TCP Server*) y en `.env`: `<NOMBRE>_HOST=host.docker.internal` (desde el contenedor apunta a Windows).
 
 ## `/data` (bind mount a `data/`)
 
@@ -77,4 +84,3 @@ operación comparten ese archivo; lo propio de cada línea o estación se lee de
 
 - `settings.js` falla al arrancar si falta `NR_CREDENTIAL_SECRET` (falla explícita).
 - Login del editor obligatorio: usuario `NR_ADMIN_USER` en `.env`; la contraseña se fija con `scripts\bootstrap.ps1 -SetAdminPassword`.
-- Node.js 20 de la variante Debian ya no recibe soporte upstream; cambiar de imagen es una decisión explícita (`docs/versions.md`).

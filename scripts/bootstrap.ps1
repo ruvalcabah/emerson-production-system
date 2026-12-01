@@ -26,7 +26,7 @@ Import-Module (Join-Path $PSScriptRoot 'lib\Common.psm1') -Force
 
 $root = Get-RepoRoot
 $envFile = Get-EnvFilePath
-$nrImage = 'nodered/node-red:4.1.18-debian'
+$nrImage = 'nodered/node-red:5.0.10-debian'
 $problems = New-Object System.Collections.Generic.List[string]
 
 # ─── 1. Docker ───────────────────────────────────────────────────────────────
@@ -69,6 +69,13 @@ foreach ($key in $secrets.Keys) {
     }
 }
 if ($generated.Count -gt 0) { Write-Ok "Secretos generados: $($generated -join ', ')" } else { Write-Ok 'Secretos ya presentes (sin cambios)' }
+
+# Nombre de la PC en la intranet
+$vars = Read-DotEnv -FileOnly
+if (-not $vars['EPS_HOSTNAME']) {
+    Set-DotEnvValue -Key 'EPS_HOSTNAME' -Value $env:COMPUTERNAME.ToLowerInvariant()
+    Write-Ok "EPS_HOSTNAME = $($env:COMPUTERNAME.ToLowerInvariant()) (nombre del equipo)"
+}
 
 # ─── 4. Hash del editor ──────────────────────────────────────────────────────
 $vars = Read-DotEnv -FileOnly
@@ -179,4 +186,6 @@ Invoke-Compose -Arguments @('config', '--quiet')
 Write-Ok 'compose.yaml válido con este .env'
 
 Write-Step 'Bootstrap completo'
+$hostName = (Read-DotEnv -FileOnly)['EPS_HOSTNAME']
+Write-Info "Frontend: http://$($hostName):$($vars['NUXT_HOST_PORT'])   Editor de Node-RED: http://$($hostName):$($vars['NR_HTTP_HOST_PORT'])"
 Write-Info 'Siguiente paso: docker compose up -d --build   y luego   scripts\check.ps1 (espera a que todo arranque)'

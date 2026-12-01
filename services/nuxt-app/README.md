@@ -69,6 +69,8 @@ docker compose -f compose.yaml -f compose.dev.yaml logs -f nuxt-app
 O, en la PC de desarrollo, descomentar `COMPOSE_FILE=compose.yaml;compose.dev.yaml` en `.env`.
 
 - Al arrancar corre `npm install` dentro del contenedor y genera `package-lock.json` (versionarlo).
+- Nuxt DevTools (Shift + Alt + D) usa su propio WebSocket en el puerto **9777**, publicado solo en desarrollo. La
+  primera vez pide un código de 6 dígitos que aparece en `docker compose logs -f nuxt-app` ("Authorize with code").
 - El contenedor usa su propio `node_modules` (volumen `eps_nuxt-app-node-modules`, binarios de Linux); el de
   Windows es solo para VS Code. Al cambiar `package.json` basta con reiniciar el contenedor.
 

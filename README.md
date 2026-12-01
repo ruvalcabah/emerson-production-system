@@ -36,8 +36,9 @@ Crea `.env` con los secretos generados. La primera vez marca como faltantes los 
 
 **3. Completar `.env`**
 
+- `EPS_HOSTNAME`: nombre de la PC en la intranet (si se deja vacío, `bootstrap` usa el nombre del equipo).
 - Usuarios: `NR_ADMIN_USER` (editor de Node-RED) y `POSTGRES_USER` (base de datos).
-- SQL Server: `MSSQL_HOST`, `MSSQL_PORT`, `MSSQL_DATABASE`, `MSSQL_USER`, `MSSQL_PASSWORD`.
+- SQL Server: `MSSQL_HOST` (nombre completo, p. ej. `servidor.dominio`; el contenedor no completa nombres cortos), `MSSQL_PORT`, `MSSQL_DATABASE`, `MSSQL_USER`, `MSSQL_PASSWORD`.
 - Estación: `EPS_PRODUCTION_LINE` (línea), `EPS_OPERATION` (operación, define los flujos de Node-RED),
   `EPS_MODULES` (módulos del frontend) y `EPS_STATION` (texto del pie de página, opcional).
 - Dispositivos: `<NOMBRE>_HOST` y `<NOMBRE>_PORT` de cada uno, p. ej. `SCANNER_HOST` / `SCANNER_PORT=5100` (ver `.env.example`).
@@ -66,7 +67,15 @@ al levantarlo una vez en modo desarrollo (ver [services/nuxt-app/README.md](serv
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1
 ```
 
-**7. Importar los flujos**
+**7. Acceso desde la intranet**
+
+Para abrir el frontend y el editor desde otras PCs (`http://<EPS_HOSTNAME>:5000` y `:1880`), en PowerShell como administrador:
+
+```powershell
+New-NetFirewallRule -DisplayName "EPS" -Direction Inbound -Protocol TCP -LocalPort 5000,1880 -Action Allow
+```
+
+**8. Importar los flujos**
 
 Abrir `http://localhost:1880` e importar los flujos. Los valores de los config nodes están en
 [services/node-red/README.md](services/node-red/README.md).

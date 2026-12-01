@@ -8,8 +8,10 @@ WORKDIR /app
 ENV HOST=0.0.0.0 \
     PORT=3000
 EXPOSE 3000
-# El código llega por bind mount y node_modules por volumen: se sincroniza al arrancar
-CMD ["sh", "-c", "npm install --no-audit --no-fund && npx nuxt dev --host 0.0.0.0 --port 3000"]
+# El código llega por bind mount y node_modules por volumen: se sincroniza al arrancar.
+# --no-tui: sin la interfaz interactiva de nuxt dev, sus avisos (p. ej. el código de autorización de DevTools)
+# quedan como texto en docker compose logs
+CMD ["sh", "-c", "npm install --no-audit --no-fund && npx nuxt dev --host 0.0.0.0 --port 3000 --no-tui"]
 
 # ─── Build ───────────────────────────────────────────────────────────────────
 FROM node:24.22.3-bookworm-slim AS build
