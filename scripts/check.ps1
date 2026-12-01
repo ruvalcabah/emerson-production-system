@@ -28,7 +28,14 @@ function Add-Result([bool]$ok, [string]$msg) {
 
 # ─── Servicios ───────────────────────────────────────────────────────────────
 Write-Step 'Servicios'
-foreach ($svc in 'dockhand', 'node-red', 'nuxt-app', 'timescaledb') {
+# Recién levantados, los servicios pasan por 'starting': esperar hasta 3 minutos a que terminen de arrancar
+$services = 'dockhand', 'node-red', 'nuxt-app', 'timescaledb'
+$deadline = (Get-Date).AddMinutes(3)
+while ((Get-Date) -lt $deadline -and @($services | Where-Object { (Get-ServiceHealth $_) -eq 'starting' }).Count -gt 0) {
+    Write-Info 'Esperando a que terminen de arrancar...'
+    Start-Sleep -Seconds 5
+}
+foreach ($svc in $services) {
     $h = Get-ServiceHealth $svc
     Add-Result ($h -eq 'healthy') "$svc : $h"
 }

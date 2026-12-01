@@ -47,6 +47,8 @@ services:
       TZ: ${TZ}
       # Estación: la operación define el archivo de flujos (flows-<operación>.json)
       EPS_OPERATION: ${EPS_OPERATION:?falta EPS_OPERATION en .env}
+      # La imagen pasa FLOWS como argumento al arrancar y tiene prioridad sobre flowFile de settings.js
+      FLOWS: flows-${EPS_OPERATION}.json
       NR_CREDENTIAL_SECRET: ${NR_CREDENTIAL_SECRET:?falta NR_CREDENTIAL_SECRET en .env}
       # Login del editor (obligatorio)
       NR_ADMIN_USER: ${NR_ADMIN_USER:?falta NR_ADMIN_USER en .env}

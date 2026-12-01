@@ -12,6 +12,8 @@ services/node-red/data/node_modules/
 # Credenciales cifradas de cada operación (flows-<operación>_cred.json)
 services/node-red/data/*_cred.json
 services/node-red/data/.config.*.json
+# Sesiones activas del editor (tokens de acceso)
+services/node-red/data/.sessions.json
 services/node-red/data/.*.backup
 services/node-red/data/*.backup
 services/node-red/data/context/

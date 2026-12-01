@@ -53,7 +53,7 @@ Pide la contraseña del editor y valida todo. Repetir `bootstrap.ps1` (sin pará
 **5. Construir y levantar**
 
 ```powershell
-docker compose up -d --build --wait
+docker compose up -d --build
 ```
 
 Construye las imágenes de Node-RED y del frontend y levanta todos los servicios.

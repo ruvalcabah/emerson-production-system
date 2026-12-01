@@ -179,4 +179,4 @@ Invoke-Compose -Arguments @('config', '--quiet')
 Write-Ok 'compose.yaml válido con este .env'
 
 Write-Step 'Bootstrap completo'
-Write-Info 'Siguiente paso: docker compose up -d --build --wait   y luego   scripts\check.ps1'
+Write-Info 'Siguiente paso: docker compose up -d --build   y luego   scripts\check.ps1 (espera a que todo arranque)'

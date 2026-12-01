@@ -67,5 +67,6 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
 - Pendiente, solo cuando el usuario lo indique:
   1. Levantar `nuxt-app` en modo desarrollo (`compose.dev.yaml`) para probar Nuxt 4 + Vuetify 4 + Pinia 4 en el navegador
      (`package-lock.json` ya existe; `npm install` en la PC solo sirve a VS Code).
-  2. Primer despliegue con el `.env` real (faltan `MSSQL_*`): `bootstrap.ps1`, `docker compose up -d --build --wait`, `check.ps1`.
+  2. Primer despliegue con el `.env` real: `bootstrap.ps1`, `docker compose up -d --build`, `check.ps1`.
+     (`--wait` no sirve: trata la salida normal de `timescaledb-dbmate` como falla.)
 - Fase 2 (esquema de negocio): pendiente de aprobación (`docs/02-db-schema-proposal.md`).
