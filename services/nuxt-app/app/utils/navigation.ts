@@ -1,22 +1,42 @@
-// Menú del sidebar.
-// - coreNavItems: siempre visibles.
-// - moduleNavItems: uno por módulo; solo se muestran si el módulo está en NUXT_PUBLIC_MODULES (EPS_MODULES).
-//   La ruta de cada módulo empieza con /<id> (p. ej. /pokayoke) y sus páginas van en app/pages/<id>/.
+// Módulos y rutas de la aplicación.
+// Las rutas van por operación (EPS_OPERATION): /<operación> es el índice de módulos y
+// /<operación>/<módulo> cada módulo (p. ej. /moulding-press/pokayoke). Las páginas de un módulo van en
+// app/pages/[operation]/<módulo>/. Solo se muestran los módulos de EPS_MODULES.
+export interface ModuleDefinition {
+  /** Identificador del módulo (el mismo que en EPS_MODULES y en la ruta) */
+  id: string
+  title: string
+  icon: string
+  description: string
+}
+
 export interface NavItem {
   title: string
   icon: string
   to: string
 }
 
-export interface ModuleNavItem extends NavItem {
-  /** Identificador del módulo (el mismo que en EPS_MODULES) */
-  module: string
+export const moduleDefinitions: ModuleDefinition[] = [
+  {
+    id: 'pokayoke',
+    title: 'Pokayoke',
+    icon: 'mdi-barcode-scan',
+    description: 'Verificación de material por escaneo contra el BOM de la orden de trabajo.',
+  },
+  {
+    id: 'andon',
+    title: 'Andon',
+    icon: 'mdi-alarm-light-outline',
+    description: 'Estado de la estación y avisos de proceso.',
+  },
+]
+
+/** Índice de módulos de la operación: /<operación> */
+export function operationPath(operation: string): string {
+  return `/${operation}`
 }
 
-export const coreNavItems: NavItem[] = [
-  { title: 'Inicio', icon: 'mdi-view-dashboard-outline', to: '/' },
-]
-
-export const moduleNavItems: ModuleNavItem[] = [
-  { module: 'pokayoke', title: 'Pokayoke', icon: 'mdi-barcode-scan', to: '/pokayoke' },
-]
+/** Página de un módulo: /<operación>/<módulo> */
+export function modulePath(operation: string, moduleId: string): string {
+  return `/${operation}/${moduleId}`
+}

@@ -1,14 +1,9 @@
-<!-- Rejilla responsive: 1 columna en celular, 2 en tablet, 3 en escritorio -->
+<!-- Raíz: el middleware redirige a /<EPS_OPERATION>. Solo se ve si la operación no está configurada. -->
 <template>
-  <v-row>
-    <v-col cols="12" sm="6" lg="4">
-      <v-card class="h-100">
-        <v-card-item prepend-icon="mdi-factory" title="Emerson Production System" />
-        <v-card-text>
-          Base del MES in-house. Cada módulo agrega su página en <code>app/pages/</code> y su entrada en
-          <code>app/utils/navigation.ts</code>.
-        </v-card-text>
-      </v-card>
-    </v-col>
-  </v-row>
+  <v-alert
+    type="warning"
+    variant="tonal"
+    title="Operación no configurada"
+    text="Defina EPS_OPERATION en el .env de esta PC (p. ej. moulding-press) y reinicie el frontend."
+  />
 </template>

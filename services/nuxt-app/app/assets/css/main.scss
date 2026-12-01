@@ -5,3 +5,11 @@ html,
 body {
   overflow-y: auto;
 }
+
+// Vuetify corta títulos y subtítulos de tarjetas a una línea con "…": en pantallas chicas
+// se recortaban nombres y descripciones. Aquí pueden ocupar varias líneas.
+.v-card-title,
+.v-card-subtitle {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

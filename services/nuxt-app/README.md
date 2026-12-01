@@ -10,10 +10,26 @@ Estilo "admin app", responsive (puntos de corte de Vuetify):
 | Parte | Componente | Pantalla grande (md+) | Pantalla chica |
 |---|---|---|---|
 | Barra superior | `TheAppBar.vue` | Logo, título, reloj, tema | Sin logo ni reloj |
-| Menú lateral | `TheSidebar.vue` | Fijo; se colapsa a íconos (se recuerda) | Se abre encima del contenido con el botón de menú |
+| Menú lateral | `TheSidebar.vue` | Oculto; el botón de menú lo abre encima del contenido | Igual |
 | Pie | `TheFooter.vue` | Estación (`EPS_STATION`) y © | Solo © |
 
-- Menú: `app/utils/navigation.ts`. Cada módulo agrega su entrada y su página en `app/pages/`.
+## Rutas
+
+Todo va bajo la operación de la PC (`EPS_OPERATION`):
+
+| Ruta | Página |
+|---|---|
+| `/` | Redirige a `/<operación>` |
+| `/<operación>` (p. ej. `/moulding-press`) | Índice de módulos: tarjetas o lista (se recuerda), con búsqueda |
+| `/<operación>/<módulo>` (p. ej. `/moulding-press/pokayoke`) | Página del módulo |
+
+Solo aparecen los módulos de `EPS_MODULES`; un módulo no activo o una ruta de otra operación redirige al índice.
+
+**Agregar un módulo:** su definición (id, título, ícono, descripción) en `moduleDefinitions` de
+`app/utils/navigation.ts`, sus páginas en `app/pages/[operation]/<id>/` y su id en `EPS_MODULES` de cada PC.
+
+## Apariencia
+
 - Colores: `app/plugins/vuetify.ts` (temas claro y oscuro). Variables SASS: `app/assets/styles/settings.scss`.
 - En las páginas usar la rejilla de Vuetify (`v-row` / `v-col cols="12" md="6"`…) para que se acomoden al ancho.
 
@@ -35,10 +51,10 @@ app/
   composables/                 useNodeRed, useNodeRedSocket, useClock (auto-import)
   layouts/default.vue          barra superior + menú lateral + contenido + pie
   middleware/                  middleware de rutas
-  pages/                       una página por módulo
+  pages/[operation]/           index.vue (índice de módulos) y una carpeta por módulo (pokayoke/, andon/)
   plugins/vuetify.ts           Vuetify y colores
-  stores/app.ts                tema y estado del menú (persist: true)
-  utils/                       navigation.ts (menú), format.ts (fechas) (auto-import)
+  stores/app.ts                tema y vista del índice (persist: true)
+  utils/                       navigation.ts (módulos y rutas), format.ts (fechas) (auto-import)
 public/                        favicon.ico, img/emerson-logo.svg
 server/api/health.get.ts       healthcheck del contenedor
 shared/types/, shared/utils/   tipos y utilidades comunes a app/ y server/

@@ -1,10 +1,19 @@
-// Bloquea las páginas de módulos que no están activos en esta PC (NUXT_PUBLIC_MODULES)
+// Rutas por operación: todo vive bajo /<EPS_OPERATION>.
+// - / y cualquier ruta de otra operación → índice de módulos de esta PC (/<operación>)
+// - /<operación>/<módulo> de un módulo que no está en EPS_MODULES → índice de módulos
 export default defineNuxtRouteMiddleware((to) => {
-  const { isModuleEnabled } = useStation()
-  const segment = to.path.split('/')[1] ?? ''
-  const module = moduleNavItems.find(item => item.module === segment)
+  const { operation, isModuleEnabled } = useStation()
+  // Sin EPS_OPERATION no hay rutas por operación (la página / muestra el aviso)
+  if (!operation.value) return
 
-  if (module && !isModuleEnabled(module.module)) {
-    return navigateTo('/')
+  const [, first = '', second = ''] = to.path.split('/')
+  const home = operationPath(operation.value)
+
+  if (first !== operation.value) {
+    return navigateTo(home, { replace: true })
+  }
+  const isKnownModule = moduleDefinitions.some(definition => definition.id === second)
+  if (isKnownModule && !isModuleEnabled(second)) {
+    return navigateTo(home, { replace: true })
   }
 })

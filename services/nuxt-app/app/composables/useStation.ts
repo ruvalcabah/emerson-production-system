@@ -2,6 +2,10 @@
 export function useStation() {
   const { public: config } = useRuntimeConfig()
 
+  /** Operación de esta PC (EPS_OPERATION), primer segmento de todas las rutas */
+  const operation = computed(() => String(config.operation || ''))
+  const operationTitle = computed(() => (operation.value ? slugToTitle(operation.value) : ''))
+
   /** Módulos activos en esta PC (NUXT_PUBLIC_MODULES, separados por coma) */
   const modules = computed(() =>
     String(config.modules || '')
@@ -14,12 +18,14 @@ export function useStation() {
     return modules.value.includes(id)
   }
 
+  /** Definiciones de los módulos activos, en el orden del registro */
+  const enabledModules = computed(() => moduleDefinitions.filter(definition => isModuleEnabled(definition.id)))
+
   /** Texto de la estación: EPS_STATION o, si falta, línea + operación */
   const stationName = computed(() => {
     if (config.station) return String(config.station)
-    const operation = config.operation ? slugToTitle(String(config.operation)) : ''
-    return [config.productionLine, operation].filter(Boolean).join(' ')
+    return [config.productionLine, operationTitle.value].filter(Boolean).join(' ')
   })
 
-  return { modules, isModuleEnabled, stationName }
+  return { operation, operationTitle, modules, isModuleEnabled, enabledModules, stationName }
 }

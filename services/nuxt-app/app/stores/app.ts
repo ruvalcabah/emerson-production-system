@@ -1,20 +1,21 @@
 import { defineStore } from 'pinia'
 
 type ThemeName = 'light' | 'dark'
+type ModulesView = 'cards' | 'list'
 
 // Preferencias de la interfaz; persist: true las guarda en localStorage
 export const useAppStore = defineStore('app', {
   state: () => ({
     theme: 'light' as ThemeName,
-    // Sidebar en pantallas grandes: true = colapsado (solo íconos)
-    sidebarRail: false,
+    // Índice de módulos: tarjetas o lista
+    modulesView: 'cards' as ModulesView,
   }),
   actions: {
     toggleTheme() {
       this.theme = this.theme === 'dark' ? 'light' : 'dark'
     },
-    toggleSidebarRail() {
-      this.sidebarRail = !this.sidebarRail
+    setTheme(theme: ThemeName) {
+      this.theme = theme
     },
   },
   persist: true,
