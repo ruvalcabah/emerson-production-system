@@ -25,6 +25,8 @@ services/node-red/data/.npmrc
 !.vscode/extensions.json
 !.vscode/settings.json
 .idea/
+# Configuración local de Claude Code (plugins de cada usuario)
+.claude/
 Thumbs.db
 .DS_Store
 

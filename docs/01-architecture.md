@@ -8,7 +8,7 @@ Estado: aprobada (Fase 0, 2026-11-27), con los ajustes de la tabla "Cambios post
 |---|---|---|---|
 | 1 | Host | Producción en **PCs Windows con Docker Desktop**, repo clonado en **`C:\emerson-production-system`**. | Bind mounts sobre NTFS (sin semántica real de UID; `chown` no aplica). Scripts en **PowerShell compatible con 5.1** (siempre presente en Windows). |
 | 2 | Escáner | **Un solo escáner manual, TCP/IP.** | Solo se publica el puerto TCP. Se elimina del alcance todo lo serial/USB. |
-| 3 | Puertos de host | **1880** (editor + `POST /bom`). Los dispositivos no publican puertos: Node-RED se conecta a ellos. | Defaults de `.env.example`; `bootstrap` falla con mensaje claro si están ocupados. Postgres `127.0.0.1:5432`. |
+| 3 | Puertos de host | **1880** (editor + `POST /bom`). Los dispositivos no publican puertos: Node-RED se conecta a ellos. | Defaults de `.env.example`; `bootstrap` falla con mensaje claro si están ocupados. Postgres `5432` y Dockhand `3000`, accesibles por nombre de la PC. |
 | 4 | Retención/compresión | Se define después. | Sin migración de políticas en la Fase 2. Se agrega cuando se defina. |
 
 ### Cambios posteriores (2026-11-30)
@@ -21,7 +21,7 @@ Estado: aprobada (Fase 0, 2026-11-27), con los ajustes de la tabla "Cambios post
 | Nodos de Node-RED | `node_modules` en el bind mount, `nr-install.ps1` | `Dockerfile` instala `data/package.json` en la imagen al construir; Palette Manager para nodos nuevos |
 | Usuarios de base | Superusuario + rol de app con privilegios mínimos (`db-roles`) | Un solo usuario `POSTGRES_USER` (superusuario), también para Node-RED |
 | Servicio de migraciones | `db-migrate` | `timescaledb-dbmate` |
-| Dockhand | Servicio en `127.0.0.1:3000` | Se quitó y se reincorporó el mismo día para monitorear contenedores (sin cambios) |
+| Dockhand | Servicio en `127.0.0.1:3000` | Puerto 3000 en todas las interfaces (acceso por nombre de la PC) con autenticación obligatoria |
 | Migraciones | `YYYYMMDDHHMMSS_*.sql` | `NNN_*.sql` |
 | Nombre del proyecto | `work-order-pokayoke` / `wo-pokayoke` | Directorio `emerson-production-system`; `eps` en compose, volúmenes y base. Base de un MES; la verificación por escaneo es el primer módulo |
 | Estaciones | Una sola configuración | `EPS_PRODUCTION_LINE`, `EPS_OPERATION` (flujos `flows-<operación>.json` compartidos por todas las líneas con esa operación), `EPS_STATION`, `EPS_MODULES` (módulos del frontend) |
@@ -49,7 +49,7 @@ flowchart LR
   NX -- "/nodered/** (proxy)" --> NR
   NR -- "red interna :5432" --> TS
   MIG --> TS
-  ADM["Admin"] -- "127.0.0.1:DOCKHAND_HOST_PORT" --> DH
+  ADM["Admin (intranet)"] -- "EPS_HOSTNAME:DOCKHAND_HOST_PORT" --> DH
 ```
 
 Orden de arranque: solo `timescaledb-dbmate` espera a `timescaledb (healthy)`. `node-red`, `nuxt-app` y `dockhand` arrancan de inmediato.
@@ -60,9 +60,9 @@ Orden de arranque: solo `timescaledb-dbmate` espera a `timescaledb (healthy)`. `
 |---|---|---|---|---|
 | `node-red` | build `services/node-red` (`FROM nodered/node-red:5.0.10-debian`) | Runtime de los flujos (BOM API, Scan, Persistencia) | bind mount `./services/node-red/data` → `/data`; nodos base en la imagen (`/usr/src/nodes`) | `${NR_HTTP_HOST_PORT}`→1880 |
 | `nuxt-app` | build `services/nuxt-app` (`FROM node:24.22.3-bookworm-slim`) | Frontend (Nuxt 4, Vuetify 4, Pinia) | — (sin estado en el servidor) | `${NUXT_HOST_PORT}`→3000 |
-| `timescaledb` | `timescale/timescaledb:2.32.1-pg17` | Estado, eventos, snapshots | volumen `eps_pgdata` + respaldos `pg_dump` en `backups/` | `${PG_HOST_BIND}:${PG_HOST_PORT}`→5432 (default propuesto: solo `127.0.0.1`) |
+| `timescaledb` | `timescale/timescaledb:2.32.1-pg17` | Estado, eventos, snapshots | volumen `eps_pgdata` + respaldos `pg_dump` en `backups/` | `${PG_HOST_PORT}`→5432 (todas las interfaces, acceso por nombre de la PC) |
 | `timescaledb-dbmate` | `amacneil/dbmate:2.38.2` | `dbmate --wait up`; termina con código 0/≠0 | `./services/timescaledb-dbmate/migrations` (ro) | — |
-| `dockhand` | `fnsys/dockhand:v1.0.59` | Monitoreo y administración de contenedores | volumen `eps_dockhand` → `/app/data` | `127.0.0.1:${DOCKHAND_HOST_PORT}`→3000 |
+| `dockhand` | `fnsys/dockhand:v1.0.59` | Monitoreo y administración de contenedores | volumen `eps_dockhand` → `/app/data` | `${DOCKHAND_HOST_PORT}`→3000 (con autenticación) |
 
 Solo `node-red` tiene `Dockerfile`: es el único servicio al que se le agrega algo (sus nodos). Los demás usan la
 imagen oficial sin cambios.
@@ -118,7 +118,8 @@ volumen está vacío. Node-RED, `timescaledb-dbmate` y los respaldos lo usan. No
 | TCP (Scan, modo cliente) | Host / Port | `${SCANNER_HOST}` / `${SCANNER_PORT}` |
 
 ### Dispositivos de la estación
-- Node-RED siempre inicia la conexión (TCP cliente) con cada dispositivo; no se publican puertos ni hacen falta reglas
+- Node-RED siempre inicia la conexión (TCP cliente) con cada dispositivo; el escáner es servidor TCP y Node-RED se
+  conecta a él para recibir las lecturas (`tcp in` en modo cliente). No se publican puertos ni hacen falta reglas
   de entrada en el firewall de la PC.
 - Cada dispositivo se define en `.env` como `<NOMBRE>_HOST` / `<NOMBRE>_PORT`, con puertos 5n00 (escáner 5100, siguiente
   5200…). `check.ps1` prueba la conexión a cada par definido.
@@ -171,7 +172,7 @@ emerson-production-system/
 │   │   ├── README.md             # cómo crear/aplicar/revertir migraciones
 │   │   └── migrations/           # NNN_<nombre>.sql (dbmate)
 │   └── dockhand/
-│       └── README.md             # acceso solo localhost, auth, ENCRYPTION_KEY
+│       └── README.md             # acceso por nombre de PC, auth obligatoria, ENCRYPTION_KEY
 ├── scripts/
 │   ├── lib/Common.psm1           # logging, validaciones, carga de .env
 │   ├── bootstrap.ps1  backup.ps1  restore.ps1  check.ps1
@@ -197,7 +198,7 @@ NR_HTTP_HOST_PORT, NR_LOG_LEVEL, NR_CREDENTIAL_SECRET, NR_ADMIN_USER, NR_ADMIN_P
 EPS_PRODUCTION_LINE, EPS_OPERATION, EPS_STATION, EPS_MODULES
 <NOMBRE>_HOST, <NOMBRE>_PORT por dispositivo (p. ej. SCANNER_HOST, SCANNER_PORT=5100)
 MSSQL_HOST, MSSQL_PORT, MSSQL_DATABASE, MSSQL_USER, MSSQL_PASSWORD
-POSTGRES_USER, POSTGRES_PASSWORD, PG_DATABASE, PG_HOST_BIND, PG_HOST_PORT
+POSTGRES_USER, POSTGRES_PASSWORD, PG_DATABASE, PG_HOST_PORT
 (Node-RED recibe PG_HOST, PG_PORT, PG_DATABASE, PG_USER, PG_PASSWORD desde compose)
 DOCKHAND_HOST_PORT, DOCKHAND_ENCRYPTION_KEY
 HTTP_PROXY, HTTPS_PROXY, NO_PROXY (opcionales; npm en el build y Palette Manager)

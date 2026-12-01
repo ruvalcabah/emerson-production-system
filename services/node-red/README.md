@@ -17,12 +17,12 @@ publican puertos para ellos. Cada uno se define en `.env` de la PC como `<NOMBRE
 (convención 5n00: escáner 5100, siguiente 5200…) y los flujos los leen con `${SCANNER_HOST}` / `${SCANNER_PORT}`
 (todo `.env` llega a Node-RED). `scripts\check.ps1` prueba la conexión TCP a cada par definido.
 
-**Simular el escáner en desarrollo (PuTTY):** `compose.dev.yaml` publica `SCANNER_PORT` (5100) solo en desarrollo.
-El flujo escucha con un nodo `tcp in` en modo servidor en `${SCANNER_PORT}` y PuTTY se conecta en modo *Raw* a
-`localhost:5100`. Si el escáner real trabaja como servidor, en producción el flujo usa modo cliente hacia
-`${SCANNER_HOST}:${SCANNER_PORT}`; si trabaja como cliente, también hay que publicar el puerto en `compose.yaml`.
-Para simular dispositivos donde Node-RED es el cliente, el simulador debe escuchar (p. ej. Hercules SETUP, pestaña
-*TCP Server*) y en `.env`: `<NOMBRE>_HOST=host.docker.internal` (desde el contenedor apunta a Windows).
+**Escáner:** trabaja como servidor TCP; el flujo se conecta a él con un nodo `tcp in` en modo **cliente** hacia
+`${SCANNER_HOST}:${SCANNER_PORT}` y recibe cada lectura como texto. El mismo flujo sirve en desarrollo y producción.
+
+**Simular un dispositivo en desarrollo:** como Node-RED es el cliente, el simulador debe escuchar (p. ej. Hercules
+SETUP, pestaña *TCP Server*, puerto 5100; PuTTY no sirve porque solo se conecta) y en el `.env` de desarrollo:
+`<NOMBRE>_HOST=host.docker.internal` (desde el contenedor apunta a Windows).
 
 ## `/data` (bind mount a `data/`)
 

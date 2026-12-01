@@ -65,12 +65,19 @@ try {
 # ─── Acceso por nombre de la PC ──────────────────────────────────────────────
 if ($vars['EPS_HOSTNAME']) {
     Write-Step "Acceso por nombre ($($vars['EPS_HOSTNAME']))"
-    foreach ($url in "http://$($vars['EPS_HOSTNAME']):$($vars['NUXT_HOST_PORT'])/api/health", "http://$($vars['EPS_HOSTNAME']):$($vars['NR_HTTP_HOST_PORT'])/auth/login") {
+    foreach ($url in "http://$($vars['EPS_HOSTNAME']):$($vars['NUXT_HOST_PORT'])/api/health", "http://$($vars['EPS_HOSTNAME']):$($vars['NR_HTTP_HOST_PORT'])/auth/login", "http://$($vars['EPS_HOSTNAME']):$($vars['DOCKHAND_HOST_PORT'])/") {
         try {
             $null = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 5
             Add-Result $true "$url responde"
         } catch { Add-Result $false "$url : $($_.Exception.Message)" }
     }
+    # TimescaleDB no habla HTTP: basta con que acepte la conexión TCP
+    $pgTarget = "$($vars['EPS_HOSTNAME']):$($vars['PG_HOST_PORT'])"
+    $tcp = New-Object System.Net.Sockets.TcpClient
+    try {
+        if ($tcp.ConnectAsync($vars['EPS_HOSTNAME'], [int]$vars['PG_HOST_PORT']).Wait(5000) -and $tcp.Connected) { Add-Result $true "TimescaleDB $pgTarget acepta conexiones" }
+        else { Add-Result $false "TimescaleDB $pgTarget no responde en 5 s" }
+    } catch { Add-Result $false "TimescaleDB $pgTarget : $($_.Exception.InnerException.Message)" } finally { $tcp.Dispose() }
     Write-Info 'Desde otras PCs además se necesita la regla de entrada en el firewall de Windows (ver README).'
 }
 

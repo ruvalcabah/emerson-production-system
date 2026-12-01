@@ -2,7 +2,8 @@
 
 PostgreSQL 17 + TimescaleDB `2.32.1` (variante community, no `-oss`). Datos en el volumen `eps_pgdata`.
 
-- Publicado solo en `127.0.0.1:${PG_HOST_PORT}`; Node-RED usa la red interna (`timescaledb:5432`).
+- Publicado en todas las interfaces: `<EPS_HOSTNAME>:${PG_HOST_PORT}` desde la intranet (p. ej. DBeaver o pgAdmin).
+  Node-RED usa la red interna (`timescaledb:5432`). El usuario es superusuario: contraseña fuerte obligatoria.
 - Un solo usuario (`POSTGRES_USER`, superusuario): lo usan Node-RED, `timescaledb-dbmate` y los respaldos.
   Se crea con la contraseña de `.env` la primera vez que se crea el volumen.
 - Los cambios de estructura (tablas, funciones) van como migraciones en `services/timescaledb-dbmate/migrations/`.

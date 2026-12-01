@@ -7,8 +7,8 @@ migraciones (dbmate) y Dockhand. Primer módulo: verificación de material por e
 |---|---|
 | Frontend (Nuxt) | 5000 |
 | Node-RED (editor y `POST /bom`) | 1880 |
-| TimescaleDB | 127.0.0.1:5432 |
-| Dockhand (monitoreo de contenedores) | 127.0.0.1:3000 |
+| TimescaleDB | 5432 |
+| Dockhand (monitoreo de contenedores) | 3000 |
 
 ## Requisitos
 
@@ -72,7 +72,7 @@ powershell -ExecutionPolicy Bypass -File scripts\check.ps1
 Para abrir el frontend y el editor desde otras PCs (`http://<EPS_HOSTNAME>:5000` y `:1880`), en PowerShell como administrador:
 
 ```powershell
-New-NetFirewallRule -DisplayName "EPS" -Direction Inbound -Protocol TCP -LocalPort 5000,1880 -Action Allow
+New-NetFirewallRule -DisplayName "EPS" -Direction Inbound -Protocol TCP -LocalPort 5000,1880,3000,5432 -Action Allow
 ```
 
 **8. Importar los flujos**

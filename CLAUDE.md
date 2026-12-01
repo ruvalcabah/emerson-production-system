@@ -33,6 +33,8 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
 - Node-RED arranca sin `depends_on` (decisión del usuario).
 - Frontend `nuxt-app` (Nuxt 4 + Vuetify 4 + Pinia persisted state): código en `services/nuxt-app/`, build de producción
   con su `Dockerfile`, puerto 5000, datos solo vía Node-RED (`/nodered/**` por proxy y WebSocket directo).
+  Rutas por operación: `/<EPS_OPERATION>` (índice de módulos, tarjetas o lista) y `/<EPS_OPERATION>/<módulo>`;
+  módulos en `moduleDefinitions` (`app/utils/navigation.ts`) y `app/pages/[operation]/<módulo>/`.
   Versiones exactas en `package.json`; `package-lock.json` versionado. Desarrollo con recarga en caliente dentro del
   contenedor: `compose.dev.yaml` (target `dev`, código montado, `node_modules` en volumen `eps_nuxt-app-node-modules`).
 - Todo cambio de esquema va por dbmate (`services/timescaledb-dbmate/migrations/`, nombres `NNN_descripcion.sql`).
@@ -54,10 +56,11 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
   Aquí solo se documentan las variables/config nodes que esos flujos deben usar.
 - Estaciones distintas por PC: `EPS_PRODUCTION_LINE`, `EPS_OPERATION` (flujos `flows-<operación>.json`, compartidos por
   todas las líneas con esa operación), `EPS_STATION`, `EPS_MODULES` (módulos del frontend). Dispositivos variables por
-  estación (escáner, multímetros, PLC, básculas, torques, HMIs): Node-RED siempre inicia la conexión; cada uno en `.env`
+  estación (escáner, multímetros, PLC, básculas, torques, HMIs): Node-RED siempre inicia la conexión (el escáner es servidor TCP:
+  `tcp in` en modo cliente); cada uno en `.env`
   como `<NOMBRE>_HOST`/`<NOMBRE>_PORT` (puertos 5n00: escáner 5100…). Todo `.env` llega a Node-RED. Sin puertos publicados.
 - `NR_CREDENTIAL_SECRET` igual en todas las PCs: el login y los config nodes son los mismos en todas las estaciones.
-- Puertos de host: 1880 (editor + `POST /bom`), 5000 (frontend), 3000 (Dockhand), 5432 (TimescaleDB, localhost).
+- Puertos de host: 1880 (editor + `POST /bom`), 5000 (frontend), 3000 (Dockhand, autenticación obligatoria), 5432 (TimescaleDB); todos accesibles por `EPS_HOSTNAME`.
 - `EPS_HOSTNAME` (nombre de la PC, p. ej. mex-eng-039): acceso por intranet; el servidor de desarrollo de Nuxt solo
   acepta ese nombre y localhost (`vite.server.allowedHosts`). `MSSQL_HOST` siempre con nombre completo (FQDN).
 

@@ -21,11 +21,12 @@ services:
       ENCRYPTION_KEY: ${DOCKHAND_ENCRYPTION_KEY:?falta DOCKHAND_ENCRYPTION_KEY en .env}
       DISABLE_WHATS_NEW: "true"
     volumes:
-      # El socket de Docker equivale a acceso root al host: publicar solo en localhost
+      # El socket de Docker equivale a acceso root al host: la autenticación de Dockhand es obligatoria
       - /var/run/docker.sock:/var/run/docker.sock
       - dockhand:/app/data
     ports:
-      - "127.0.0.1:${DOCKHAND_HOST_PORT:?falta DOCKHAND_HOST_PORT en .env}:3000"
+      # Publicado en todas las interfaces: acceso por nombre de la PC (EPS_HOSTNAME)
+      - "${DOCKHAND_HOST_PORT:?falta DOCKHAND_HOST_PORT en .env}:3000"
     logging: *default-logging
 
   node-red:
@@ -128,8 +129,8 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:
-      # Solo localhost por defecto: Node-RED usa la red interna de compose
-      - "${PG_HOST_BIND:-127.0.0.1}:${PG_HOST_PORT:?falta PG_HOST_PORT en .env}:5432"
+      # Todas las interfaces: acceso por nombre de la PC (Node-RED usa la red interna de compose)
+      - "${PG_HOST_PORT:?falta PG_HOST_PORT en .env}:5432"
     healthcheck:
       # $$ evita que compose interpole; se evalúa dentro del contenedor
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\" -h 127.0.0.1"]

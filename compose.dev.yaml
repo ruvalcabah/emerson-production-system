@@ -29,12 +29,6 @@ services:
       # npm install + compilación inicial de nuxt dev tardan más que el build de producción
       start_period: 180s
 
-  node-red:
-    ports:
-      # Simulación del escáner con PuTTY: el flujo escucha (tcp in en modo servidor) en SCANNER_PORT
-      # y PuTTY se conecta a localhost:<SCANNER_PORT>. Solo en desarrollo.
-      - "${SCANNER_PORT:-5100}:${SCANNER_PORT:-5100}"
-
 volumes:
   nuxt-app-node-modules:
     name: ${COMPOSE_PROJECT_NAME:-eps}_nuxt-app-node-modules
