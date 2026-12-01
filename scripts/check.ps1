@@ -6,7 +6,7 @@
   - Estado/health de cada servicio y código de salida de timescaledb-dbmate.
   - Editor: responde y exige login (la Admin API responde 401 sin token).
   - Desde DENTRO de node-red: DNS, TCP y login a SQL Server; login a TimescaleDB y extensión instalada.
-  - Puerto del escáner publicado en el host.
+  - Conexión TCP desde node-red a cada dispositivo de .env (<NOMBRE>_HOST y <NOMBRE>_PORT).
   Sale con código 1 si alguna prueba falla.
 
 .EXAMPLE
@@ -55,12 +55,8 @@ try {
     Add-Result ($status -eq 401) "GET /flows sin token -> $status (se espera 401)"
 }
 
-# ─── Escáner ─────────────────────────────────────────────────────────────────
-Write-Step 'Puerto del escáner'
-$scanPort = [int]$vars['SCANNER_TCP_HOST_PORT']
-$listening = @(Get-NetTCPConnection -State Listen -LocalPort $scanPort -ErrorAction SilentlyContinue).Count -gt 0
-Add-Result $listening "Puerto $scanPort publicado en el host"
-Write-Info 'El listener real existe solo cuando el flujo Scan (tcp in) está desplegado con ${SCANNER_TCP_PORT}.'
+# ─── Dispositivos ────────────────────────────────────────────────────────────
+Write-Info 'Dispositivos: se prueban desde node-red en la sección de conectividad (pares <NOMBRE>_HOST/_PORT de .env).'
 
 # ─── Conectividad desde el contenedor ────────────────────────────────────────
 Write-Step 'Conectividad desde node-red'

@@ -3,13 +3,14 @@
 .env.*
 !.env.example
 
-# Respaldos (contienen flows_cred.json y datos de la BD)
+# Respaldos (contienen credenciales cifradas y datos de la BD)
 backups/*
 !backups/.gitkeep
 
 # Node-RED: estado de runtime, credenciales cifradas y dependencias
 services/node-red/data/node_modules/
-services/node-red/data/flows_cred.json
+# Credenciales cifradas de cada operación (flows-<operación>_cred.json)
+services/node-red/data/*_cred.json
 services/node-red/data/.config.*.json
 services/node-red/data/.*.backup
 services/node-red/data/*.backup

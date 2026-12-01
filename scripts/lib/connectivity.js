@@ -82,6 +82,23 @@ async function main() {
         }
     }
 
+    // ─── Dispositivos de la estación: pares <NOMBRE>_HOST / <NOMBRE>_PORT ──────
+    const platformPrefixes = ['MSSQL', 'PG', 'NR', 'NUXT', 'DOCKHAND', 'POSTGRES'];
+    const devices = Object.keys(env)
+        .filter((k) => k.endsWith('_HOST') && env[k])
+        .map((k) => k.slice(0, -'_HOST'.length))
+        .filter((name) => !platformPrefixes.includes(name) && env[`${name}_PORT`]);
+    if (devices.length === 0) report('SKIP', 'devices', 'sin pares <NOMBRE>_HOST/_PORT en .env');
+    for (const name of devices) {
+        const host = env[`${name}_HOST`], port = env[`${name}_PORT`];
+        try {
+            await tcpProbe(host, port, 3000);
+            report('OK', `device.${name.toLowerCase()}`, `${host}:${port} acepta conexiones`);
+        } catch (e) {
+            report('FAIL', `device.${name.toLowerCase()}`, `${host}:${port} ${e.code || ''} ${e.message} (¿encendido, misma red, IP/puerto?)`);
+        }
+    }
+
     // ─── TimescaleDB (mismas variables que el config node de PostgreSQL) ─────
     const pg = tryRequire('pg');
     if (!pg) {

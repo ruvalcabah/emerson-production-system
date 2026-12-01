@@ -176,6 +176,14 @@ function Get-FileSha256([string]$Path) {
     return (Get-FileHash -Algorithm SHA256 -Path $Path).Hash.ToLowerInvariant()
 }
 
+# Archivos de flujos de la estación: flows-<EPS_OPERATION>.json y su *_cred.json
+function Get-FlowFileNames {
+    param([hashtable]$EnvVars)
+    $operation = $EnvVars['EPS_OPERATION']
+    if (-not $operation) { Stop-WithError 'EPS_OPERATION está vacío en .env' }
+    return @("flows-$operation.json", "flows-${operation}_cred.json")
+}
+
 function Resolve-BackupDir {
     param([hashtable]$EnvVars)
     $dir = 'backups'

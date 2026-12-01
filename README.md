@@ -7,7 +7,6 @@ migraciones (dbmate) y Dockhand. Primer módulo: verificación de material por e
 |---|---|
 | Frontend (Nuxt) | 5000 |
 | Node-RED (editor y `POST /bom`) | 1880 |
-| Escáner (TCP) | 5100 |
 | TimescaleDB | 127.0.0.1:5432 |
 | Dockhand (monitoreo de contenedores) | 127.0.0.1:3000 |
 
@@ -39,7 +38,9 @@ Crea `.env` con los secretos generados. La primera vez marca como faltantes los 
 
 - Usuarios: `NR_ADMIN_USER` (editor de Node-RED) y `POSTGRES_USER` (base de datos).
 - SQL Server: `MSSQL_HOST`, `MSSQL_PORT`, `MSSQL_DATABASE`, `MSSQL_USER`, `MSSQL_PASSWORD`.
-- `STATION_NAME`: nombre de la estación (opcional).
+- Estación: `EPS_PRODUCTION_LINE` (línea), `EPS_OPERATION` (operación, define los flujos de Node-RED),
+  `EPS_MODULES` (módulos del frontend) y `EPS_STATION` (texto del pie de página, opcional).
+- Dispositivos: `<NOMBRE>_HOST` y `<NOMBRE>_PORT` de cada uno, p. ej. `SCANNER_HOST` / `SCANNER_PORT=5100` (ver `.env.example`).
 
 **4. Contraseña del editor y validación**
 

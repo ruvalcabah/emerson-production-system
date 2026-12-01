@@ -30,6 +30,14 @@ const adminPasswordHash = requireEnv(
     'Debe ser un hash bcrypt entre comillas simples en .env (bootstrap.ps1 -SetAdminPassword).'
 );
 
+// Operación (tipo de estación): define el archivo de flujos que carga esta PC.
+// Todas las líneas con la misma operación comparten flows-<operación>.json.
+const stationOperation = requireEnv(
+    'EPS_OPERATION',
+    (v) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v),
+    'Debe ser un identificador en minúsculas con guiones, p. ej. moulding-press.'
+);
+
 const validLogLevels = ['fatal', 'error', 'warn', 'info', 'debug', 'trace'];
 const logLevel = process.env.NR_LOG_LEVEL || 'info';
 if (!validLogLevels.includes(logLevel)) {
@@ -37,11 +45,12 @@ if (!validLogLevels.includes(logLevel)) {
 }
 
 module.exports = {
-    // Archivos de flujo en /data (bind mount al repo)
-    flowFile: 'flows.json',
+    // Flujos de la operación de esta estación en /data (bind mount al repo).
+    // Las credenciales quedan en flows-<operación>_cred.json (fuera de git).
+    flowFile: `flows-${stationOperation}.json`,
     flowFilePretty: true,
 
-    // Cifra flows_cred.json. Sin este secreto los respaldos de credenciales no sirven.
+    // Cifra el archivo *_cred.json. Sin este secreto los respaldos de credenciales no sirven.
     credentialSecret: credentialSecret,
 
     // Puerto fijo dentro del contenedor; el puerto del host se mapea en compose.yaml

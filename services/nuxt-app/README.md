@@ -11,7 +11,7 @@ Estilo "admin app", responsive (puntos de corte de Vuetify):
 |---|---|---|---|
 | Barra superior | `TheAppBar.vue` | Logo, título, reloj, tema | Sin logo ni reloj |
 | Menú lateral | `TheSidebar.vue` | Fijo; se colapsa a íconos (se recuerda) | Se abre encima del contenido con el botón de menú |
-| Pie | `TheFooter.vue` | Estación (`STATION_NAME`) y © | Solo © |
+| Pie | `TheFooter.vue` | Estación (`EPS_STATION`) y © | Solo © |
 
 - Menú: `app/utils/navigation.ts`. Cada módulo agrega su entrada y su página en `app/pages/`.
 - Colores: `app/plugins/vuetify.ts` (temas claro y oscuro). Variables SASS: `app/assets/styles/settings.scss`.

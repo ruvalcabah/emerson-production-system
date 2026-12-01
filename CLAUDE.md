@@ -12,7 +12,7 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
 - Sí: levantar infraestructura y verificar healthchecks, conectividad y persistencia.
 
 ## Reglas de trabajo
-1. Nunca escribas sobre `flows.json` ni `flows_cred.json`. Solo léelos para respaldarlos.
+1. Nunca escribas sobre los archivos de flujos (`flows-*.json`) ni de credenciales (`*_cred.json`). Solo léelos para respaldarlos.
 2. Los proyectos de referencia son solo lectura (no modificar, mover ni ejecutar nada en ellos).
 3. Secretos solo en `.env`; `.env.example` versionado y sin valores reales.
 4. Tags de imagen fijos; cada cambio de versión es explícito y queda documentado (`docs/versions.md`).
@@ -39,7 +39,7 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
 - Un solo usuario de base: `POSTGRES_USER` (superusuario); Node-RED se conecta con él (decisión del usuario).
   Desde Node-RED solo DML y consultas; la estructura se cambia con migraciones.
 - Las escrituras de estado de varias sentencias van en funciones PL/pgSQL (una llamada atómica).
-- No mostrar ni copiar valores de `.env`, credenciales ni `flows_cred.json`.
+- No mostrar ni copiar valores de `.env`, credenciales ni `*_cred.json`.
 - El esquema de negocio no se implementa hasta que el usuario lo apruebe (`docs/02-db-schema-proposal.md`).
 
 ## Documentos
@@ -52,7 +52,12 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
 - Producción: PCs Windows con Docker Desktop; el repo se clona desde git en `C:\emerson-production-system`. Scripts en PowerShell (compatible con 5.1).
 - Los flujos los desarrolla el usuario a mano con ayuda de Claude Web y los importa desde el editor.
   Aquí solo se documentan las variables/config nodes que esos flujos deben usar.
-- Un solo escáner manual por TCP/IP (sin serial). Puertos de host: 1880 (editor + `POST /bom`) y 5100 (listener TCP).
+- Estaciones distintas por PC: `EPS_PRODUCTION_LINE`, `EPS_OPERATION` (flujos `flows-<operación>.json`, compartidos por
+  todas las líneas con esa operación), `EPS_STATION`, `EPS_MODULES` (módulos del frontend). Dispositivos variables por
+  estación (escáner, multímetros, PLC, básculas, torques, HMIs): Node-RED siempre inicia la conexión; cada uno en `.env`
+  como `<NOMBRE>_HOST`/`<NOMBRE>_PORT` (puertos 5n00: escáner 5100…). Todo `.env` llega a Node-RED. Sin puertos publicados.
+- `NR_CREDENTIAL_SECRET` igual en todas las PCs: el login y los config nodes son los mismos en todas las estaciones.
+- Puertos de host: 1880 (editor + `POST /bom`), 5000 (frontend), 3000 (Dockhand), 5432 (TimescaleDB, localhost).
 
 ## Estado
 - Fase 0: aprobada el 2026-11-27.

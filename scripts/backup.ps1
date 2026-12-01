@@ -4,12 +4,12 @@
 
 .DESCRIPTION
   Crea <BACKUP_DIR>\<yyyyMMdd-HHmmss>[-label]\ con:
-    node-red\flows.json, flows_cred.json, package.json, package-lock.json, settings.js
+    node-red\flows-<operación>.json, flows-<operación>_cred.json, package.json, package-lock.json, settings.js
     timescaledb.dump   (pg_dump -Fc)
     manifest.json      (versiones de imágenes y extensión, sha256 de cada archivo)
   Solo LEE los archivos de Node-RED. Conserva los BACKUP_KEEP respaldos más recientes.
 
-  IMPORTANTE: .env no se respalda. flows_cred.json solo se puede descifrar con el mismo NR_CREDENTIAL_SECRET.
+  IMPORTANTE: .env no se respalda. El archivo *_cred.json solo se puede descifrar con el mismo NR_CREDENTIAL_SECRET.
 
 .EXAMPLE
   scripts\backup.ps1
@@ -50,7 +50,9 @@ $manifest = [ordered]@{
 
 # ─── Node-RED ────────────────────────────────────────────────────────────────
 Write-Step 'Node-RED'
-foreach ($file in 'flows.json', 'flows_cred.json', 'package.json', 'package-lock.json', 'settings.js') {
+$flowFiles = Get-FlowFileNames $vars
+$manifest['station_operation'] = $vars['EPS_OPERATION']
+foreach ($file in ($flowFiles + @('package.json', 'package-lock.json', 'settings.js'))) {
     $src = Join-Path $dataDir $file
     if (Test-Path $src) {
         Copy-Item -LiteralPath $src -Destination $nrTarget
@@ -99,4 +101,4 @@ if ($keep -gt 0 -and $all.Count -gt $keep) {
 
 Write-Step 'Respaldo completo'
 Write-Ok $target
-Write-Warn '.env NO está en el respaldo: guárdelo aparte. Sin NR_CREDENTIAL_SECRET, flows_cred.json no se puede descifrar.'
+Write-Warn ".env NO está en el respaldo: guárdelo aparte. Sin NR_CREDENTIAL_SECRET, $($flowFiles[1]) no se puede descifrar."

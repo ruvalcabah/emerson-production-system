@@ -6,7 +6,7 @@
   restore.ps1 <nombre> [-Target NodeRed|Db|All] [-Restart] [-Force]
 
   NodeRed (default): verifica sha256, hace un respaldo de seguridad del estado actual y copia
-    flows.json, flows_cred.json, package.json y package-lock.json a services/node-red/data.
+    flows-<operación>.json, su *_cred.json, package.json y package-lock.json a services/node-red/data.
     - Si package*.json cambiaron: reconstruye la imagen.
     - Si no: recarga los flujos SIN reiniciar el contenedor con la Admin API
       (POST /flows, header Node-RED-Deployment-Type: reload), que relee flows y credenciales del disco.
@@ -54,7 +54,10 @@ foreach ($entry in $manifest.files.PSObject.Properties) {
     if ((Get-FileSha256 $path) -ne $entry.Value) { Stop-WithError "sha256 no coincide: $($entry.Name) (respaldo dañado)" }
     Write-Ok $entry.Name
 }
-if ($doNodeRed -and -not (Test-Path (Join-Path $source 'node-red\flows.json'))) { Stop-WithError 'El respaldo no contiene flows.json' }
+$flowFiles = Get-FlowFileNames $vars
+if ($doNodeRed -and -not (Test-Path (Join-Path $source "node-red\$($flowFiles[0])"))) {
+    Stop-WithError "El respaldo no contiene $($flowFiles[0]) (operación de esta PC: $($vars['EPS_OPERATION']))"
+}
 if ($doDb -and -not (Test-Path (Join-Path $source 'timescaledb.dump'))) { Stop-WithError 'El respaldo no contiene timescaledb.dump' }
 
 if ($doDb) {
@@ -113,7 +116,7 @@ if ($doNodeRed) {
         $src = Join-Path $source "node-red\$file"; $dst = Join-Path $dataDir $file
         if ((Test-Path $src) -and (-not (Test-Path $dst) -or (Get-FileSha256 $src) -ne (Get-FileSha256 $dst))) { $pkgChanged = $true }
     }
-    foreach ($file in 'flows.json', 'flows_cred.json', 'package.json', 'package-lock.json') {
+    foreach ($file in ($flowFiles + @('package.json', 'package-lock.json'))) {
         $src = Join-Path $source "node-red\$file"
         if (Test-Path $src) { Copy-Item -LiteralPath $src -Destination $dataDir -Force; Write-Ok $file }
         else { Write-Warn "$file no está en el respaldo (se conserva el actual)" }
@@ -145,8 +148,8 @@ if ($doNodeRed) {
             $headers['Authorization'] = "Bearer $($tokenResp.access_token)"
         }
         try {
-            # Con Deployment-Type reload, Node-RED relee flows.json y flows_cred.json del disco
-            $body = [Text.Encoding]::UTF8.GetBytes([IO.File]::ReadAllText((Join-Path $dataDir 'flows.json')))
+            # Con Deployment-Type reload, Node-RED relee del disco los flujos y sus credenciales
+            $body = [Text.Encoding]::UTF8.GetBytes([IO.File]::ReadAllText((Join-Path $dataDir $flowFiles[0])))
             Invoke-RestMethod -Method Post -Uri "$base/flows" -Headers $headers -ContentType 'application/json; charset=utf-8' -Body $body | Out-Null
             Write-Ok 'Flujos recargados'
         } finally {

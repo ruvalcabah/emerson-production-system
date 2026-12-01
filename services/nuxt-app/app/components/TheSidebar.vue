@@ -8,6 +8,13 @@ const open = defineModel<boolean>({ default: false })
 
 const appStore = useAppStore()
 const { mdAndUp } = useDisplay()
+const { isModuleEnabled } = useStation()
+
+// Entradas fijas + módulos activos en esta PC
+const items = computed<NavItem[]>(() => [
+  ...coreNavItems,
+  ...moduleNavItems.filter(item => isModuleEnabled(item.module)),
+])
 </script>
 
 <template>
@@ -19,7 +26,7 @@ const { mdAndUp } = useDisplay()
   >
     <v-list nav density="comfortable">
       <v-list-item
-        v-for="item in navItems"
+        v-for="item in items"
         :key="item.to"
         :to="item.to"
         :prepend-icon="item.icon"

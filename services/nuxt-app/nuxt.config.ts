@@ -58,8 +58,12 @@ export default defineNuxtConfig({
       // Puerto de Node-RED en la PC, para WebSocket directo desde el navegador
       // (se sobrescribe con NUXT_PUBLIC_NODE_RED_PORT)
       nodeRedPort: '1880',
-      // Texto del footer: nombre de la estación de esta PC (NUXT_PUBLIC_STATION_NAME)
-      stationName: '',
+      // Estación de esta PC (NUXT_PUBLIC_STATION / _PRODUCTION_LINE / _OPERATION, desde EPS_* en .env)
+      station: '',
+      productionLine: '',
+      operation: '',
+      // Módulos activos en esta PC, separados por coma (NUXT_PUBLIC_MODULES, desde EPS_MODULES)
+      modules: '',
     },
   },
 

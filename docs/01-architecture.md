@@ -8,7 +8,7 @@ Estado: aprobada (Fase 0, 2026-11-27), con los ajustes de la tabla "Cambios post
 |---|---|---|---|
 | 1 | Host | Producción en **PCs Windows con Docker Desktop**, repo clonado en **`C:\emerson-production-system`**. | Bind mounts sobre NTFS (sin semántica real de UID; `chown` no aplica). Scripts en **PowerShell compatible con 5.1** (siempre presente en Windows). |
 | 2 | Escáner | **Un solo escáner manual, TCP/IP.** | Solo se publica el puerto TCP. Se elimina del alcance todo lo serial/USB. |
-| 3 | Puertos de host | **1880** (editor + `POST /bom`) y **5100** (listener TCP). | Defaults de `.env.example`; `bootstrap` falla con mensaje claro si están ocupados. Postgres `127.0.0.1:5432`. |
+| 3 | Puertos de host | **1880** (editor + `POST /bom`). Los dispositivos no publican puertos: Node-RED se conecta a ellos. | Defaults de `.env.example`; `bootstrap` falla con mensaje claro si están ocupados. Postgres `127.0.0.1:5432`. |
 | 4 | Retención/compresión | Se define después. | Sin migración de políticas en la Fase 2. Se agrega cuando se defina. |
 
 ### Cambios posteriores (2026-11-30)
@@ -24,6 +24,8 @@ Estado: aprobada (Fase 0, 2026-11-27), con los ajustes de la tabla "Cambios post
 | Dockhand | Servicio en `127.0.0.1:3000` | Se quitó y se reincorporó el mismo día para monitorear contenedores (sin cambios) |
 | Migraciones | `YYYYMMDDHHMMSS_*.sql` | `NNN_*.sql` |
 | Nombre del proyecto | `work-order-pokayoke` / `wo-pokayoke` | Directorio `emerson-production-system`; `eps` en compose, volúmenes y base. Base de un MES; la verificación por escaneo es el primer módulo |
+| Estaciones | Una sola configuración | `EPS_PRODUCTION_LINE`, `EPS_OPERATION` (flujos `flows-<operación>.json` compartidos por todas las líneas con esa operación), `EPS_STATION`, `EPS_MODULES` (módulos del frontend) |
+| Dispositivos | Escáner como listener (`tcp in` server) en 5100 publicado | Node-RED siempre inicia la conexión: `<NOMBRE>_HOST`/`<NOMBRE>_PORT` en `.env` (5n00: escáner 5100); sin puertos publicados |
 | Frontend en desarrollo | — | `compose.dev.yaml`: `nuxt-app` con `nuxt dev`, código montado, `node_modules` en volumen y detección de cambios por sondeo |
 | Frontend | — | Servicio `nuxt-app` (Nuxt 4 + Vuetify 4 + Pinia persisted state), build de producción, puerto 5000, datos vía Node-RED |
 
@@ -40,7 +42,7 @@ flowchart LR
       DH["dockhand<br/>fnsys/dockhand:v1.0.59<br/>socket docker"]
     end
   end
-  SCN["Escáner<br/>(TCP cliente)"] -- "HOST:SCANNER_TCP_HOST_PORT" --> NR
+  NR -- "TCP a IP:5n00 (escáner 5100, multímetros, PLC, básculas, torques)" --> DEV["Dispositivos de la estación"]
   CONS["Consumidores<br/>POST /bom"] -- "HOST:NR_HTTP_HOST_PORT" --> NR
   NR -- "TCP 1433 saliente" --> MSSQL[("SQL Server corporativo<br/>linked server → Oracle EBS")]
   OP["Operadores<br/>navegador"] -- "HOST:NUXT_HOST_PORT" --> NX
@@ -56,7 +58,7 @@ Orden de arranque: solo `timescaledb-dbmate` espera a `timescaledb (healthy)`. `
 
 | Servicio | Imagen (tag exacto) | Responsabilidad | Persistencia | Puertos de host |
 |---|---|---|---|---|
-| `node-red` | build `services/node-red` (`FROM nodered/node-red:4.1.18-debian`) | Runtime de los flujos (BOM API, Scan, Persistencia) | bind mount `./services/node-red/data` → `/data`; nodos base en la imagen (`/usr/src/nodes`) | `${NR_HTTP_HOST_PORT}`→1880, `${SCANNER_TCP_HOST_PORT}`→`${SCANNER_TCP_PORT}` |
+| `node-red` | build `services/node-red` (`FROM nodered/node-red:4.1.18-debian`) | Runtime de los flujos (BOM API, Scan, Persistencia) | bind mount `./services/node-red/data` → `/data`; nodos base en la imagen (`/usr/src/nodes`) | `${NR_HTTP_HOST_PORT}`→1880 |
 | `nuxt-app` | build `services/nuxt-app` (`FROM node:24.22.3-bookworm-slim`) | Frontend (Nuxt 4, Vuetify 4, Pinia) | — (sin estado en el servidor) | `${NUXT_HOST_PORT}`→3000 |
 | `timescaledb` | `timescale/timescaledb:2.32.1-pg17` | Estado, eventos, snapshots | volumen `eps_pgdata` + respaldos `pg_dump` en `backups/` | `${PG_HOST_BIND}:${PG_HOST_PORT}`→5432 (default propuesto: solo `127.0.0.1`) |
 | `timescaledb-dbmate` | `amacneil/dbmate:2.38.2` | `dbmate --wait up`; termina con código 0/≠0 | `./services/timescaledb-dbmate/migrations` (ro) | — |
@@ -85,8 +87,8 @@ volumen está vacío. Node-RED, `timescaledb-dbmate` y los respaldos lo usan. No
 | Archivo | En git | En respaldo | Notas |
 |---|---|---|---|
 | `settings.js` | Sí | Sí | Versionado; sin secretos literales. |
-| `flows.json` | Sí | Sí | Nunca lo escribe Claude. Lo escribe Node-RED al hacer deploy. |
-| `flows_cred.json` | **No** | Sí | Cifrado con `NR_CREDENTIAL_SECRET`. Sin ese secreto el respaldo no sirve. |
+| `flows-<operación>.json` | Sí | Sí | Nunca lo escribe Claude. Lo escribe Node-RED al hacer deploy. |
+| `flows-<operación>_cred.json` | **No** | Sí | Cifrado con `NR_CREDENTIAL_SECRET`. Sin ese secreto el respaldo no sirve. |
 | `package.json` / `package-lock.json` | Sí | Sí | Fuente de verdad del palette; versiones exactas. |
 | `node_modules/` | No | No | Solo lo instalado con el Palette Manager; los nodos base están en la imagen. |
 | `lib/` | Sí (`.gitkeep`) | Sí | Librería de flujos/funciones del editor. |
@@ -96,7 +98,7 @@ volumen está vacío. Node-RED, `timescaledb-dbmate` y los respaldos lo usan. No
 ### `settings.js` (puntos clave)
 - `credentialSecret: process.env.NR_CREDENTIAL_SECRET`; si falta o es corto, `settings.js` **lanza error** y el
   contenedor no arranca (en vez de autogenerar uno silenciosamente).
-- `flowFile: 'flows.json'`, `flowFilePretty: true`.
+- `flowFile: flows-${EPS_OPERATION}.json` (un archivo por operación), `flowFilePretty: true`.
 - `adminAuth` obligatorio: usuario `NR_ADMIN_USER` y hash bcrypt `NR_ADMIN_PASSWORD_HASH` (`bootstrap.ps1 -SetAdminPassword`).
   Si falta alguno o el hash es inválido, Node-RED no arranca (error explícito).
 - `editorTheme.projects.enabled: false`.
@@ -113,12 +115,13 @@ volumen está vacío. Node-RED, `timescaledb-dbmate` y los respaldos lo usan. No
 | MSSQL (mssql-plus) | Username / Password | `{{{MSSQL_USER}}}` / `{{{MSSQL_PASSWORD}}}` (triple llave; sin `"` ni `\` en la contraseña) |
 | PostgreSQL | Host / Port / Database | tipo `env`: `PG_HOST` / `PG_PORT` / `PG_DATABASE` |
 | PostgreSQL | User / Password | tipo `env`: `PG_USER` / `PG_PASSWORD` |
-| TCP in (Scan) | Port | `${SCANNER_TCP_PORT}` (debe coincidir con el puerto publicado) |
+| TCP (Scan, modo cliente) | Host / Port | `${SCANNER_HOST}` / `${SCANNER_PORT}` |
 
-### Escáner (TCP/IP, un solo equipo)
-- Se publica `${SCANNER_TCP_HOST_PORT}:${SCANNER_TCP_PORT}` (default 5100:5100). El escáner actúa como cliente
-  hacia la IP de la PC de producción.
-- En Windows requiere regla de entrada en el firewall para el puerto (el runbook incluye el comando `New-NetFirewallRule`).
+### Dispositivos de la estación
+- Node-RED siempre inicia la conexión (TCP cliente) con cada dispositivo; no se publican puertos ni hacen falta reglas
+  de entrada en el firewall de la PC.
+- Cada dispositivo se define en `.env` como `<NOMBRE>_HOST` / `<NOMBRE>_PORT`, con puertos 5n00 (escáner 5100, siguiente
+  5200…). `check.ps1` prueba la conexión a cada par definido.
 
 ## 4. Base de datos (resumen; detalle en `02-db-schema-proposal.md`)
 - Un solo usuario, `POSTGRES_USER` (superusuario): Node-RED, migraciones y respaldo.
@@ -130,11 +133,11 @@ volumen está vacío. Node-RED, `timescaledb-dbmate` y los respaldos lo usan. No
 | Script | Qué hace |
 |---|---|
 | `bootstrap.ps1` | Verifica Docker Desktop y compose; crea carpetas; crea `.env` desde `.env.example` si no existe (nunca lo sobrescribe); valida variables obligatorias y que 1880/5100 estén libres (dice qué proceso los ocupa). Opcional `-SetAdminPassword` para activar el login del editor. No construye ni levanta contenedores. |
-| `backup.ps1` | `backups/<yyyyMMdd-HHmmss>/`: `flows.json`, `flows_cred.json`, `package*.json`, `settings.js`, `timescaledb.dump` (respaldo de la BD con `pg_dump -Fc`), `manifest.json` (versiones de imágenes, sha256). Lectura de los archivos, sin modificarlos. Retención local configurable. |
+| `backup.ps1` | `backups/<yyyyMMdd-HHmmss>/`: `flows-<operación>.json` y su `_cred.json`, `package*.json`, `settings.js`, `timescaledb.dump` (respaldo de la BD con `pg_dump -Fc`), `manifest.json` (versiones de imágenes, sha256). Lectura de los archivos, sin modificarlos. Retención local configurable. |
 | `restore.ps1 <nombre>` | Valida manifiesto y sha256 y hace un respaldo de seguridad. Node-RED: copia archivos y recarga con `POST /flows` + `Node-RED-Deployment-Type: reload`; si cambió `package*.json`, reconstruye la imagen. `-Target Db`: `pg_restore` con `timescaledb_pre_restore()`/`post_restore()`. Pide confirmación. |
 | `check.ps1` | Diagnóstico: estado/health de servicios; desde `node-red`: DNS, TCP y TLS a `${MSSQL_HOST}:${MSSQL_PORT}`, conexión a TimescaleDB; variables de proxy presentes. |
 
-> **Nota sobre la regla 1:** `restore.ps1` escribe `flows.json`/`flows_cred.json` solo cuando el usuario lo ejecuta.
+> **Nota sobre la regla 1:** `restore.ps1` escribe los archivos de flujos y credenciales solo cuando el usuario lo ejecuta.
 
 ## 6. Estructura del repo
 
@@ -160,7 +163,7 @@ emerson-production-system/
 │   │   └── data/                 # ← bind mount /data
 │   │       ├── settings.js
 │   │       ├── package.json  package-lock.json
-│   │       ├── flows.json        # (lo importas tú)
+│   │       ├── flows-<operación>.json  # uno por operación (lo importas tú)
 │   │       └── lib/.gitkeep
 │   ├── timescaledb/
 │   │   └── README.md             # versión, extensión, respaldo, upgrade
@@ -182,8 +185,8 @@ emerson-production-system/
 ```
 
 `.gitignore` (resumen): `.env`, `.env.*` con `!.env.example`, `backups/*` con `!backups/.gitkeep`,
-`services/node-red/data/node_modules/`, `services/node-red/data/flows_cred.json`, `services/node-red/data/.config.*.json`,
-`services/node-red/data/*.backup` (`.flows.json.backup` que genera Node-RED), `services/node-red/data/context/`.
+`services/node-red/data/node_modules/`, `services/node-red/data/*_cred.json`, `services/node-red/data/.config.*.json`,
+`services/node-red/data/*.backup` (respaldos `.backup` que genera Node-RED), `services/node-red/data/context/`.
 
 ## 7. `.env` (variables previstas, sin valores)
 
@@ -191,7 +194,8 @@ emerson-production-system/
 COMPOSE_PROJECT_NAME, TZ
 NUXT_HOST_PORT
 NR_HTTP_HOST_PORT, NR_LOG_LEVEL, NR_CREDENTIAL_SECRET, NR_ADMIN_USER, NR_ADMIN_PASSWORD_HASH ('...' en comillas simples)
-SCANNER_TCP_PORT, SCANNER_TCP_HOST_PORT
+EPS_PRODUCTION_LINE, EPS_OPERATION, EPS_STATION, EPS_MODULES
+<NOMBRE>_HOST, <NOMBRE>_PORT por dispositivo (p. ej. SCANNER_HOST, SCANNER_PORT=5100)
 MSSQL_HOST, MSSQL_PORT, MSSQL_DATABASE, MSSQL_USER, MSSQL_PASSWORD
 POSTGRES_USER, POSTGRES_PASSWORD, PG_DATABASE, PG_HOST_BIND, PG_HOST_PORT
 (Node-RED recibe PG_HOST, PG_PORT, PG_DATABASE, PG_USER, PG_PASSWORD desde compose)
