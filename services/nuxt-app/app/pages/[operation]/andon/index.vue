@@ -25,7 +25,7 @@ const live = computed(() => ({
       <v-btn icon="mdi-refresh" variant="text" title="Actualizar" :loading="loading" @click="andon.refresh()" />
     </div>
 
-    <v-alert v-if="loadError" type="error" variant="tonal" class="mb-4" :title="loadError.message" :text="loadError.code" />
+    <EpsErrorAlert v-if="loadError" :error="loadError" class="mb-4" />
 
     <v-skeleton-loader v-if="loading && !overview" type="card, card" />
 

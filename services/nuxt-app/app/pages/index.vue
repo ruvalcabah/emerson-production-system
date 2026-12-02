@@ -138,14 +138,11 @@ const database = computed(() => {
       <span v-else-if="overview" class="text-medium-emphasis text-body-medium">Sin turno definido en el catálogo</span>
     </div>
 
-    <v-alert
+    <EpsErrorAlert
       v-if="overviewError"
-      type="info"
-      variant="tonal"
-      density="compact"
+      :error="overviewError"
+      hint="Las métricas aparecen cuando Node-RED responde /api/station/overview."
       class="mb-3"
-      :title="overviewError.message"
-      :text="`Las métricas aparecen cuando Node-RED responde /api/station/overview (${overviewError.code}).`"
     />
 
     <!-- Métricas del turno: 1 columna en celular, 2 en tablet, 5 en escritorio ancho -->

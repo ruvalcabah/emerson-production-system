@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { useNow } from '@vueuse/core'
+import { useIntervalFn, useNow } from '@vueuse/core'
 
 // Año en curso: se revisa cada minuto (cambia solo en Año Nuevo aunque la pantalla siga abierta)
-const now = useNow({ interval: 60_000 })
+const now = useNow({ scheduler: callback => useIntervalFn(callback, 60_000) })
 const year = computed(() => now.value.getFullYear())
 </script>
 

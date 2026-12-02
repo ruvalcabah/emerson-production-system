@@ -118,6 +118,15 @@ npm install
 `.vscode/settings.json` (raíz del repo) usa el TypeScript 5 del frontend en lugar de TypeScript 7 (tsgo), que no
 carga el plugin de Vue, y apunta ESLint a esta carpeta. `npm run lint` revisa el código.
 
+Chequeo de tipos (`vue-tsc`), **dentro del contenedor de desarrollo**, desde la raíz del repo:
+
+```powershell
+docker compose exec nuxt-app npm run typecheck
+```
+
+No correrlo en la PC: `.nuxt/` es la misma carpeta que usa el contenedor (código montado) y se regeneraría con rutas
+de Windows mientras el servidor de desarrollo la usa.
+
 ## Desarrollo (contenedor con recarga en caliente)
 
 `compose.dev.yaml` cambia `nuxt-app` a `nuxt dev`, con el código montado: al guardar, el navegador se actualiza.

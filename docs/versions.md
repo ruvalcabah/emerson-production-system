@@ -31,6 +31,7 @@ Cada cambio de imagen o de nodo se registra aquí (regla 4). Antes de cambiar: `
 | @scalar/nuxt | `0.6.92` | 2026-12-01 | Referencia de la API de Node-RED en `/help/api` (`public/openapi/node-red.yaml`); sin herramientas en la nube. |
 | sass-embedded | `1.108.2` | 2026-11-30 | Compila las variables SASS de Vuetify (`app/assets/styles/settings.scss`). |
 | @nuxt/eslint / eslint | `1.17.0` / `10.16.0` | 2026-11-30 | Lint del frontend (`npm run lint`) y soporte de la extensión ESLint de VS Code. |
+| vue-tsc | `3.3.14` | 2026-12-02 | Chequeo de tipos de Vue/TypeScript (`npm run typecheck`, vía `nuxi typecheck`); solo desarrollo. |
 | @nuxt/devtools | `4.2.2` | 2026-11-30 | Herramientas de desarrollo en el navegador (Shift + Alt + D); no entra al build de producción. |
 
 ## Historial
@@ -44,3 +45,4 @@ Cada cambio de imagen o de nodo se registra aquí (regla 4). Antes de cambiar: `
 | 2026-12-01 | nuxt-app | + @nuxt/content 3.17.0 | Sección de ayuda y runbook en `/help` |
 | 2026-12-01 | nuxt-app | + fonts, icon, image, vueuse, sweetalert2, auto-animate, charts, qrcode, tresjs, pdfmake, scalar | Versiones con al menos 2 semanas de publicadas; no se agregaron VeeValidate (sin soporte de Nuxt 4 desde 2025), axios (`$fetch` ya lo cubre), nuxt-realtime (requiere Redis; los WebSocket vienen de Node-RED) ni dayjs-nuxt (sin cambios desde 2024; VueUse e Intl lo cubren) |
 | 2026-11-30 | nodered/node-red | 4.1.18-debian → 5.0.10-debian | 5.0 es la línea vigente (latest) y 4.1 pasó a mantenimiento; sale de Node.js 20 (sin soporte) a Node.js 24. settings.js sin cambios (mismas opciones activas por defecto); orden de carga de nodos verificado igual. Nota de 5.0: el archivo de credenciales va junto al de flujos (aquí ya lo estaba). |
+| 2026-12-02 | nuxt-app | + vue-tsc 3.3.14 (dev) | Chequeo de tipos del frontend; publicada el 2026-10-29 (más de 2 semanas) |

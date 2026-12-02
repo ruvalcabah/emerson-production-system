@@ -50,6 +50,8 @@ export default defineNuxtConfig({
     // Vuetify con importación automática de componentes y variables SASS propias
     (_options, nuxt) => {
       nuxt.hooks.hook('vite:extendConfig', (config) => {
+        // Patrón de la guía de Vuetify para Nuxt: el tipo del hook marca plugins como solo lectura
+        // @ts-expect-error -- plugins se puede extender en vite:extendConfig
         config.plugins ||= []
         config.plugins.push(vuetify({
           autoImport: true,

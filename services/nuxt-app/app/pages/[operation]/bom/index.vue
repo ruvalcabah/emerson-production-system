@@ -61,7 +61,7 @@ onMounted(() => {
       </v-card-text>
     </v-card>
 
-    <v-alert v-if="error" type="error" variant="tonal" class="mb-4" :title="error.message" :text="error.code" />
+    <EpsErrorAlert v-if="error" :error="error" class="mb-4" />
 
     <template v-if="bom">
       <div class="d-flex flex-wrap align-center ga-3 mb-3">

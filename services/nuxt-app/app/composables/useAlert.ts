@@ -14,8 +14,9 @@ export function useAlert() {
     const colors = vuetifyTheme.current.value.colors
     return {
       theme: appStore.theme,
-      confirmButtonColor: colors.primary,
-      cancelButtonColor: colors.secondary,
+      // Los colores del tema son texto (#RRGGBB); el tipo de Vuetify admite otros formatos
+      confirmButtonColor: String(colors.primary),
+      cancelButtonColor: String(colors.secondary),
       reverseButtons: true,
     }
   }
