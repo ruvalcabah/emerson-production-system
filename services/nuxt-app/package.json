@@ -26,6 +26,7 @@
     "@tresjs/nuxt": "5.10.0",
     "@vueuse/core": "15.0.0",
     "@vueuse/nuxt": "15.0.0",
+    "bcryptjs": "3.0.3",
     "nuxt": "4.7.1",
     "nuxt-charts": "3.3.0",
     "nuxt-pdfmake": "0.1.3",

@@ -131,6 +131,11 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
+    // Solo servidor (NUXT_ADMIN_USER / NUXT_ADMIN_PASSWORD_HASH / NUXT_SESSION_PASSWORD, desde compose.yaml):
+    // inicio de sesión de admin con el usuario y hash bcrypt del editor de Node-RED; sesión sellada en cookie
+    adminUser: '',
+    adminPasswordHash: '',
+    sessionPassword: '',
     public: {
       // Puerto de Node-RED en la PC, para WebSocket directo desde el navegador
       // (se sobrescribe con NUXT_PUBLIC_NODE_RED_PORT)

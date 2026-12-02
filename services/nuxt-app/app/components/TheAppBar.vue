@@ -3,7 +3,6 @@ import { useDisplay } from 'vuetify'
 
 const { mdAndUp } = useDisplay()
 const { open: navOpen, toggle: toggleNav } = useAppNav()
-const { isDark } = useThemeMode()
 const { time, date, weekday } = useClock()
 const { stationName, area } = useStation()
 const isDev = import.meta.dev
@@ -51,17 +50,10 @@ const isDev = import.meta.dev
         <span class="info-block__sub">{{ weekday }} {{ date }}</span>
       </div>
     </template>
-    <v-switch
-      v-model="isDark"
-      class="theme-switch me-3"
-      inset
-      size="x-small"
-      hide-details
-      density="compact"
-      false-icon="mdi-white-balance-sunny"
-      true-icon="mdi-moon-waning-crescent"
-      :aria-label="isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'"
-    />
+    <!-- Sesión (operador por defecto / admin) y configuración de la interfaz (tema) -->
+    <TheSessionMenu />
+    <TheSettingsMenu />
+    <span class="me-2" />
   </v-app-bar>
 </template>
 
@@ -157,28 +149,4 @@ const isDev = import.meta.dev
   font-variant-numeric: tabular-nums;
 }
 
-/* Switch de tema compacto sobre el azul de la barra */
-.theme-switch {
-  flex: 0 0 auto;
-}
-
-.theme-switch :deep(.v-switch__track) {
-  background-color: rgba(255, 255, 255, 0.25);
-  opacity: 1;
-}
-
-.theme-switch :deep(.v-selection-control--dirty .v-switch__track) {
-  background-color: rgba(255, 255, 255, 0.45);
-}
-
-/* Círculo blanco: sol ámbar en tema claro, luna azul en tema oscuro */
-.theme-switch :deep(.v-switch__thumb) {
-  background-color: #fff;
-  color: rgb(var(--v-theme-warning));
-  box-shadow: none;
-}
-
-.theme-switch :deep(.v-selection-control--dirty .v-switch__thumb) {
-  color: rgb(var(--v-theme-header));
-}
 </style>

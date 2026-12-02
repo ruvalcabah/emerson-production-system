@@ -3,7 +3,7 @@
 openapi: 3.1.0
 info:
   title: API de Node-RED (EPS)
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Contrato entre los flujos de Node-RED y el frontend (Fase 2: BOM y Andon de producción).
     El frontend llama por su proxy `/nodered/...`; otras aplicaciones usan `http://<EPS_HOSTNAME>:1880/...`.
@@ -67,6 +67,47 @@ paths:
               schema: { $ref: '#/components/schemas/Bom' }
         '404': { $ref: '#/components/responses/Error' }
         '503': { $ref: '#/components/responses/Error' }
+  /api/bom/watch/{endItem}:
+    get:
+      tags: [BOM]
+      summary: Componentes del visor de un número de parte final
+      description: |
+        `SELECT component_item, label FROM master.bom_watch WHERE end_item = $1 ORDER BY sequence, component_item`.
+        Sin configuración responde `items: []` (no 404).
+      parameters:
+        - $ref: '#/components/parameters/EndItem'
+      responses:
+        '200':
+          description: Lista del visor
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BomWatch' }
+    put:
+      tags: [BOM]
+      summary: Guardar los componentes del visor (admin)
+      description: |
+        Reemplaza la lista completa: `SELECT master.set_bom_watch($1, $2::jsonb)` con `$2 = items`.
+        El orden del arreglo es el orden del visor. Solo el admin lo usa desde la interfaz.
+      parameters:
+        - $ref: '#/components/parameters/EndItem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items: { $ref: '#/components/schemas/BomWatchItem' }
+      responses:
+        '200':
+          description: Lista guardada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BomWatch' }
+        '400': { $ref: '#/components/responses/Error' }
   /bom:
     post:
       tags: [BOM]
@@ -89,12 +130,31 @@ paths:
               schema: { $ref: '#/components/schemas/StationOverview' }
         '503': { $ref: '#/components/responses/Error' }
 
+  /api/andon/bom:
+    get:
+      tags: [Andon]
+      summary: BOM de la orden activa (copia guardada al activarla)
+      description: |
+        `SELECT b.work_order, b.end_item, b.fetched_at, b.payload, c.qty_ordered FROM local.station_context c
+        JOIN event.bom_snapshot b USING (bom_snapshot_id) WHERE c.station_id = ${EPS_STATION}`.
+        `payload` de la copia es el objeto `Bom` que armó el flujo 3 (con `lines` y `payload`): responder sus
+        `lines` y su `payload`. Sin orden activa o activada sin BOM: `null`.
+      responses:
+        '200':
+          description: Copia del BOM, o `null`
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ActiveBom'
+                  - type: 'null'
   /api/andon/work-order/start:
     post:
       tags: [Andon]
       summary: Activar una orden
       description: |
-        El flujo consulta el BOM en el ERP y llama `local.start_work_order(..., p_bom => <BOM completo>, p_bom_fetched_at)`.
+        El flujo consulta el BOM en el ERP (subflujo `erp-bom`) y llama
+        `local.start_work_order(..., p_bom => <objeto Bom completo: { workOrder, endItem, fetchedAt, lines, payload }>, p_bom_fetched_at)`.
         Si el ERP no responde, activa la orden sin BOM (`p_bom => null`) y responde `bomAvailable: false`.
       requestBody:
         required: true
@@ -237,6 +297,12 @@ paths:
 
 components:
   parameters:
+    EndItem:
+      name: endItem
+      in: path
+      required: true
+      schema: { type: string }
+      description: Número de parte final
     WorkOrder:
       name: workOrder
       in: path
@@ -270,17 +336,57 @@ components:
     CavityReason:
       type: string
       enum: [QUALITY, MAINTENANCE, OTHER]
+    BomLine:
+      type: object
+      description: Línea normalizada por Node-RED a partir de las columnas del ERP
+      required: [level, componentItem]
+      properties:
+        level: { type: integer, description: 'Nivel en el BOM (1 = directo bajo la pieza final)' }
+        parentItem: { type: [string, 'null'] }
+        componentItem: { type: string }
+        description: { type: [string, 'null'] }
+        qtyPer: { type: [number, 'null'], description: Cantidad por padre }
+        qtyExtended: { type: [number, 'null'], description: 'Cantidad por pieza final, si el ERP la calcula' }
+        uom: { type: [string, 'null'] }
     Bom:
       type: object
       required: [workOrder, fetchedAt, payload]
       properties:
         workOrder: { type: string }
-        endItem: { type: string }
+        endItem: { type: string, description: Número de parte final }
         fetchedAt: { type: string, format: date-time }
+        lines:
+          type: array
+          description: Líneas normalizadas (las usa el visor consolidado)
+          items: { $ref: '#/components/schemas/BomLine' }
         payload:
           type: object
-          description: BOM completo como lo entrega el flujo (estructura por definir)
+          description: BOM completo como lo entrega el ERP
           additionalProperties: true
+    BomWatchItem:
+      type: object
+      required: [componentItem]
+      properties:
+        componentItem: { type: string }
+        label: { type: [string, 'null'], description: Nombre corto para el operador }
+    BomWatch:
+      type: object
+      properties:
+        endItem: { type: string }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/BomWatchItem' }
+    ActiveBom:
+      type: object
+      properties:
+        workOrder: { type: string }
+        endItem: { type: string }
+        qtyOrdered: { type: [integer, 'null'] }
+        fetchedAt: { type: string, format: date-time }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/BomLine' }
+        payload: { type: object, additionalProperties: true }
     StationOverview:
       type: object
       properties:

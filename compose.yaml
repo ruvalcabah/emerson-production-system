@@ -107,6 +107,11 @@ services:
       NUXT_PUBLIC_OPERATION: ${EPS_OPERATION:-}
       # Módulos que muestra el frontend en esta PC (separados por coma)
       NUXT_PUBLIC_MODULES: ${EPS_MODULES:-}
+      # Inicio de sesión de admin (solo en el servidor de Nuxt, no llega al navegador): mismo usuario y hash bcrypt
+      # que el editor de Node-RED. La cookie de sesión se sella con NR_CREDENTIAL_SECRET (mín. 32 caracteres).
+      NUXT_ADMIN_USER: ${NR_ADMIN_USER:?falta NR_ADMIN_USER en .env}
+      NUXT_ADMIN_PASSWORD_HASH: ${NR_ADMIN_PASSWORD_HASH:?falta NR_ADMIN_PASSWORD_HASH en .env}
+      NUXT_SESSION_PASSWORD: ${NR_CREDENTIAL_SECRET:?falta NR_CREDENTIAL_SECRET en .env}
     ports:
       - "${NUXT_HOST_PORT:?falta NUXT_HOST_PORT en .env}:3000"
     healthcheck:

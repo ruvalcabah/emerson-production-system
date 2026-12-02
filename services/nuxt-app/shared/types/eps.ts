@@ -9,13 +9,61 @@ export interface EpsErrorBody {
   error: { code: string, message: string }
 }
 
+/** Línea del BOM normalizada por Node-RED a partir de las columnas del ERP */
+export interface BomLine {
+  level: number
+  parentItem: string | null
+  componentItem: string
+  description?: string | null
+  /** Cantidad por padre */
+  qtyPer: number | null
+  /** Cantidad por pieza final, si el ERP la trae (si no, el visor usa qtyPer) */
+  qtyExtended?: number | null
+  uom?: string | null
+}
+
 /** GET /api/bom/{workOrder} */
 export interface Bom {
   workOrder: string
   endItem?: string
   fetchedAt: string
-  /** BOM completo como lo entrega el flujo (estructura por definir) */
+  /** Líneas normalizadas (las usa el visor); ausentes si el flujo aún no las arma */
+  lines?: BomLine[]
+  /** BOM completo como lo entrega el ERP */
   payload: Record<string, unknown>
+}
+
+/** Componente relevante de un número de parte final (master.bom_watch) */
+export interface BomWatchItem {
+  componentItem: string
+  label: string | null
+}
+
+/** GET /api/bom/watch/{endItem} */
+export interface BomWatch {
+  endItem: string
+  items: BomWatchItem[]
+}
+
+/** GET /api/andon/bom: copia del BOM guardada al activar la orden activa (null si no hay orden o se activó sin BOM) */
+export interface ActiveBom {
+  workOrder: string
+  endItem: string
+  qtyOrdered: number | null
+  fetchedAt: string
+  lines?: BomLine[]
+  payload: Record<string, unknown>
+}
+
+/** Rol de la sesión: sin iniciar sesión se es operador */
+export type UserRole = 'operator' | 'admin'
+
+/** GET /api/auth/session (servidor de Nuxt) */
+export interface SessionInfo {
+  role: UserRole
+  user: string | null
+  /** Hasta cuándo dura la sesión si no hay actividad (ISO); null para operador */
+  expiresAt: string | null
 }
 
 /** GET /api/station/overview (vista local.v_station_overview) */

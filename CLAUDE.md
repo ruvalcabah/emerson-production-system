@@ -97,6 +97,11 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
   `/api/station/overview` (línea de tiempo de estados sigue de ejemplo), cliente `useEpsApi` y selector *Dev* para
   simular estaciones (solo desarrollo). Probado en navegador contra endpoints aún inexistentes (`EPS_ENDPOINT_MISSING`);
   falta probar con datos cuando el usuario publique los flujos.
+- 2026-12-02: visor de BOM consolidado (`BomViewer`, reutilizable) con componentes por número de parte final
+  (`master.bom_watch`, migración 008; suma de apariciones). Roles: sin sesión = operador; admin inicia sesión con el
+  usuario/hash del editor de Node-RED (servidor de Nuxt, cookie sellada con `NR_CREDENTIAL_SECRET`, 4 h de
+  inactividad); permisos solo en la interfaz, sin protección extra en rutas de Node-RED (decisión del usuario).
+  Barra superior: íconos de sesión y configuración (tema dentro). Selector Dev simula datos (no el ERP).
 - 2026-12-01: login de Node-RED, Postgres y Dockhand iguales en todas las PCs (decisión del usuario). Secretos del
   sitio cifrados en el repo (`scripts/site-secrets.ps1`); `bootstrap.ps1` los descifra al desplegar (opción B de
   primer arranque: el técnico solo completa la estación; validarla contra el catálogo queda tras las migraciones).

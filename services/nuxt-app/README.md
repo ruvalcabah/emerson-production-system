@@ -77,6 +77,18 @@ consulta a Node-RED. No existe en el build de producción.
 - SweetAlert2 (`useAlert`) solo para avisos breves (`toast`) o confirmaciones fuera de diálogos; su `z-index` está
   por encima de los diálogos de Vuetify (`assets/css/main.scss`).
 
+## Sesión y permisos
+
+- Sin iniciar sesión se trabaja como **operador**. El ícono de cuenta de la barra superior abre el inicio de sesión
+  de **admin**, con el mismo usuario y contraseña del editor de Node-RED (`NR_ADMIN_USER` / `NR_ADMIN_PASSWORD_HASH`,
+  que `compose.yaml` pasa al servidor como `NUXT_ADMIN_*`).
+- El servidor de Nuxt valida contra el hash bcrypt (`server/api/auth/`) y guarda la sesión en una cookie sellada
+  (`eps-session`, sellada con `NR_CREDENTIAL_SECRET` → `NUXT_SESSION_PASSWORD`). Se cierra tras **4 h sin actividad**;
+  cada interacción la renueva (como máximo una vez por minuto).
+- En el frontend: `useSessionStore()` (`role`, `isAdmin`). Los permisos se aplican en la interfaz (p. ej. solo el
+  admin edita el visor de BOM); las rutas de Node-RED no tienen protección adicional (decisión del usuario).
+- El ícono de engrane abre la configuración de la interfaz (tema claro/oscuro, guardado en este navegador).
+
 ## Datos
 
 Todo pasa por Node-RED:

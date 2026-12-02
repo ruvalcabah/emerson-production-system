@@ -10,6 +10,7 @@ Claude Web), los importa y hace las pruebas funcionales. El contrato HTTP comple
 | 1 | Arranque de la estación | Al iniciar Node-RED | Especificado |
 | 2 | Estado de la estación | `GET /api/station/overview` | Especificado |
 | 3 | Consulta de BOM | `GET /api/bom/:workOrder` | Especificado |
+| 3.1 | Visor de BOM | `GET`/`PUT /api/bom/watch/:endItem`, `GET /api/andon/bom` | Especificado |
 | 4 | Activar orden | `POST /api/andon/work-order/start` | Pendiente |
 | 5 | Cerrar orden | `POST /api/andon/work-order/end` | Pendiente |
 | 6 | Molde y cavidades | `GET /api/andon/mold`, `POST …/mount`, `…/unmount`, `…/cavities/:n` | Pendiente |
@@ -189,7 +190,7 @@ Errores: `catch` → `eps-error` → `http response`.
 |---|---|
 | Disparador | `http in` `GET /api/bom/:workOrder` (`msg.req.params.workOrder`) |
 | Base | MSSQL (config node del ERP), con la misma consulta que ya usa `POST /bom` |
-| Salida | 200 con `{ workOrder, endItem, fetchedAt, payload }` |
+| Salida | 200 con `{ workOrder, endItem, fetchedAt, lines, payload }` |
 | Errores | 404 `EPS_WO_NOT_FOUND`, 503 `EPS_ERP_UNAVAILABLE`, 400 `EPS_INVALID_INPUT` |
 
 Pasos:
@@ -201,25 +202,90 @@ Pasos:
 5. **Armar la respuesta:**
 
 ```js
-// Function node "bom-response": la estructura de payload la define el usuario (por ahora, las filas del ERP)
+// Function node "bom-response". Sustituir <col_...> por las columnas reales de la consulta del ERP.
+const rows = msg.payload
+const num = v => (v === null || v === undefined || v === '' ? null : Number(v))
 msg.payload = {
   workOrder: msg.req.params.workOrder,
-  endItem: msg.payload[0]?.<columna_del_numero_de_parte_final> ?? null,
+  endItem: rows[0]?.<col_numero_de_parte_final> ?? null,
   fetchedAt: new Date().toISOString(),
-  payload: { lines: msg.payload },   // BOM completo; el frontend lo muestra sin suponer columnas
+  // Líneas normalizadas: las usa el visor consolidado (filtra por componentItem y suma cantidades)
+  lines: rows.map(r => ({
+    level: num(r.<col_nivel>) ?? 1,
+    parentItem: r.<col_padre> ?? null,
+    componentItem: String(r.<col_componente>).trim(),
+    description: r.<col_descripcion> ?? null,
+    qtyPer: num(r.<col_cantidad_por_padre>),
+    qtyExtended: num(r.<col_cantidad_por_pieza_final>),   // si el ERP no la calcula: null
+    uom: r.<col_unidad> ?? null,
+  })),
+  payload: { rows },   // BOM completo tal cual (el módulo BOM lo muestra en "BOM completo")
 }
 return msg
 ```
 
-- Mientras la estructura definitiva no exista, `payload: { lines: [...] }` con las filas tal cual basta: el módulo BOM
-  busca la lista de objetos más grande y la muestra como tabla.
+- **`lines` es obligatorio para el visor.** Sin `lines` el módulo BOM solo muestra el JSON y el visor queda vacío.
+- **`qtyExtended`:** el visor suma, por componente, `qtyExtended` (cantidad por pieza final) de todas sus
+  apariciones; si es `null` suma `qtyPer`, que en un BOM multinivel es por padre, no por pieza final. Entregar
+  `qtyExtended` si el ERP la calcula (o calcularla en el flujo multiplicando por la cadena de padres).
 - **Subflujo reutilizable:** dejar los pasos 2–4 en un subflujo `erp-bom` (entrada: orden; salida: filas o error). El
   flujo 4 (activar orden) lo reutiliza para guardar la copia del BOM con `local.start_work_order`.
 - Timeout del nodo mssql: 15 s (que el frontend, con 10 s, no espere de más: ajustar si el ERP es lento).
 
 **Prueba:** módulo BOM del frontend (`/molding-press/bom`) con una orden real (requiere red de la empresa o VPN).
 
-## 5. Pendiente
+## 5. Flujo 3.1 — Visor de BOM
+
+El admin marca, por **número de parte final**, qué componentes muestra el visor consolidado (`master.bom_watch`,
+migración 008). El visor se usa en el módulo BOM (vista previa) y en Andon (orden activa).
+
+### 5.1 `GET /api/bom/watch/:endItem`
+
+```sql
+SELECT component_item, label FROM master.bom_watch WHERE end_item = $1 ORDER BY sequence, component_item
+```
+
+Respuesta `{ endItem, items: [{ componentItem, label }] }`; sin filas, `items: []` (no 404).
+
+### 5.2 `PUT /api/bom/watch/:endItem` (admin)
+
+Cuerpo `{ items: [{ componentItem, label }] }` en el orden del visor. Una llamada:
+
+```sql
+SELECT master.set_bom_watch($1, $2::jsonb) AS items   -- $1 = endItem, $2 = JSON.stringify(msg.payload.items)
+```
+
+Respuesta `{ endItem, items: <resultado> }`. Errores con `eps-error` (`EPS_INVALID_INPUT` → 400).
+
+> El permiso de admin lo aplica la interfaz (decisión del usuario: sin protección adicional en las rutas de
+> Node-RED). La lista se guarda en la base de esta PC; la base central la distribuirá a las demás estaciones.
+
+### 5.3 `GET /api/andon/bom`
+
+Copia del BOM de la orden activa (la que guardó `local.start_work_order`); funciona aunque el ERP no responda.
+
+```sql
+SELECT b.work_order, b.end_item, b.fetched_at, b.payload, c.qty_ordered
+FROM local.station_context c
+JOIN event.bom_snapshot b USING (bom_snapshot_id)
+WHERE c.station_id = $1                                   -- $1 = EPS_STATION
+```
+
+- Sin fila (sin orden activa, o activada sin BOM): responder `null`.
+- **Flujo 4 (activar orden) debe guardar en `p_bom` el objeto completo del flujo 3** (`{ workOrder, endItem,
+  fetchedAt, lines, payload }`), para que aquí se respondan sus `lines`:
+
+```js
+// Function node "active-bom"
+const row = msg.payload[0]
+msg.payload = row ? {
+  workOrder: row.work_order, endItem: row.end_item, qtyOrdered: row.qty_ordered, fetchedAt: row.fetched_at,
+  lines: row.payload?.lines ?? [], payload: row.payload?.payload ?? row.payload,
+} : null
+return msg
+```
+
+## 6. Pendiente
 
 Flujos 4–10: se especifican en la siguiente entrega, junto con el rediseño del módulo BOM (componentes relevantes
 por operación y visor consolidado).

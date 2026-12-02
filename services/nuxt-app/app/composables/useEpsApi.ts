@@ -31,6 +31,11 @@ export function toEpsError(error: unknown): EpsError {
   if (isEpsErrorBody(err.data)) {
     return { code: err.data.error.code, message: err.data.error.message, status }
   }
+  // Errores del servidor de Nuxt (createError): el cuerpo EPS viene dentro de data
+  const nested = (err.data as { data?: unknown } | undefined)?.data
+  if (isEpsErrorBody(nested)) {
+    return { code: nested.error.code, message: nested.error.message, status }
+  }
   // 404 sin cuerpo EPS: Node-RED responde "Cannot GET ..." cuando ningún flujo atiende la ruta
   if (status === 404) {
     return { code: 'EPS_ENDPOINT_MISSING', message: 'El flujo de Node-RED aún no expone este endpoint.', status }
@@ -72,6 +77,13 @@ export function useEpsApi() {
   return {
     /** BOM: siempre de Node-RED/ERP (sin simulación del ERP) */
     getBom: (workOrder: string) => get<Bom>(`/api/bom/${encodeURIComponent(workOrder)}`),
+    /** Componentes del visor de un número de parte final (datos maestros; no se simulan) */
+    getBomWatch: (endItem: string) => get<BomWatch>(`/api/bom/watch/${encodeURIComponent(endItem)}`),
+    /** Guarda la lista completa (admin) */
+    saveBomWatch: (endItem: string, items: BomWatchItem[]) =>
+      nodeRedFetch<BomWatch>(`/api/bom/watch/${encodeURIComponent(endItem)}`, { method: 'PUT', body: { items }, timeout }),
+    /** Copia del BOM de la orden activa (sin simulación del ERP: en simulación no hay copia) */
+    getActiveBom: () => (simulated() ? Promise.resolve(null) : get<ActiveBom | null>('/api/andon/bom')),
     getOverview: () => (simulated() ? sim!.getOverview() : get<StationOverview>('/api/station/overview')),
     getMold: () => (simulated() ? sim!.getMold() : get<MoldStatus | null>('/api/andon/mold')),
 

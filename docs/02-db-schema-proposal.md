@@ -306,6 +306,7 @@ Contenido inicial (2026-12-02), generado desde `docs/Operations Mapping.xlsx` (e
 | `005_local_state.sql` | Esquema `local`: contexto, cavidades, funciones y vistas |
 | `006_master_line_operation.sql` | `master.line_operation`: operaciones de cada línea |
 | `007_mold_part_optional.sql` | `local.mold_runs_part`: sin partes registradas para un molde, no se valida molde-parte |
+| `008_master_bom_watch.sql` | `master.bom_watch` y `master.set_bom_watch`: componentes del visor de BOM (§9) |
 
 Cada una con `-- migrate:up` y `-- migrate:down`. Las funciones van en su propia migración si crecen.
 
@@ -328,3 +329,17 @@ Detalles de implementación:
 - Las horas de turno se interpretan en la zona horaria de la sesión de la base (`TZ` del contenedor al crear el volumen).
 - `master.touch_row()` sube `version`/`updated_at` en cada `UPDATE`, salvo que el `UPDATE` traiga su propia versión
   (copia desde el central).
+
+## 9. Visor de BOM: componentes relevantes (aprobado el 2026-12-02)
+
+- El admin marca, por **número de parte final**, qué **números de parte de componente** muestra el visor
+  (`master.bom_watch`: `end_item`, `component_item`, `label`, `sequence`). Coincidencia exacta; las familias de
+  material, si se confirman, irán en una tabla de reglas aparte.
+- `master.set_bom_watch(p_end_item, p_items jsonb)` reemplaza la lista completa en una transacción (valida
+  `componentItem` y repetidos; solo sube `version` de lo que cambió) y devuelve la lista guardada.
+- Visor consolidado: filtra las líneas normalizadas del BOM (`lines`, las arma Node-RED) por la lista y **suma** las
+  apariciones de cada componente (`qtyExtended`, o `qtyPer` si el ERP no la trae) × cantidad de la orden.
+- Datos maestros: hoy se guardan en la base de la PC donde edita el admin; la base central los distribuirá.
+- Permisos: sin sesión se trabaja como **operador**; el **admin** inicia sesión (mismo usuario y hash que el editor de
+  Node-RED) en el servidor de Nuxt (cookie sellada, 4 h de inactividad). El permiso lo aplica la interfaz; las
+  rutas de Node-RED no llevan protección adicional (decisión del usuario).

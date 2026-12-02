@@ -41,7 +41,10 @@ const live = computed(() => ({
       <v-col cols="12" lg="4">
         <AndonScrapCard :disabled="!overview?.workOrder" :busy="busy" :on-record="andon.recordScrap" />
       </v-col>
-      <v-col cols="12">
+      <v-col cols="12" lg="5">
+        <AndonBomCard :work-order="overview?.workOrder ?? null" />
+      </v-col>
+      <v-col cols="12" lg="7">
         <AndonMoldCard
           :mold="mold"
           :has-order="Boolean(overview?.workOrder)"
