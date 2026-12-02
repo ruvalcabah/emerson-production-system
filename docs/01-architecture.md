@@ -133,7 +133,8 @@ volumen está vacío. Node-RED, `timescaledb-dbmate` y los respaldos lo usan. No
 
 | Script | Qué hace |
 |---|---|
-| `bootstrap.ps1` | Verifica Docker Desktop y compose; crea carpetas; crea `.env` desde `.env.example` si no existe (nunca lo sobrescribe); valida variables obligatorias y que 1880/5100 estén libres (dice qué proceso los ocupa). Opcional `-SetAdminPassword` para activar el login del editor. No construye ni levanta contenedores. |
+| `bootstrap.ps1` | Verifica Docker Desktop y compose; crea carpetas; crea `.env` desde `.env.example` si no existe (nunca lo sobrescribe); `EPS_HOSTNAME` = nombre del equipo; descifra `secrets/site.env.enc` (pide la frase o `-SitePassphrase`) y llena los secretos del sitio vacíos (`-Refresh` reemplaza los que difieren); valida variables obligatorias y que los puertos de host estén libres (dice qué proceso los ocupa). Opcional `-SetAdminPassword` para generar el hash del editor. No construye ni levanta contenedores. |
+| `site-secrets.ps1` | `-Encrypt`: `secrets/site.env` (en claro, fuera de git) → `secrets/site.env.enc` (versionado). `-Decrypt`: lo inverso, para editar. AES-256-CBC + HMAC-SHA256, PBKDF2-SHA256 600 000 iteraciones, frase ≥ 24 caracteres; solo acepta las variables comunes a todas las PCs. |
 | `backup.ps1` | `backups/<yyyyMMdd-HHmmss>/`: `flows-<operación>.json` y su `_cred.json`, `package*.json`, `settings.js`, `timescaledb.dump` (respaldo de la BD con `pg_dump -Fc`), `manifest.json` (versiones de imágenes, sha256). Lectura de los archivos, sin modificarlos. Retención local configurable. |
 | `restore.ps1 <nombre>` | Valida manifiesto y sha256 y hace un respaldo de seguridad. Node-RED: copia archivos y recarga con `POST /flows` + `Node-RED-Deployment-Type: reload`; si cambió `package*.json`, reconstruye la imagen. `-Target Db`: `pg_restore` con `timescaledb_pre_restore()`/`post_restore()`. Pide confirmación. |
 | `check.ps1` | Diagnóstico: estado/health de servicios; desde `node-red`: DNS, TCP y TLS a `${MSSQL_HOST}:${MSSQL_PORT}`, conexión a TimescaleDB; variables de proxy presentes. |
@@ -175,7 +176,9 @@ emerson-production-system/
 │       └── README.md             # acceso por nombre de PC, auth obligatoria, ENCRYPTION_KEY
 ├── scripts/
 │   ├── lib/Common.psm1           # logging, validaciones, carga de .env
-│   ├── bootstrap.ps1  backup.ps1  restore.ps1  check.ps1
+│   ├── lib/SiteSecrets.psm1      # cifrado de los secretos del sitio
+│   ├── bootstrap.ps1  backup.ps1  restore.ps1  check.ps1  site-secrets.ps1
+├── secrets/                      # site.env.enc (versionado, cifrado) y site.env.example; site.env fuera de git
 ├── backups/                      # fuera de git (.gitkeep)
 └── docs/
     ├── 00-reference-analysis.md

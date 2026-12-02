@@ -6,7 +6,9 @@
   1. Verifica Docker Desktop y docker compose.
   2. Advierte si el repo está dentro de OneDrive.
   3. Crea carpetas (respaldos, lib de Node-RED).
-  4. Crea .env desde .env.example si no existe y genera los secretos vacíos (nunca sobrescribe uno existente).
+  4. Crea .env desde .env.example si no existe. Toma EPS_HOSTNAME del nombre del equipo.
+     Descifra secrets\site.env.enc (pide la frase) y llena los secretos del sitio, iguales en todas las PCs
+     (con -Refresh reemplaza los que difieran). Sin site.env.enc genera secretos solo para esta PC.
   5. Genera el hash bcrypt de la contraseña del editor (-SetAdminPassword; obligatorio la primera vez).
   6. Valida variables, formatos y que los puertos de host estén libres.
   7. Valida compose.yaml.
@@ -19,10 +21,15 @@
 param(
     # Genera (o regenera) NR_ADMIN_PASSWORD_HASH: contraseña del login del editor
     [switch]$SetAdminPassword,
-    [SecureString]$AdminPassword
+    [SecureString]$AdminPassword,
+    # Frase para descifrar secrets\site.env.enc (si no se da, se pide)
+    [SecureString]$SitePassphrase,
+    # Reemplaza en .env los valores que difieren de los secretos del sitio (rotación de contraseñas)
+    [switch]$Refresh
 )
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'lib\Common.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'lib\SiteSecrets.psm1') -Force
 
 $root = Get-RepoRoot
 $envFile = Get-EnvFilePath
@@ -49,12 +56,47 @@ if ($inOneDrive -or $root -match 'OneDrive') {
 
 # ─── 3. .env ─────────────────────────────────────────────────────────────────
 Write-Step '.env'
+$envCreated = $false
 if (-not (Test-Path $envFile)) {
     Copy-Item (Join-Path $root '.env.example') $envFile
+    $envCreated = $true
     Write-Ok '.env creado desde .env.example'
 } else {
     Write-Ok '.env ya existe (no se sobrescribe)'
 }
+# Secretos del sitio (iguales en todas las PCs): se descifran en memoria desde secrets\site.env.enc.
+# Sin -Refresh solo llenan variables vacías; con -Refresh sobrescriben (rotación de contraseñas).
+$siteEncFile = Join-Path $root 'secrets\site.env.enc'
+if (Test-Path $siteEncFile) {
+    Write-Step 'Secretos del sitio (secrets\site.env.enc)'
+    if (-not $SitePassphrase) { $SitePassphrase = Read-Host -AsSecureString 'Frase de los secretos del sitio' }
+    try {
+        $siteText = Unprotect-SiteEnv -EncryptedJson ([IO.File]::ReadAllText($siteEncFile)) -Passphrase $SitePassphrase
+        $siteValues = ConvertFrom-SiteEnvText $siteText
+    } catch { Stop-WithError $_.Exception.Message }
+    $siteText = $null
+    $vars = Read-DotEnv -FileOnly
+    $applied = @(); $kept = @()
+    foreach ($key in ($siteValues.Keys | Sort-Object)) {
+        if (-not $siteValues[$key]) { continue }
+        $current = if ($vars.ContainsKey($key)) { $vars[$key] } else { '' }
+        if ($current -ceq $siteValues[$key]) { continue }
+        # En un .env recién creado los valores de la plantilla (p. ej. MSSQL_PORT=1433) ceden ante los del sitio
+        if ($current -and -not $Refresh -and -not $envCreated) { $kept += $key; continue }
+        Set-DotEnvValue -Key $key -Value (Format-DotEnvValue $siteValues[$key])
+        $applied += $key
+    }
+    $siteValues = $null
+    if ($applied.Count -gt 0) { Write-Ok "Aplicadas del sitio: $($applied -join ', ')" } else { Write-Ok '.env ya coincide con los secretos del sitio' }
+    if ($kept.Count -gt 0) { Write-Warn "Distintas al sitio, se conservan las de .env (use -Refresh para reemplazarlas): $($kept -join ', ')" }
+    if ($Refresh -and $applied -contains 'POSTGRES_PASSWORD') {
+        Write-Warn 'POSTGRES_PASSWORD cambió: si la base ya existe, su contraseña NO cambia sola (solo se fija al crear el volumen).'
+        Write-Warn 'Cámbiela en la base con ALTER ROLE antes de reiniciar, o Node-RED y dbmate no podrán conectarse.'
+    }
+} else {
+    Write-Warn 'No existe secrets\site.env.enc: los secretos vacíos se generan solo para esta PC (no compartidos).'
+}
+
 $vars = Read-DotEnv -FileOnly
 $generated = @()
 $secrets = @{

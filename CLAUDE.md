@@ -14,7 +14,8 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
 ## Reglas de trabajo
 1. Nunca escribas sobre los archivos de flujos (`flows-*.json`) ni de credenciales (`*_cred.json`). Solo léelos para respaldarlos.
 2. Los proyectos de referencia son solo lectura (no modificar, mover ni ejecutar nada en ellos).
-3. Secretos solo en `.env`; `.env.example` versionado y sin valores reales.
+3. Secretos solo en `.env` y, los comunes a todas las PCs, cifrados en `secrets/site.env.enc` (`site.env` en claro
+   fuera de git); `.env.example` y `secrets/site.env.example` versionados y sin valores reales.
 4. Tags de imagen fijos; cada cambio de versión es explícito y queda documentado (`docs/versions.md`).
 5. Fallas explícitas: scripts y healthchecks con error claro, nunca en silencio.
 6. Entregas chicas y revisables, cada una con: qué archivos cambian, qué se rompe y qué supuestos verificar.
@@ -80,7 +81,12 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
   `/help/api` con Scalar. Operación de ejemplo `molding-press` (no "moulding"); área `EPS_AREA` (p. ej. COILS).
 - Alcance universal: una sola app para todas las estaciones de todas las áreas (Área → Línea → Celda → Operación,
   ver `docs/Operations Mapping.xlsx`, solo referencia). Se empieza en Coils, una línea.
-- Fase 2 (esquema de negocio): pendiente de aprobación (`docs/02-db-schema-proposal.md`); se hará en una sesión nueva.
+- Fase 2 (esquema de negocio): pendiente de aprobación (`docs/02-db-schema-proposal.md`, reescrito el 2026-12-01:
+  alcance BOM + Andon de producción; base local "bucket" offline-first que sube eventos a una central — PC de
+  *Coils/Operations* temporal; esquemas `master`/`event`/`local`; hostname en cada evento).
+- 2026-12-01: login de Node-RED, Postgres y Dockhand iguales en todas las PCs (decisión del usuario). Secretos del
+  sitio cifrados en el repo (`scripts/site-secrets.ps1`); `bootstrap.ps1` los descifra al desplegar (opción B de
+  primer arranque: el técnico solo completa la estación; validarla contra el catálogo queda tras las migraciones).
 - Fase 2 también: primer arranque de una estación que pide Área, Línea y Operación y se reconfigura (decisión del
   usuario: se desarrolla más adelante; hoy Node-RED elige `flows-<operación>.json` desde `.env` al arrancar).
 - Fase 3 (runbook): completar las páginas *pendiente* de `services/nuxt-app/content/2.runbook/`.

@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+# Secretos del sitio en claro (solo se versiona secrets/site.env.enc y la plantilla)
+secrets/site.env
 
 # Respaldos (contienen credenciales cifradas y datos de la BD)
 backups/*

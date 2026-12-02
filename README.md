@@ -32,24 +32,33 @@ cd C:\emerson-production-system
 powershell -ExecutionPolicy Bypass -File scripts\bootstrap.ps1
 ```
 
-Crea `.env` con los secretos generados. La primera vez marca como faltantes los datos de abajo.
+Crea `.env` desde `.env.example`, toma `EPS_HOSTNAME` del nombre del equipo y pide la **frase de los secretos del
+sitio**: descifra en memoria `secrets\site.env.enc` y llena lo común a todas las PCs (SQL Server, login de
+Node-RED, Postgres, Dockhand, proxy). La primera vez marca como faltantes los datos de la estación.
 
-**3. Completar `.env`**
+**3. Completar `.env` con lo propio de la estación**
 
-- `EPS_HOSTNAME`: nombre de la PC en la intranet (si se deja vacío, `bootstrap` usa el nombre del equipo).
-- Usuarios: `NR_ADMIN_USER` (editor de Node-RED) y `POSTGRES_USER` (base de datos).
-- SQL Server: `MSSQL_HOST` (nombre completo, p. ej. `servidor.dominio`; el contenedor no completa nombres cortos), `MSSQL_PORT`, `MSSQL_DATABASE`, `MSSQL_USER`, `MSSQL_PASSWORD`.
 - Estación: `EPS_AREA` (área, p. ej. COILS), `EPS_PRODUCTION_LINE` (línea), `EPS_OPERATION` (operación, define los flujos de Node-RED),
   `EPS_MODULES` (módulos del frontend) y `EPS_STATION` (nombre que muestra la barra superior, opcional).
 - Dispositivos: `<NOMBRE>_HOST` y `<NOMBRE>_PORT` de cada uno, p. ej. `SCANNER_HOST` / `SCANNER_PORT=5100` (ver `.env.example`).
 
-**4. Contraseña del editor y validación**
+**4. Validación**
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\bootstrap.ps1 -SetAdminPassword
-```
+Repetir `bootstrap.ps1` hasta que no reporte problemas.
 
-Pide la contraseña del editor y valida todo. Repetir `bootstrap.ps1` (sin parámetros) hasta que no reporte problemas.
+**Secretos del sitio** (`secrets\`): iguales en todas las PCs; solo se versiona `site.env.enc` (AES-256 +
+HMAC-SHA256, llave por PBKDF2 a partir de la frase). La frase no va en el repo ni en `.env`.
+
+| Tarea | Comando |
+|---|---|
+| Crear o editar | `scripts\site-secrets.ps1 -Decrypt` (o copiar `site.env.example` a `site.env`), editar `secrets\site.env`, `scripts\site-secrets.ps1 -Encrypt`, commit de `site.env.enc` |
+| Aplicar un cambio en una PC | `git pull`, `scripts\bootstrap.ps1 -Refresh`, reiniciar servicios |
+| Nueva contraseña del editor | `scripts\bootstrap.ps1 -SetAdminPassword` genera el hash en `.env`; copiarlo a `site.env` y cifrar |
+
+- `MSSQL_HOST` con nombre completo (p. ej. `servidor.dominio`): el contenedor no completa nombres cortos.
+- Si `-Refresh` cambia `POSTGRES_PASSWORD` en una PC con base ya creada, cambiarla también en la base (`ALTER ROLE`).
+- Si la frase se filtra, cambiar las contraseñas reales: git conserva las versiones cifradas anteriores.
+- Sin `site.env.enc`, `bootstrap.ps1` genera secretos solo para esa PC (no compartidos).
 
 **5. Construir y levantar**
 
