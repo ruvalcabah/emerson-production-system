@@ -4,6 +4,8 @@ import { useDevStationStore } from '~/stores/devStation'
 // En modo desarrollo, el selector de la barra superior puede simular otra estación (stores/devStation).
 export function useStation() {
   const { public: config } = useRuntimeConfig()
+  // $i18n (no useI18n): useStation también corre en el middleware de rutas, fuera de un componente
+  const { $i18n } = useNuxtApp()
   const devStation = import.meta.dev ? useDevStationStore() : null
 
   /** ¿Se está simulando otra estación? (solo en modo desarrollo) */
@@ -43,14 +45,21 @@ export function useStation() {
     return modules.value.includes(id)
   }
 
-  /** Definiciones de los módulos activos, en el orden del registro */
-  const enabledModules = computed(() => moduleDefinitions.filter(definition => isModuleEnabled(definition.id)))
+  /** Todos los módulos registrados, con título y descripción en el idioma de la interfaz */
+  const allModules = computed<LocalizedModule[]>(() => moduleDefinitions.map(definition => ({
+    ...definition,
+    title: $i18n.t(`modules.${definition.id}.title`),
+    description: $i18n.t(`modules.${definition.id}.description`),
+  })))
+
+  /** Módulos activos, en el orden del registro */
+  const enabledModules = computed(() => allModules.value.filter(definition => isModuleEnabled(definition.id)))
 
   /** Texto de la estación: EPS_STATION o, si falta, línea + operación (el nombre del catálogo lo da /api/station/overview) */
   const stationName = computed(() => stationId.value || [productionLine.value, operationTitle.value].filter(Boolean).join(' '))
 
   return {
     area, productionLine, operation, operationTitle, stationId, stationName,
-    modules, isModuleEnabled, enabledModules, isSimulated,
+    modules, isModuleEnabled, allModules, enabledModules, isSimulated,
   }
 }

@@ -11,9 +11,11 @@ const open = ref(false)
 // Borrador del formulario: se aplica al dar clic en "Simular"
 const draft = reactive({ station: '', area: '', productionLine: '', operation: '', modules: [] as string[] })
 
-const moduleItems = moduleDefinitions.map(definition => ({ title: definition.title, value: definition.id }))
-const slugRule = (value: string) => !value || /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value) || 'Minúsculas con guiones, p. ej. molding-press'
-const idRule = (value: string) => !value || /^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(value) || 'Mayúsculas con guiones, p. ej. COILS-M6-MOLDING-PRESS-1'
+const { t } = useI18n()
+const { allModules } = useStation()
+const moduleItems = computed(() => allModules.value.map(definition => ({ title: definition.title, value: definition.id })))
+const slugRule = (value: string) => !value || /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value) || t('dev.ruleSlug')
+const idRule = (value: string) => !value || /^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(value) || t('dev.ruleId')
 
 // Al abrir: parte de la simulación actual o, si no hay, de la estación real (.env)
 watch(open, (isOpen) => {
@@ -45,30 +47,30 @@ async function reset() {
   <v-menu v-model="open" :close-on-content-click="false" location="bottom end" max-width="380">
     <template #activator="{ props: activator }">
       <v-btn
+        v-tooltip:bottom="t('dev.tooltip')"
         v-bind="activator"
         :variant="isSimulated ? 'flat' : 'text'"
         :color="isSimulated ? 'warning' : undefined"
         size="small"
         class="me-3"
         prepend-icon="mdi-test-tube"
-        :title="isSimulated ? `Simulando la operación ${operation}` : 'Simular otra estación (solo desarrollo)'"
       >
-        {{ isSimulated ? `Simulando: ${operation}` : 'Dev' }}
+        {{ isSimulated ? t('dev.simulating', { operation }) : t('dev.button') }}
       </v-btn>
     </template>
 
-    <v-card title="Simular estación" subtitle="Solo en modo desarrollo; no afecta a Node-RED">
+    <v-card :title="t('dev.title')" :subtitle="t('dev.subtitle')">
       <v-card-text class="d-flex flex-column ga-2">
-        <v-text-field v-model.trim="draft.operation" label="Operación (EPS_OPERATION)" density="compact" :rules="[slugRule]" />
-        <v-text-field v-model.trim="draft.station" label="Estación (EPS_STATION)" density="compact" :rules="[idRule]" />
+        <v-text-field v-model.trim="draft.operation" label="EPS_OPERATION" density="compact" :rules="[slugRule]" />
+        <v-text-field v-model.trim="draft.station" label="EPS_STATION" density="compact" :rules="[idRule]" />
         <div class="d-flex ga-2">
-          <v-text-field v-model.trim="draft.area" label="Área" density="compact" />
-          <v-text-field v-model.trim="draft.productionLine" label="Línea" density="compact" />
+          <v-text-field v-model.trim="draft.area" :label="t('dev.area')" density="compact" />
+          <v-text-field v-model.trim="draft.productionLine" :label="t('dev.line')" density="compact" />
         </div>
         <v-select
           v-model="draft.modules"
           :items="moduleItems"
-          label="Módulos (vacío = todos)"
+          :label="t('dev.modules')"
           density="compact"
           multiple
           chips
@@ -78,11 +80,11 @@ async function reset() {
       </v-card-text>
       <v-card-actions>
         <v-btn v-if="isSimulated" variant="text" prepend-icon="mdi-restore" @click="reset">
-          Usar la de .env
+          {{ t('dev.useEnv') }}
         </v-btn>
         <v-spacer />
         <v-btn color="primary" variant="flat" :disabled="!canApply" @click="apply">
-          Simular
+          {{ t('dev.simulate') }}
         </v-btn>
       </v-card-actions>
     </v-card>

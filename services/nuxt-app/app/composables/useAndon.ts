@@ -8,6 +8,9 @@ import { useIntervalFn } from '@vueuse/core'
 export function useAndon() {
   const api = useEpsApi()
   const { toast, notify } = useAlert()
+  // $i18n: el texto se arma al terminar la acción (fuera del setup)
+  const { $i18n } = useNuxtApp()
+  const t = $i18n.t
 
   const overview = ref<StationOverview | null>(null)
   const mold = ref<MoldStatus | null>(null)
@@ -74,15 +77,15 @@ export function useAndon() {
       run(async () => {
         const result = await api.startWorkOrder(body)
         // Aviso sin bloquear: la orden ya quedó activa
-        if (!result.bomAvailable) notify('Orden activa sin BOM', 'El ERP no respondió; la orden se activó sin copia del BOM.', 'warning')
-      }, `Orden ${body.workOrder} activa`),
-    endWorkOrder: (reason?: string) => run(() => api.endWorkOrder(reason), 'Orden cerrada'),
-    mountMold: (moldId: string) => run(() => api.mountMold(moldId), `Molde ${moldId} montado`),
-    unmountMold: (reason?: string) => run(() => api.unmountMold(reason), 'Molde desmontado'),
+        if (!result.bomAvailable) notify(t('andon.noBomTitle'), t('andon.noBomText'), 'warning')
+      }, t('andon.woActive', { wo: body.workOrder })),
+    endWorkOrder: (reason?: string) => run(() => api.endWorkOrder(reason), t('andon.woClosed')),
+    mountMold: (moldId: string) => run(() => api.mountMold(moldId), t('andon.moldMounted', { mold: moldId })),
+    unmountMold: (reason?: string) => run(() => api.unmountMold(reason), t('andon.moldUnmounted')),
     setCavity: (cavityNo: number, body: { active: boolean, reason?: CavityReason, note?: string }) =>
-      run(() => api.setCavity(cavityNo, body), `Cavidad ${cavityNo} ${body.active ? 'activada' : 'desactivada'}`),
+      run(() => api.setCavity(cavityNo, body), t(body.active ? 'andon.cavityOn' : 'andon.cavityOff', { n: cavityNo })),
     /** eventId: el mismo en un reintento para no duplicar */
     recordScrap: (body: { qty: number, reasonCode?: string, note?: string, eventId: string }) =>
-      run(() => api.recordScrap(body), `Scrap registrado: ${body.qty}`),
+      run(() => api.recordScrap(body), t('andon.scrapSaved', { qty: body.qty })),
   }
 }

@@ -4,6 +4,7 @@ import { useAppStore } from '~/stores/app'
 
 const appStore = useAppStore()
 const { operation, enabledModules } = useStation()
+const { t } = useI18n()
 
 const search = ref('')
 const filteredModules = computed(() => {
@@ -18,7 +19,7 @@ const filteredModules = computed(() => {
 <template>
   <div>
     <!-- Encabezado: la operación ya está en la barra superior -->
-    <PageHeader title="Módulos">
+    <PageHeader :title="t('nav.modules')">
       <template #meta>
         <v-chip size="small" label>
           {{ enabledModules.length }}
@@ -31,7 +32,7 @@ const filteredModules = computed(() => {
       <v-text-field
         v-model="search"
         prepend-inner-icon="mdi-magnify"
-        placeholder="Buscar módulos..."
+        :placeholder="t('modulesIndex.searchPlaceholder')"
         density="compact"
         variant="outlined"
         hide-details
@@ -40,10 +41,10 @@ const filteredModules = computed(() => {
       />
       <v-spacer />
       <v-btn-toggle v-model="appStore.modulesView" mandatory density="compact" divided class="view-toggle border">
-        <v-btn value="cards" size="small" title="Tarjetas">
+        <v-btn v-tooltip:bottom="t('settings.cards')" value="cards" size="small" :aria-label="t('settings.cards')">
           <v-icon icon="mdi-view-grid-outline" size="18" />
         </v-btn>
-        <v-btn value="list" size="small" title="Lista">
+        <v-btn v-tooltip:bottom="t('settings.list')" value="list" size="small" :aria-label="t('settings.list')">
           <v-icon icon="mdi-view-list-outline" size="18" />
         </v-btn>
       </v-btn-toggle>
@@ -53,7 +54,8 @@ const filteredModules = computed(() => {
       v-if="!filteredModules.length"
       type="info"
       variant="tonal"
-      :text="enabledModules.length ? 'Ningún módulo coincide con la búsqueda.' : 'No hay módulos activos en esta PC (EPS_MODULES en .env).'"
+      density="compact"
+      :text="enabledModules.length ? t('modulesIndex.noMatch') : t('dashboard.noModules')"
     />
 
     <!-- Vista de tarjetas: 1 columna en celular, 2 en tablet, 3 en escritorio -->
@@ -69,7 +71,7 @@ const filteredModules = computed(() => {
           <v-card-item :prepend-icon="definition.icon" :title="definition.title" :subtitle="modulePath(operation, definition.id)">
             <template #append>
               <v-chip color="success" size="small" label>
-                activo
+                {{ t('modulesIndex.active') }}
               </v-chip>
             </template>
           </v-card-item>
@@ -85,16 +87,16 @@ const filteredModules = computed(() => {
       <v-table hover>
         <thead>
           <tr>
-            <th>Módulo</th>
+            <th>{{ t('modulesIndex.module') }}</th>
             <th class="d-none d-md-table-cell">
-              Descripción
+              {{ t('modulesIndex.description') }}
             </th>
             <th class="d-none d-sm-table-cell">
-              Ruta
+              {{ t('modulesIndex.route') }}
             </th>
-            <th>Estado</th>
+            <th>{{ t('modulesIndex.status') }}</th>
             <th class="text-end">
-              Acciones
+              {{ t('modulesIndex.actions') }}
             </th>
           </tr>
         </thead>
@@ -117,11 +119,11 @@ const filteredModules = computed(() => {
             </td>
             <td>
               <v-chip color="success" size="small" label>
-                activo
+                {{ t('modulesIndex.active') }}
               </v-chip>
             </td>
             <td class="text-end">
-              <v-icon icon="mdi-arrow-right" size="small" class="module-row__open" />
+              <v-icon v-tooltip:left="t('modulesIndex.open')" icon="mdi-arrow-right" size="small" class="module-row__open" />
             </td>
           </tr>
         </tbody>

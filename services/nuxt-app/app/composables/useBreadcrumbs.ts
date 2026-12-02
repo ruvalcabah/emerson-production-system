@@ -13,7 +13,8 @@ export interface Breadcrumb {
 //   /help/api/...                    → Inicio › Ayuda › API de Node-RED
 export function useBreadcrumbs() {
   const route = useRoute()
-  const { operation, operationTitle } = useStation()
+  const { operation, operationTitle, allModules } = useStation()
+  const { $i18n } = useNuxtApp()
 
   // Índice de la ayuda (misma clave que la página /help: se consulta una sola vez)
   const { data: helpNavigation } = useAsyncData('help-navigation', () => queryCollectionNavigation('docs'), { lazy: true })
@@ -21,12 +22,12 @@ export function useBreadcrumbs() {
   return computed<Breadcrumb[]>(() => {
     const path = route.path.replace(/\/$/, '') || '/'
     const segments = path.split('/').filter(Boolean)
-    const crumbs: Omit<Breadcrumb, 'disabled'>[] = [{ title: 'Inicio', to: '/' }]
+    const crumbs: Omit<Breadcrumb, 'disabled'>[] = [{ title: $i18n.t('nav.home'), to: '/' }]
 
     if (segments[0] === helpPath.slice(1)) {
-      crumbs.push({ title: 'Ayuda', to: helpPath })
+      crumbs.push({ title: $i18n.t('nav.help'), to: helpPath })
       if (segments[1] === 'api') {
-        crumbs.push({ title: 'API de Node-RED', to: `${helpPath}/api` })
+        crumbs.push({ title: $i18n.t('nav.apiDocs'), to: `${helpPath}/api` })
       }
       else {
         // Carpetas y página desde el índice de content/ (sin repetir la raíz /help)
@@ -39,7 +40,7 @@ export function useBreadcrumbs() {
       crumbs.push({ title: operationTitle.value, to: operationPath(operation.value) })
       // Módulo y, si los hay, niveles debajo de él
       segments.slice(1).forEach((segment, index) => {
-        const definition = index === 0 ? moduleDefinitions.find(item => item.id === segment) : undefined
+        const definition = index === 0 ? allModules.value.find(item => item.id === segment) : undefined
         crumbs.push({
           title: definition?.title ?? slugToTitle(segment),
           to: `/${segments.slice(0, index + 2).join('/')}`,

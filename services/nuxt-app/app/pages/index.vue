@@ -5,91 +5,97 @@ import { stationStates, useStateTimelineSample } from '~/composables/useStationO
 const { area, productionLine, operationTitle, stationName, enabledModules, operation } = useStation()
 const { overview, error: overviewError, loading } = useStationOverview()
 const { status: nodeRedStatus } = useNodeRedHealth()
+const { t } = useI18n()
 
 // Turno real del catálogo (si hay); la línea de tiempo de estados es de ejemplo (fase siguiente)
 const shiftStart = computed(() => (overview.value?.shiftStartsAt ? new Date(overview.value.shiftStartsAt) : null))
 const shiftEnd = computed(() => (overview.value?.shiftEndsAt ? new Date(overview.value.shiftEndsAt) : null))
 const timeline = useStateTimelineSample(shiftStart, shiftEnd)
-const current = computed(() => stationStates[timeline.value.current.state])
+const current = computed(() => ({ ...stationStates[timeline.value.current.state], label: t(`states.${timeline.value.current.state}`) }))
 
 // Nombre del catálogo si Node-RED responde; si no, el de .env
 const title = computed(() => overview.value?.stationName || stationName.value)
 
 // Datos de la estación (vacíos se omiten)
 const identity = computed(() => [
-  { label: 'Área', value: area.value },
-  { label: 'Línea', value: productionLine.value },
-  { label: 'Operación', value: operationTitle.value },
+  { label: t('dashboard.area'), value: area.value },
+  { label: t('dashboard.line'), value: productionLine.value },
+  { label: t('dashboard.operation'), value: operationTitle.value },
 ].filter(item => item.value))
 
-interface Metric { label: string, value: string | number, icon: string, color?: string, detail?: string, progress?: number }
+interface Metric { label: string, value: string | number, icon: string, color?: string, detail?: string, progress?: number, tooltip?: string }
 
 const metrics = computed<Metric[]>(() => {
   const data = overview.value
   if (!data) {
     return [
-      { label: 'Piezas buenas', value: '—', icon: 'mdi-check-circle-outline', color: 'success' },
-      { label: 'Scrap', value: '—', icon: 'mdi-close-circle-outline', color: 'error' },
-      { label: 'Rendimiento', value: '—', icon: 'mdi-percent-circle-outline' },
-      { label: 'Ciclos', value: '—', icon: 'mdi-sync' },
-      { label: 'Orden de trabajo', value: '—', icon: 'mdi-clipboard-text-outline' },
+      { label: t('dashboard.good'), value: '—', icon: 'mdi-check-circle-outline', color: 'success' },
+      { label: t('dashboard.scrap'), value: '—', icon: 'mdi-close-circle-outline', color: 'error' },
+      { label: t('dashboard.yield'), value: '—', icon: 'mdi-percent-circle-outline', tooltip: t('dashboard.yieldTip') },
+      { label: t('dashboard.cycles'), value: '—', icon: 'mdi-sync' },
+      { label: t('dashboard.workOrder'), value: '—', icon: 'mdi-clipboard-text-outline' },
     ]
   }
   const yieldPct = data.shiftPieces ? (data.shiftGood / data.shiftPieces) * 100 : undefined
   return [
     {
-      label: 'Piezas buenas',
+      label: t('dashboard.good'),
       value: data.shiftGood,
       icon: 'mdi-check-circle-outline',
       color: 'success',
-      detail: `${data.shiftPieces} producidas en el turno`,
+      detail: t('dashboard.producedInShift', { n: data.shiftPieces }),
     },
     {
-      label: 'Scrap',
+      label: t('dashboard.scrap'),
       value: data.shiftScrap,
       icon: 'mdi-close-circle-outline',
       color: 'error',
       detail: data.shiftPieces
-        ? `${((data.shiftScrap / data.shiftPieces) * 100).toFixed(1)} % de lo producido`
-        : 'Sin producción en el turno',
+        ? t('dashboard.scrapPct', { pct: ((data.shiftScrap / data.shiftPieces) * 100).toFixed(1) })
+        : t('dashboard.noProduction'),
     },
     {
-      label: 'Rendimiento',
+      label: t('dashboard.yield'),
       value: yieldPct === undefined ? '—' : `${yieldPct.toFixed(1)} %`,
       icon: 'mdi-percent-circle-outline',
-      detail: 'Buenas / producidas',
+      detail: t('dashboard.yieldDetail'),
+      tooltip: t('dashboard.yieldTip'),
       progress: yieldPct,
     },
     {
-      label: 'Ciclos',
+      label: t('dashboard.cycles'),
       value: data.shiftCycles,
       icon: 'mdi-sync',
-      detail: data.moldId ? `Molde ${data.moldId}: ${data.activeCavities} de ${data.cavityCount} cavidades` : 'Sin molde montado',
+      detail: data.moldId
+        ? t('dashboard.moldDetail', { mold: data.moldId, active: data.activeCavities ?? 0, total: data.cavityCount ?? 0 })
+        : t('dashboard.noMold'),
     },
     {
-      label: 'Orden de trabajo',
-      value: data.workOrder ?? 'Sin orden',
+      label: t('dashboard.workOrder'),
+      value: data.workOrder ?? t('dashboard.noOrder'),
       icon: 'mdi-clipboard-text-outline',
       detail: data.workOrder
-        ? `${data.partNumber}: ${data.woGood}${data.qtyOrdered ? ` de ${data.qtyOrdered}` : ''} buenas`
-        : 'Actívela en el módulo Andon',
+        ? (data.qtyOrdered
+            ? t('dashboard.woDetailQty', { part: data.partNumber ?? '', good: data.woGood, qty: data.qtyOrdered })
+            : t('dashboard.woDetail', { part: data.partNumber ?? '', good: data.woGood }))
+        : t('dashboard.activateInAndon'),
       progress: data.workOrder && data.qtyOrdered ? Math.min(100, (data.woGood / data.qtyOrdered) * 100) : undefined,
     },
   ]
 })
 
 const nodeRed = computed(() => ({
-  checking: { text: 'Verificando…', color: 'grey', icon: 'mdi-progress-clock' },
-  online: { text: 'En línea', color: 'success', icon: 'mdi-check-circle' },
-  offline: { text: 'Sin respuesta', color: 'error', icon: 'mdi-alert-circle' },
+  checking: { text: t('dashboard.checking'), color: 'grey', icon: 'mdi-progress-clock' },
+  online: { text: t('dashboard.online'), color: 'success', icon: 'mdi-check-circle' },
+  offline: { text: t('dashboard.offline'), color: 'error', icon: 'mdi-alert-circle' },
 }[nodeRedStatus.value]))
 
 // Base de datos: se sabe a través de Node-RED (el overview sale de TimescaleDB)
 const database = computed(() => {
-  if (loading.value) return { text: 'Verificando…', color: 'grey', icon: 'mdi-progress-clock' }
-  if (overview.value && !overviewError.value) return { text: 'En línea (vía Node-RED)', color: 'success', icon: 'mdi-check-circle' }
-  if (overviewError.value?.code === 'EPS_DB_UNAVAILABLE') return { text: 'Sin respuesta', color: 'error', icon: 'mdi-alert-circle' }
-  return { text: 'Sin datos: el flujo aún no expone /api/station/overview', color: 'grey', icon: 'mdi-minus-circle-outline' }
+  if (loading.value) return { text: t('dashboard.checking'), color: 'grey', icon: 'mdi-progress-clock' }
+  if (overview.value && !overviewError.value) return { text: t('dashboard.dbOnline'), color: 'success', icon: 'mdi-check-circle' }
+  if (overviewError.value?.code === 'EPS_DB_UNAVAILABLE') return { text: t('dashboard.offline'), color: 'error', icon: 'mdi-alert-circle' }
+  return { text: t('dashboard.dbNoData'), color: 'grey', icon: 'mdi-minus-circle-outline' }
 })
 </script>
 
@@ -98,8 +104,8 @@ const database = computed(() => {
     v-if="!operation"
     type="warning"
     variant="tonal"
-    title="Operación no configurada"
-    text="Defina EPS_OPERATION en el .env de esta PC (p. ej. molding-press) y reinicie el frontend."
+    :title="t('dashboard.notConfiguredTitle')"
+    :text="t('dashboard.notConfiguredText')"
   />
 
   <div v-else class="dashboard">
@@ -119,29 +125,29 @@ const database = computed(() => {
           </dl>
         </div>
         <div class="station-card__state">
-          <span class="text-medium-emphasis text-body-small">Estado actual</span>
+          <span class="text-medium-emphasis text-body-small">{{ t('dashboard.currentState') }}</span>
           <span class="station-card__state-value" :class="`text-${current.color}`">
             <v-icon :icon="current.icon" size="28" />{{ current.label }}
           </span>
-          <span class="text-medium-emphasis text-body-small">desde {{ formatShortTime(timeline.current.since) }} · ejemplo</span>
+          <span v-tooltip:bottom="t('dashboard.sampleTip')" class="text-medium-emphasis text-body-small">{{ t('dashboard.since', { time: formatShortTime(timeline.current.since) }) }} · {{ t('dashboard.sample') }}</span>
         </div>
       </v-card-text>
     </v-card>
 
     <div class="d-flex flex-wrap align-center ga-3 mb-3">
       <h2 class="section-title">
-        Turno
+        {{ t('dashboard.shift') }}
       </h2>
       <span v-if="overview?.shiftName && shiftStart && shiftEnd" class="text-medium-emphasis text-body-medium">
-        {{ overview.shiftName }}: {{ formatShortTime(shiftStart) }} – {{ formatShortTime(shiftEnd) }}
+        {{ t('dashboard.shiftRange', { name: overview.shiftName, start: formatShortTime(shiftStart), end: formatShortTime(shiftEnd) }) }}
       </span>
-      <span v-else-if="overview" class="text-medium-emphasis text-body-medium">Sin turno definido en el catálogo</span>
+      <span v-else-if="overview" class="text-medium-emphasis text-body-medium">{{ t('dashboard.noShift') }}</span>
     </div>
 
     <EpsErrorAlert
       v-if="overviewError"
       :error="overviewError"
-      hint="Las métricas aparecen cuando Node-RED responde /api/station/overview."
+      :hint="t('dashboard.metricsHint')"
       class="mb-3"
     />
 
@@ -152,10 +158,10 @@ const database = computed(() => {
 
     <!-- Línea de tiempo de estados del turno -->
     <v-card variant="flat" class="border mb-6">
-      <v-card-item title="Estados de la estación" subtitle="Pase el cursor sobre un tramo para ver horario y duración">
+      <v-card-item :title="t('dashboard.statesTitle')" :subtitle="t('dashboard.statesHint')">
         <template #append>
-          <v-chip size="small" color="warning" variant="tonal" label prepend-icon="mdi-flask-outline">
-            Datos de ejemplo
+          <v-chip v-tooltip:bottom="t('dashboard.sampleTip')" size="small" color="warning" variant="tonal" label prepend-icon="mdi-flask-outline">
+            {{ t('dashboard.sampleData') }}
           </v-chip>
         </template>
       </v-card-item>
@@ -169,14 +175,14 @@ const database = computed(() => {
       <v-col cols="12" lg="8">
         <div class="d-flex align-center ga-3 mb-3">
           <h2 class="section-title">
-            Módulos
+            {{ t('nav.modules') }}
           </h2>
           <v-spacer />
           <v-btn :to="operationPath(operation)" variant="text" color="primary" append-icon="mdi-chevron-right" size="small">
-            Ver todos
+            {{ t('dashboard.viewAll') }}
           </v-btn>
         </div>
-        <v-alert v-if="!enabledModules.length" type="info" variant="tonal" text="No hay módulos activos en esta PC (EPS_MODULES en .env)." />
+        <v-alert v-if="!enabledModules.length" type="info" variant="tonal" density="compact" :text="t('dashboard.noModules')" />
         <v-row v-else density="compact">
           <v-col v-for="definition in enabledModules" :key="definition.id" cols="12" sm="6">
             <v-card :to="modulePath(operation, definition.id)" variant="flat" :ripple="false" class="module-card border h-100">
@@ -189,7 +195,7 @@ const database = computed(() => {
       <!-- Conexiones: Node-RED es una consulta real; el resto se agrega con sus flujos -->
       <v-col cols="12" lg="4">
         <h2 class="section-title mb-3">
-          Conexiones
+          {{ t('dashboard.connections') }}
         </h2>
         <v-card variant="flat" class="border">
           <v-list density="comfortable" lines="two">
@@ -198,12 +204,12 @@ const database = computed(() => {
                 <v-icon :icon="nodeRed.icon" :color="nodeRed.color" />
               </template>
             </v-list-item>
-            <v-list-item title="Base de datos" :subtitle="database.text">
+            <v-list-item :title="t('dashboard.database')" :subtitle="database.text">
               <template #prepend>
                 <v-icon :icon="database.icon" :color="database.color" />
               </template>
             </v-list-item>
-            <v-list-item title="Escáner" subtitle="Pendiente: lo reporta el flujo de la estación">
+            <v-list-item :title="t('dashboard.scanner')" :subtitle="t('dashboard.scannerPending')">
               <template #prepend>
                 <v-icon icon="mdi-minus-circle-outline" color="grey" />
               </template>

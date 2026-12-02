@@ -7,8 +7,9 @@ export function useClock() {
   const now = useNow({ scheduler: callback => useIntervalFn(callback, 1000) })
   const time = useDateFormat(now, TIME_FORMAT)
   const date = useDateFormat(now, DATE_FORMAT)
-  // Día de la semana en español, con mayúscula inicial: "Martes"
-  const weekdayRaw = useDateFormat(now, 'dddd', { locales: 'es-MX' })
+  // Día de la semana en el idioma de la interfaz, con mayúscula inicial: "Martes" / "Tuesday"
+  const { $i18n } = useNuxtApp()
+  const weekdayRaw = useDateFormat(now, 'dddd', { locales: () => ($i18n.locale.value === 'en' ? 'en-US' : 'es-MX') })
   const weekday = computed(() => weekdayRaw.value.charAt(0).toUpperCase() + weekdayRaw.value.slice(1))
 
   return { now, time, date, weekday }

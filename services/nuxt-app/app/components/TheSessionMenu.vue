@@ -1,10 +1,15 @@
-<!-- Sesión (barra superior): sin sesión se trabaja como operador; el ícono abre el inicio de sesión.
-     Con sesión de admin muestra quién es, hasta cuándo dura sin actividad y la opción de cerrar sesión. -->
+<!-- Sesión (barra superior). Sin sesión se trabaja como operador; desde el panel se inicia sesión de admin.
+     Con sesión de admin: quién es, aviso de cierre por inactividad (4 h) y cerrar sesión. -->
 <script setup lang="ts">
 import { useSessionStore } from '~/stores/session'
 
 const session = useSessionStore()
 const { toast } = useAlert()
+const { t } = useI18n()
+
+const menuOpen = ref(false)
+const initials = computed(() => (session.user ?? '').replace(/[^A-Za-z0-9]/g, ' ').trim().split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase() || 'A')
+const tooltip = computed(() => (session.isAdmin ? t('session.tooltipAdmin', { user: session.user }) : t('session.tooltipOperator')))
 
 // Inicio de sesión
 const loginOpen = ref(false)
@@ -14,6 +19,7 @@ const loginError = ref<EpsError | null>(null)
 const loggingIn = ref(false)
 
 function openLogin() {
+  menuOpen.value = false
   Object.assign(form, { user: '', password: '' })
   loginError.value = null
   showPassword.value = false
@@ -26,7 +32,7 @@ async function submitLogin() {
   try {
     await session.login(form.user.trim(), form.password)
     loginOpen.value = false
-    toast(`Sesión iniciada: ${session.user}`)
+    toast(t('session.signedIn', { user: session.user }))
   }
   catch (err) {
     loginError.value = toEpsError(err)
@@ -37,60 +43,59 @@ async function submitLogin() {
   }
 }
 
-// Sesión de admin
-const menuOpen = ref(false)
-const expiresText = computed(() => (session.expiresAt ? formatShortTime(new Date(session.expiresAt)) : ''))
 async function logout() {
   menuOpen.value = false
   await session.logout()
-  toast('Sesión cerrada')
+  toast(t('session.signedOut'))
 }
 </script>
 
 <template>
-  <v-btn
-    v-if="!session.isAdmin"
-    icon
-    variant="text"
-    title="Iniciar sesión (operador)"
-    aria-label="Iniciar sesión"
-    @click="openLogin"
-  >
-    <v-icon icon="mdi-account-circle-outline" />
-  </v-btn>
-
-  <v-menu v-else v-model="menuOpen" location="bottom end" :close-on-content-click="false">
+  <v-menu v-model="menuOpen" location="bottom end" offset="4">
     <template #activator="{ props: activator }">
-      <v-btn v-bind="activator" icon variant="text" title="Sesión de administrador" aria-label="Sesión de administrador">
-        <v-badge dot color="warning" offset-x="2" offset-y="2">
-          <v-icon icon="mdi-shield-account-outline" />
-        </v-badge>
+      <v-btn v-tooltip:bottom="{ text: tooltip, disabled: menuOpen }" v-bind="activator" icon variant="text" :aria-label="tooltip">
+        <v-avatar v-if="session.isAdmin" color="warning" size="30" class="session__initials">
+          {{ initials }}
+        </v-avatar>
+        <v-icon v-else icon="mdi-account-circle-outline" />
       </v-btn>
     </template>
-    <v-card min-width="280" rounded="lg">
-      <v-list density="comfortable">
-        <v-list-item :title="session.user ?? ''" subtitle="Administrador" prepend-icon="mdi-shield-account-outline" />
+
+    <v-card width="280" rounded="lg">
+      <div class="session__head">
+        <v-avatar :color="session.isAdmin ? 'warning' : 'surface-variant'" size="40" :class="{ session__initials: session.isAdmin }">
+          <span v-if="session.isAdmin">{{ initials }}</span>
+          <v-icon v-else icon="mdi-account-outline" />
+        </v-avatar>
+        <div class="min-w-0">
+          <div class="session__name text-truncate">
+            {{ session.isAdmin ? session.user : t('session.operator') }}
+          </div>
+          <div class="text-body-small text-medium-emphasis">
+            {{ session.isAdmin ? t('session.admin') : t('session.operatorHint') }}
+          </div>
+        </div>
+      </div>
+
+      <div v-if="session.isAdmin" class="session__notice">
+        <v-icon icon="mdi-timer-sand" size="16" />
+        <span>{{ t('session.idleNotice') }}</span>
+      </div>
+
+      <v-divider />
+      <v-list density="compact" class="py-1">
+        <v-list-item v-if="session.isAdmin" prepend-icon="mdi-logout" :title="t('session.signOut')" base-color="error" @click="logout" />
+        <v-list-item v-else prepend-icon="mdi-login" :title="t('session.signInAdmin')" @click="openLogin" />
       </v-list>
-      <v-divider />
-      <v-card-text class="text-body-small text-medium-emphasis">
-        Se cierra a las {{ expiresText }} si no hay actividad (4 h); cada interacción la extiende.
-      </v-card-text>
-      <v-divider />
-      <v-card-actions>
-        <v-spacer />
-        <v-btn color="error" variant="text" prepend-icon="mdi-logout" @click="logout">
-          Cerrar sesión
-        </v-btn>
-      </v-card-actions>
     </v-card>
   </v-menu>
 
   <AppFormDialog
     v-model="loginOpen"
-    title="Iniciar sesión"
-    subtitle="Sin sesión se trabaja como operador"
-    icon="mdi-account-circle-outline"
-    confirm-text="Entrar"
+    :title="t('session.signIn')"
+    :subtitle="t('session.dialogSubtitle')"
+    icon="mdi-shield-account-outline"
+    :confirm-text="t('session.enter')"
     :confirm-disabled="!form.user.trim() || !form.password"
     :loading="loggingIn"
     :error="loginError"
@@ -100,7 +105,7 @@ async function logout() {
     <div class="d-flex flex-column ga-4">
       <v-text-field
         v-model="form.user"
-        label="Usuario"
+        :label="t('session.user')"
         prepend-inner-icon="mdi-account-outline"
         variant="outlined"
         autocomplete="username"
@@ -109,15 +114,51 @@ async function logout() {
       />
       <v-text-field
         v-model="form.password"
-        label="Contraseña"
+        :label="t('session.password')"
         prepend-inner-icon="mdi-lock-outline"
-        :append-inner-icon="showPassword ? 'mdi-eye-off-outline' : 'mdi-eye-outline'"
         :type="showPassword ? 'text' : 'password'"
         variant="outlined"
         autocomplete="current-password"
         hide-details
-        @click:append-inner="showPassword = !showPassword"
-      />
+      >
+        <template #append-inner>
+          <v-icon
+            v-tooltip:top="showPassword ? t('session.hidePassword') : t('session.showPassword')"
+            :icon="showPassword ? 'mdi-eye-off-outline' : 'mdi-eye-outline'"
+            :aria-label="showPassword ? t('session.hidePassword') : t('session.showPassword')"
+            @click="showPassword = !showPassword"
+          />
+        </template>
+      </v-text-field>
     </div>
   </AppFormDialog>
 </template>
+
+<style scoped>
+.session__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+}
+
+.session__name {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.session__initials {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: rgb(var(--v-theme-on-warning));
+}
+
+.session__notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 16px 12px;
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+</style>

@@ -7,6 +7,7 @@ const props = defineProps<{
   onRecord: (body: { qty: number, reasonCode?: string, note?: string, eventId: string }) => Promise<EpsError | null>
 }>()
 
+const { t } = useI18n()
 const qty = ref(1)
 const reasonCode = ref('')
 const note = ref('')
@@ -39,21 +40,21 @@ async function submit() {
 
 <template>
   <v-card variant="flat" class="border h-100">
-    <v-card-item prepend-icon="mdi-delete-alert-outline" title="Scrap" subtitle="Piezas malas, entre ciclos o al final de la orden" />
+    <v-card-item prepend-icon="mdi-delete-alert-outline" :title="t('andon.scrapTitle')" :subtitle="t('andon.scrapSubtitle')" />
     <v-card-text>
-      <v-alert v-if="disabled" type="info" variant="tonal" density="compact" class="mb-3" text="Requiere una orden activa." />
+      <v-alert v-if="disabled" type="info" variant="tonal" density="compact" class="mb-3" :text="t('andon.requiresOrder')" />
       <v-form :disabled="disabled" class="d-flex flex-column ga-3" @submit.prevent="submit">
-        <v-number-input v-model="qty" label="Cantidad" :min="1" control-variant="split" class="qty-input" />
+        <v-number-input v-model="qty" :label="t('andon.quantity')" :min="1" control-variant="split" class="qty-input" />
         <div class="d-flex flex-wrap ga-2">
-          <v-btn v-for="quick in [1, 2, 5, 10]" :key="quick" variant="tonal" @click="qty = quick">
+          <v-btn v-for="quick in [1, 2, 5, 10]" :key="quick" v-tooltip:bottom="t('andon.quickQty', { n: quick })" variant="tonal" @click="qty = quick">
             {{ quick }}
           </v-btn>
         </div>
-        <v-text-field v-model="reasonCode" label="Motivo (opcional)" placeholder="p. ej. rebaba, burbuja, incompleta" />
-        <v-text-field v-model="note" label="Nota (opcional)" />
-        <EpsErrorAlert v-if="error" :error="error" hint="Puede reintentar: el mismo registro no se duplica." />
+        <v-text-field v-model="reasonCode" :label="t('common.optional', { label: t('andon.reason') })" :placeholder="t('andon.scrapReasonPlaceholder')" />
+        <v-text-field v-model="note" :label="t('common.optional', { label: t('andon.note') })" />
+        <EpsErrorAlert v-if="error" :error="error" :hint="t('andon.retryHint')" />
         <v-btn type="submit" color="error" size="x-large" block prepend-icon="mdi-plus" :loading="busy" :disabled="disabled">
-          Registrar scrap
+          {{ t('andon.registerScrap') }}
         </v-btn>
       </v-form>
     </v-card-text>

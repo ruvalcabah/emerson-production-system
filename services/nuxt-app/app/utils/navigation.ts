@@ -5,8 +5,12 @@
 export interface ModuleDefinition {
   /** Identificador del módulo (el mismo que en EPS_MODULES y en la ruta) */
   id: string
-  title: string
   icon: string
+}
+
+/** Módulo con título y descripción en el idioma de la interfaz (i18n: modules.<id>.title / .description) */
+export interface LocalizedModule extends ModuleDefinition {
+  title: string
   description: string
 }
 
@@ -17,24 +21,9 @@ export interface NavItem {
 }
 
 export const moduleDefinitions: ModuleDefinition[] = [
-  {
-    id: 'bom',
-    title: 'BOM',
-    icon: 'mdi-file-tree-outline',
-    description: 'Consulta del BOM de una orden de trabajo en el ERP.',
-  },
-  {
-    id: 'pokayoke',
-    title: 'Pokayoke',
-    icon: 'mdi-barcode-scan',
-    description: 'Verificación de material por escaneo contra el BOM de la orden de trabajo.',
-  },
-  {
-    id: 'andon',
-    title: 'Andon',
-    icon: 'mdi-alarm-light-outline',
-    description: 'Orden activa, producción, scrap, molde y cavidades de la estación.',
-  },
+  { id: 'bom', icon: 'mdi-file-tree-outline' },
+  { id: 'andon', icon: 'mdi-alarm-light-outline' },
+  { id: 'pokayoke', icon: 'mdi-barcode-scan' },
 ]
 
 /** Documentación de la plataforma (Markdown de content/), común a todas las operaciones */

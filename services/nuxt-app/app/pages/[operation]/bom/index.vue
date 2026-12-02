@@ -8,6 +8,7 @@ const route = useRoute()
 const router = useRouter()
 const session = useSessionStore()
 const { toast } = useAlert()
+const { t } = useI18n()
 
 // La orden va en la URL (?wo=...) para poder compartir o recargar la consulta
 const workOrder = ref(String(route.query.wo ?? ''))
@@ -77,7 +78,7 @@ async function save() {
     const result = await api.saveBomWatch(endItem.value, draft.value)
     saved.value = result.items
     draft.value = result.items.map(item => ({ ...item }))
-    toast('Visor guardado')
+    toast(t('bom.saved'))
   }
   catch (err) {
     watchError.value = toEpsError(err)
@@ -103,14 +104,14 @@ onMounted(() => {
 
 <template>
   <div>
-    <PageHeader title="BOM" />
+    <PageHeader :title="t('modules.bom.title')" />
 
     <v-card variant="flat" class="border mb-4">
       <v-card-text>
         <v-form class="d-flex flex-wrap align-center ga-3" @submit.prevent="search">
           <v-text-field
             v-model.trim="workOrder"
-            label="Orden de trabajo"
+            :label="t('bom.workOrder')"
             prepend-inner-icon="mdi-clipboard-text-outline"
             variant="outlined"
             density="comfortable"
@@ -120,7 +121,7 @@ onMounted(() => {
             class="wo-field"
           />
           <v-btn type="submit" color="primary" size="large" :loading="loading" :disabled="!workOrder" prepend-icon="mdi-magnify">
-            Consultar
+            {{ t('bom.query') }}
           </v-btn>
         </v-form>
       </v-card-text>
@@ -133,11 +134,11 @@ onMounted(() => {
         <h2 class="text-title-large font-weight-bold">
           {{ bom.workOrder }}
         </h2>
-        <v-chip v-if="bom.endItem" label prepend-icon="mdi-cube-outline">
+        <v-chip v-if="bom.endItem" v-tooltip:bottom="t('bom.endItemTip')" label prepend-icon="mdi-cube-outline">
           {{ bom.endItem }}
         </v-chip>
         <v-spacer />
-        <span class="text-medium-emphasis text-body-medium">Consultado {{ formatDateTime(new Date(bom.fetchedAt)) }}</span>
+        <span class="text-medium-emphasis text-body-medium">{{ t('bom.consulted', { date: formatDateTime(new Date(bom.fetchedAt)) }) }}</span>
       </div>
 
       <!-- Sin líneas normalizadas no hay visor: se muestra el JSON tal cual -->
@@ -147,7 +148,7 @@ onMounted(() => {
           variant="tonal"
           density="compact"
           class="mb-4"
-          text="El flujo aún no entrega las líneas normalizadas (lines); el visor las necesita. Se muestra el BOM tal como llegó."
+          :text="t('bom.noLines')"
         />
         <BomPayload :payload="bom.payload" />
       </template>
@@ -157,7 +158,7 @@ onMounted(() => {
           <BomLinesTable :lines="lines" :selected="selected" :editable="session.isAdmin && watchLoaded" @toggle="toggle" />
         </v-col>
         <v-col cols="12" xl="4" class="d-flex flex-column ga-4">
-          <EpsErrorAlert v-if="watchError && !watchLoaded" :error="watchError" hint="No se pudo leer la configuración del visor." />
+          <EpsErrorAlert v-if="watchError && !watchLoaded" :error="watchError" :hint="t('bom.watchReadError')" />
           <BomWatchEditor
             v-if="session.isAdmin && watchLoaded"
             v-model="draft"
@@ -168,12 +169,12 @@ onMounted(() => {
             @save="save"
             @discard="discard"
           />
-          <BomViewer :lines="lines" :watch="draft" :end-item="endItem" title="Vista previa del visor" />
+          <BomViewer :lines="lines" :watch="draft" :end-item="endItem" :title="t('bom.previewTitle')" />
         </v-col>
       </v-row>
 
       <v-expansion-panels v-if="lines.length" variant="accordion" class="mt-4">
-        <v-expansion-panel title="BOM completo (JSON del ERP)" class="border" elevation="0">
+        <v-expansion-panel :title="t('bom.fullJson')" class="border" elevation="0">
           <v-expansion-panel-text>
             <BomPayload :payload="bom.payload" />
           </v-expansion-panel-text>
@@ -186,7 +187,7 @@ onMounted(() => {
       type="info"
       variant="tonal"
       density="compact"
-      text="Escriba o escanee la orden de trabajo para ver su BOM."
+      :text="t('bom.hint')"
     />
   </div>
 </template>

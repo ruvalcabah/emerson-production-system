@@ -4,24 +4,25 @@
 const andon = useAndon()
 const { overview, mold, loadError, loading, busy, socketStatus } = andon
 
+const { t } = useI18n()
 const live = computed(() => ({
-  open: { text: 'En vivo', color: 'success', icon: 'mdi-access-point' },
-  connecting: { text: 'Conectando…', color: 'grey', icon: 'mdi-access-point-network' },
-  closed: { text: 'Sin tiempo real (consulta cada 30 s)', color: 'warning', icon: 'mdi-access-point-off' },
+  open: { text: t('andon.liveOpen'), tip: t('andon.liveTip'), color: 'success', icon: 'mdi-access-point' },
+  connecting: { text: t('andon.liveConnecting'), tip: t('andon.liveTip'), color: 'grey', icon: 'mdi-access-point-network' },
+  closed: { text: t('andon.liveClosed'), tip: t('andon.liveClosedTip'), color: 'warning', icon: 'mdi-access-point-off' },
 }[socketStatus.value]))
 </script>
 
 <template>
   <div>
-    <PageHeader title="Andon">
+    <PageHeader :title="t('modules.andon.title')">
       <template v-if="overview?.stationName" #meta>
         <span class="text-body-large">{{ overview.stationName }}</span>
       </template>
       <template #actions>
-        <v-chip :color="live.color" :prepend-icon="live.icon" variant="tonal" label>
+        <v-chip v-tooltip:bottom="live.tip" :color="live.color" :prepend-icon="live.icon" variant="tonal" label>
           {{ live.text }}
         </v-chip>
-        <v-btn icon="mdi-refresh" variant="text" title="Actualizar" :loading="loading" @click="andon.refresh()" />
+        <v-btn v-tooltip:bottom="t('common.refresh')" icon="mdi-refresh" variant="text" :aria-label="t('common.refresh')" :loading="loading" @click="andon.refresh()" />
       </template>
     </PageHeader>
 

@@ -8,6 +8,7 @@ import { useAppStore } from '~/stores/app'
 export function useAlert() {
   const appStore = useAppStore()
   const vuetifyTheme = useTheme()
+  const { $i18n } = useNuxtApp()
 
   // Opciones comunes: tema claro/oscuro de la app y colores de Vuetify
   function base(): SweetAlertOptions {
@@ -23,11 +24,11 @@ export function useAlert() {
 
   /** Aviso con un botón (Aceptar) */
   function notify(title: string, text = '', icon: SweetAlertIcon = 'info') {
-    return Swal.fire({ ...base(), title, text, icon, confirmButtonText: 'Aceptar' })
+    return Swal.fire({ ...base(), title, text, icon, confirmButtonText: $i18n.t('common.accept') })
   }
 
   /** Confirmación: resuelve true si el usuario acepta */
-  async function confirm(title: string, text = '', confirmText = 'Confirmar') {
+  async function confirm(title: string, text = '', confirmText = $i18n.t('common.confirm')) {
     const result = await Swal.fire({
       ...base(),
       title,
@@ -35,7 +36,7 @@ export function useAlert() {
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: confirmText,
-      cancelButtonText: 'Cancelar',
+      cancelButtonText: $i18n.t('common.cancel'),
       focusCancel: true,
     })
     return result.isConfirmed

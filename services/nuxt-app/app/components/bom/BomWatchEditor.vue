@@ -10,6 +10,7 @@ defineProps<{
   error: EpsError | null
 }>()
 const emit = defineEmits<{ save: [], discard: [] }>()
+const { t } = useI18n()
 
 function move(index: number, offset: -1 | 1) {
   const next = [...items.value]
@@ -29,24 +30,24 @@ function setLabel(index: number, label: string) {
 
 <template>
   <v-card variant="flat" class="border">
-    <v-card-item prepend-icon="mdi-format-list-checks" :title="`Componentes del visor (${items.length})`" :subtitle="`Para ${endItem}`">
+    <v-card-item prepend-icon="mdi-format-list-checks" :title="t('bom.editorTitle', { n: items.length })" :subtitle="t('bom.editorFor', { item: endItem })">
       <template #append>
         <v-chip v-if="dirty" size="small" color="warning" variant="tonal" label>
-          Sin guardar
+          {{ t('bom.unsaved') }}
         </v-chip>
       </template>
     </v-card-item>
     <v-divider />
 
     <div v-if="!items.length" class="pa-4 text-body-medium text-medium-emphasis">
-      Marque componentes en la tabla del BOM extendido para agregarlos.
+      {{ t('bom.editorEmpty') }}
     </div>
     <v-list v-else density="compact" class="py-0">
       <v-list-item v-for="(item, index) in items" :key="item.componentItem" class="watch-item">
         <div class="d-flex align-center ga-2">
           <div class="d-flex flex-column">
-            <v-btn icon="mdi-chevron-up" size="x-small" variant="text" :disabled="index === 0" aria-label="Subir" @click="move(index, -1)" />
-            <v-btn icon="mdi-chevron-down" size="x-small" variant="text" :disabled="index === items.length - 1" aria-label="Bajar" @click="move(index, 1)" />
+            <v-btn v-tooltip:left="t('bom.moveUp')" icon="mdi-chevron-up" size="x-small" variant="text" :disabled="index === 0" :aria-label="t('bom.moveUp')" @click="move(index, -1)" />
+            <v-btn v-tooltip:left="t('bom.moveDown')" icon="mdi-chevron-down" size="x-small" variant="text" :disabled="index === items.length - 1" :aria-label="t('bom.moveDown')" @click="move(index, 1)" />
           </div>
           <div class="flex-grow-1 min-w-0">
             <div class="text-body-small text-medium-emphasis">
@@ -54,14 +55,14 @@ function setLabel(index: number, label: string) {
             </div>
             <v-text-field
               :model-value="item.label ?? ''"
-              placeholder="Nombre corto (opcional)"
+              :placeholder="t('bom.labelPlaceholder')"
               density="compact"
               variant="underlined"
               hide-details
               @update:model-value="setLabel(index, $event)"
             />
           </div>
-          <v-btn icon="mdi-close" size="small" variant="text" :aria-label="`Quitar ${item.componentItem}`" @click="remove(index)" />
+          <v-btn v-tooltip:left="t('bom.remove', { item: item.componentItem })" icon="mdi-close" size="small" variant="text" :aria-label="t('bom.remove', { item: item.componentItem })" @click="remove(index)" />
         </div>
       </v-list-item>
     </v-list>
@@ -71,10 +72,10 @@ function setLabel(index: number, label: string) {
     <v-card-actions class="px-4">
       <v-spacer />
       <v-btn variant="text" :disabled="!dirty || saving" @click="emit('discard')">
-        Descartar
+        {{ t('common.discard') }}
       </v-btn>
       <v-btn color="primary" variant="flat" prepend-icon="mdi-content-save-outline" :loading="saving" :disabled="!dirty" @click="emit('save')">
-        Guardar
+        {{ t('common.save') }}
       </v-btn>
     </v-card-actions>
   </v-card>

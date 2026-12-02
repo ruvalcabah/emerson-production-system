@@ -2,6 +2,8 @@
 import type { StateSegment, StationState } from '~/composables/useStationOverview'
 import { stationStates } from '~/composables/useStationOverview'
 
+const { t } = useI18n()
+
 // Línea de tiempo de estados del turno: una barra por tramo, ancho proporcional a su duración.
 // Lo que falta del turno queda vacío (rayado). Debajo: eje de horas y total por estado.
 const props = defineProps<{
@@ -19,6 +21,7 @@ function percent(from: Date, to: Date) {
 const bars = computed(() => props.segments.map(segment => ({
   ...segment,
   ...stationStates[segment.state],
+  label: t(`states.${segment.state}`),
   width: percent(segment.start, segment.end),
   duration: formatDuration(segment.end.getTime() - segment.start.getTime()),
 })))
@@ -41,13 +44,13 @@ const totals = computed(() => (Object.keys(stationStates) as StationState[]).map
   const ms = props.segments
     .filter(segment => segment.state === state)
     .reduce((sum, segment) => sum + segment.end.getTime() - segment.start.getTime(), 0)
-  return { state, ...stationStates[state], duration: formatDuration(ms) }
+  return { state, ...stationStates[state], label: t(`states.${state}`), duration: formatDuration(ms) }
 }))
 </script>
 
 <template>
   <div class="timeline">
-    <div class="timeline__track" role="img" :aria-label="`Estados del turno de ${formatShortTime(start)} a ${formatShortTime(end)}`">
+    <div class="timeline__track" role="img" :aria-label="t('dashboard.timelineAria', { start: formatShortTime(start), end: formatShortTime(end) })">
       <v-tooltip v-for="(bar, index) in bars" :key="index" location="top">
         <template #activator="{ props: activator }">
           <div v-bind="activator" class="timeline__bar" :class="`bg-${bar.color}`" :style="{ width: `${bar.width}%` }" />

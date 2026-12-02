@@ -72,6 +72,13 @@ consulta a Node-RED. No existe en el build de producción.
 
 - Colores: `app/plugins/vuetify.ts` (temas claro y oscuro). Variables SASS: `app/assets/styles/settings.scss`.
 - En las páginas usar la rejilla de Vuetify (`v-row` / `v-col cols="12" md="6"`…) para que se acomoden al ancho.
+- **Textos de la interfaz: nunca literales.** Van en `i18n/locales/es.json` y `en.json` (mismas claves) y se usan
+  con `t('clave')` / `$t('clave')`. En composables que también corren fuera de un componente (middleware), con
+  `useNuxtApp().$i18n.t`. El idioma se elige en Configuración (por defecto español) y también traduce los textos
+  internos de Vuetify. La ayuda (`content/`) y los mensajes de error que vienen de la base siguen en español; en
+  inglés, `EpsErrorAlert` muestra el texto traducido de su código `EPS_*`.
+- **Tooltips** (`v-tooltip:bottom="t('…')"`) en botones de solo ícono y en datos que necesitan explicación (métricas,
+  cavidades, estado en vivo). No usar el atributo `title` para eso.
 - Encabezado de cada página: `PageHeader` (título, `#meta` y `#actions`): misma altura y posición en todas las
   vistas. No usar `<h1>` sueltos (el navegador les pone margen y el título cambia de altura entre páginas).
 - Formularios en diálogo: `AppFormDialog` (encabezado con ícono, error en línea, acciones a la derecha). Los errores
@@ -89,7 +96,8 @@ consulta a Node-RED. No existe en el build de producción.
   cada interacción la renueva (como máximo una vez por minuto).
 - En el frontend: `useSessionStore()` (`role`, `isAdmin`). Los permisos se aplican en la interfaz (p. ej. solo el
   admin edita el visor de BOM); las rutas de Node-RED no tienen protección adicional (decisión del usuario).
-- El ícono de engrane abre la configuración de la interfaz (tema claro/oscuro, guardado en este navegador).
+- El ícono de engrane abre la configuración de la interfaz: idioma, tema oscuro, vista del índice de módulos y
+  pantalla completa (preferencias guardadas en este navegador).
 
 ## Datos
 

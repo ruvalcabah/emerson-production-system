@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Métrica del dashboard: nombre, valor grande y detalle; barra de avance opcional (0–100)
+// Métrica del dashboard: nombre, valor grande y detalle; barra de avance opcional (0–100) y explicación (tooltip)
 defineProps<{
   label: string
   value: string | number
@@ -7,6 +7,8 @@ defineProps<{
   detail?: string
   progress?: number
   color?: string
+  /** Explicación de la métrica: ícono de información junto al nombre */
+  tooltip?: string
 }>()
 </script>
 
@@ -16,6 +18,7 @@ defineProps<{
       <div class="d-flex align-center ga-2 text-medium-emphasis">
         <v-icon :icon="icon" size="20" :color="color" />
         <span class="metric__label">{{ label }}</span>
+        <v-icon v-if="tooltip" v-tooltip:top="tooltip" icon="mdi-information-outline" size="16" class="ms-auto" :aria-label="tooltip" />
       </div>
       <span class="metric__value" :class="color ? `text-${color}` : undefined">{{ value }}</span>
       <span v-if="detail" class="metric__detail text-medium-emphasis">{{ detail }}</span>

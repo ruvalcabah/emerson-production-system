@@ -8,19 +8,20 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ toggle: [componentItem: string] }>()
 
+const { t } = useI18n()
 const search = ref('')
 const onlySelected = ref(false)
 
-const headers = [
-  { title: 'Visor', key: 'watch', sortable: false, width: 72 },
-  { title: 'Nivel', key: 'level', width: 80 },
-  { title: 'Componente', key: 'componentItem' },
-  { title: 'Descripción', key: 'description' },
-  { title: 'Padre', key: 'parentItem' },
-  { title: 'Cant. por padre', key: 'qtyPer', align: 'end' as const },
-  { title: 'Cant. por pieza', key: 'qtyExtended', align: 'end' as const },
-  { title: 'UdM', key: 'uom', width: 72 },
-]
+const headers = computed(() => [
+  { title: t('bom.colWatch'), key: 'watch', sortable: false, width: 72 },
+  { title: t('bom.colLevel'), key: 'level', width: 80 },
+  { title: t('bom.colComponent'), key: 'componentItem' },
+  { title: t('bom.colDescription'), key: 'description' },
+  { title: t('bom.colParent'), key: 'parentItem' },
+  { title: t('bom.colQtyPer'), key: 'qtyPer', align: 'end' as const },
+  { title: t('bom.colQtyExtended'), key: 'qtyExtended', align: 'end' as const },
+  { title: t('bom.colUom'), key: 'uom', width: 72 },
+])
 
 const items = computed(() => {
   const set = new Set(props.selected)
@@ -31,23 +32,23 @@ const items = computed(() => {
 
 <template>
   <v-card variant="flat" class="border">
-    <v-card-item prepend-icon="mdi-file-tree-outline" :title="`BOM extendido (${lines.length} líneas)`">
+    <v-card-item prepend-icon="mdi-file-tree-outline" :title="t('bom.linesTitle', { n: lines.length })">
       <template #subtitle>
-        {{ editable ? 'Marque los componentes que se muestran en el visor' : 'Solo el admin puede cambiar qué se muestra en el visor' }}
+        {{ editable ? t('bom.linesSubtitleAdmin') : t('bom.linesSubtitleOperator') }}
       </template>
     </v-card-item>
     <div class="d-flex flex-wrap align-center ga-3 px-4 pb-3">
       <v-text-field
         v-model="search"
         prepend-inner-icon="mdi-magnify"
-        placeholder="Buscar componente o descripción..."
+        :placeholder="t('bom.linesSearch')"
         density="compact"
         variant="outlined"
         hide-details
         clearable
         class="search-field"
       />
-      <v-switch v-model="onlySelected" label="Solo los del visor" color="primary" density="compact" hide-details inset />
+      <v-switch v-model="onlySelected" :label="t('bom.onlyWatched')" color="primary" density="compact" hide-details inset />
     </div>
     <v-data-table
       :headers="headers"
@@ -61,14 +62,17 @@ const items = computed(() => {
       class="lines-table"
     >
       <template #[`item.watch`]="{ item }">
-        <v-checkbox-btn
-          :model-value="item.watched"
-          :disabled="!editable"
-          color="primary"
-          density="compact"
-          :aria-label="`Mostrar ${item.componentItem} en el visor`"
-          @update:model-value="emit('toggle', item.componentItem.trim())"
-        />
+        <!-- El tooltip va en un contenedor: una casilla deshabilitada no recibe el cursor -->
+        <span v-tooltip:right="editable ? t('bom.showInViewer', { item: item.componentItem }) : t('bom.adminOnly')" class="d-inline-flex">
+          <v-checkbox-btn
+            :model-value="item.watched"
+            :disabled="!editable"
+            color="primary"
+            density="compact"
+            :aria-label="t('bom.showInViewer', { item: item.componentItem })"
+            @update:model-value="emit('toggle', item.componentItem.trim())"
+          />
+        </span>
       </template>
       <template #[`item.level`]="{ item }">
         <span class="level" :style="{ paddingInlineStart: `${Math.max(0, item.level - 1) * 10}px` }">{{ item.level }}</span>

@@ -31,6 +31,7 @@ Cada cambio de imagen o de nodo se registra aquí (regla 4). Antes de cambiar: `
 | @scalar/nuxt | `0.6.92` | 2026-12-01 | Referencia de la API de Node-RED en `/help/api` (`public/openapi/node-red.yaml`); sin herramientas en la nube. |
 | sass-embedded | `1.108.2` | 2026-11-30 | Compila las variables SASS de Vuetify (`app/assets/styles/settings.scss`). |
 | @nuxt/eslint / eslint | `1.17.0` / `10.16.0` | 2026-11-30 | Lint del frontend (`npm run lint`) y soporte de la extensión ESLint de VS Code. |
+| @nuxtjs/i18n | `10.6.0` | 2026-12-02 | Idioma de la interfaz (español / inglés) elegido en Configuración; sin prefijo en las rutas. |
 | bcryptjs | `3.0.3` | 2026-12-02 | Verifica la contraseña de admin contra el hash bcrypt en el servidor de Nuxt (`/api/auth/login`); sin dependencias. |
 | vue-tsc | `3.3.14` | 2026-12-02 | Chequeo de tipos de Vue/TypeScript (`npm run typecheck`, vía `nuxi typecheck`); solo desarrollo. |
 | @nuxt/devtools | `4.2.2` | 2026-11-30 | Herramientas de desarrollo en el navegador (Shift + Alt + D); no entra al build de producción. |
@@ -48,3 +49,4 @@ Cada cambio de imagen o de nodo se registra aquí (regla 4). Antes de cambiar: `
 | 2026-11-30 | nodered/node-red | 4.1.18-debian → 5.0.10-debian | 5.0 es la línea vigente (latest) y 4.1 pasó a mantenimiento; sale de Node.js 20 (sin soporte) a Node.js 24. settings.js sin cambios (mismas opciones activas por defecto); orden de carga de nodos verificado igual. Nota de 5.0: el archivo de credenciales va junto al de flujos (aquí ya lo estaba). |
 | 2026-12-02 | nuxt-app | + vue-tsc 3.3.14 (dev) | Chequeo de tipos del frontend; publicada el 2026-10-29 (más de 2 semanas) |
 | 2026-12-02 | nuxt-app | + bcryptjs 3.0.3 | Inicio de sesión de admin con el hash bcrypt del editor de Node-RED; publicada el 2025-11-02 (más de 2 semanas) |
+| 2026-12-02 | nuxt-app | + @nuxtjs/i18n 10.6.0 | Selección de idioma; publicada el 2026-07-30. No 10.7.0: publicada el 2026-11-25 (menos de 2 semanas) |

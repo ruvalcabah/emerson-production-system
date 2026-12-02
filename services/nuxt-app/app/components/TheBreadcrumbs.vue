@@ -5,7 +5,7 @@ const breadcrumbs = useBreadcrumbs()
 </script>
 
 <template>
-  <nav v-if="breadcrumbs.length > 1" aria-label="Ruta de navegación" class="breadcrumbs mb-2 mb-md-3">
+  <nav v-if="breadcrumbs.length > 1" :aria-label="$t('nav.breadcrumbs')" class="breadcrumbs mb-2 mb-md-3">
     <v-breadcrumbs :items="breadcrumbs" density="compact" class="pa-0">
       <template #prepend>
         <v-icon icon="mdi-home-outline" size="20" class="me-1 text-medium-emphasis" />

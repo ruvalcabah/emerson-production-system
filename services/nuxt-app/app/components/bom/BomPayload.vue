@@ -49,6 +49,7 @@ const summary = computed(() =>
     : [],
 )
 
+const { t } = useI18n()
 const search = ref('')
 const rawJson = computed(() => JSON.stringify(props.payload, null, 2))
 </script>
@@ -56,7 +57,7 @@ const rawJson = computed(() => JSON.stringify(props.payload, null, 2))
 <template>
   <div class="d-flex flex-column ga-4">
     <v-card v-if="summary.length" variant="flat" class="border">
-      <v-card-item title="Datos generales" />
+      <v-card-item :title="t('bom.payloadGeneral')" />
       <v-card-text>
         <dl class="summary">
           <div v-for="item in summary" :key="item.key">
@@ -68,12 +69,12 @@ const rawJson = computed(() => JSON.stringify(props.payload, null, 2))
     </v-card>
 
     <v-card v-if="table" variant="flat" class="border">
-      <v-card-item :title="`Líneas (${table.rows.length})`" :subtitle="`Tomadas de ${table.path}`">
+      <v-card-item :title="t('bom.payloadLines', { n: table.rows.length })" :subtitle="t('bom.payloadFrom', { path: table.path })">
         <template #append>
           <v-text-field
             v-model="search"
             prepend-inner-icon="mdi-magnify"
-            placeholder="Buscar..."
+            :placeholder="t('common.search')"
             density="compact"
             variant="outlined"
             hide-details
@@ -97,11 +98,12 @@ const rawJson = computed(() => JSON.stringify(props.payload, null, 2))
       v-else
       type="info"
       variant="tonal"
-      text="El BOM no contiene una lista de líneas reconocible; revise el JSON completo."
+      density="compact"
+      :text="t('bom.payloadNoTable')"
     />
 
     <v-expansion-panels variant="accordion">
-      <v-expansion-panel title="JSON completo" class="border" elevation="0">
+      <v-expansion-panel :title="t('bom.payloadRaw')" class="border" elevation="0">
         <v-expansion-panel-text>
           <pre class="raw-json">{{ rawJson }}</pre>
         </v-expansion-panel-text>

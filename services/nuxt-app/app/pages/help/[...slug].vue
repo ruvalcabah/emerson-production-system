@@ -29,7 +29,7 @@ const items = computed(() => flatten(navigation.value?.[0]?.children ?? navigati
   <v-row>
     <v-col v-if="mdAndUp" cols="12" md="3" lg="2">
       <v-list nav density="compact" class="help-nav">
-        <v-list-item :to="helpPath" exact prepend-icon="mdi-book-open-variant-outline" title="Ayuda" />
+        <v-list-item :to="helpPath" exact prepend-icon="mdi-book-open-variant-outline" :title="$t('nav.help')" />
         <v-list-item
           v-for="item in items"
           :key="item.path"
@@ -39,17 +39,17 @@ const items = computed(() => flatten(navigation.value?.[0]?.children ?? navigati
           :style="{ paddingInlineStart: `${16 + item.depth * 16}px` }"
           :class="{ 'font-weight-bold': item.isFolder }"
         />
-        <v-list-item :to="`${helpPath}/api`" prepend-icon="mdi-api" title="API de Node-RED" />
+        <v-list-item :to="`${helpPath}/api`" prepend-icon="mdi-api" :title="$t('nav.apiDocs')" />
       </v-list>
     </v-col>
 
     <v-col cols="12" md="9" lg="10">
       <v-card variant="flat" class="border pa-4 pa-md-6">
         <ContentRenderer v-if="page" :value="page" class="help-body" />
-        <v-alert v-else type="warning" variant="tonal" title="Página no encontrada">
-          No existe la página <code>{{ path }}</code>.
+        <v-alert v-else type="warning" variant="tonal" :title="$t('help.notFound')">
+          {{ $t('help.notFoundText') }} <code>{{ path }}</code>.
           <NuxtLink :to="helpPath">
-            Volver al inicio de la ayuda
+            {{ $t('help.back') }}
           </NuxtLink>
         </v-alert>
       </v-card>

@@ -1,6 +1,7 @@
 import '@mdi/font/css/materialdesignicons.css'
 import 'vuetify/styles'
 import { createVuetify } from 'vuetify'
+import { en, es } from 'vuetify/locale'
 
 // Paleta base. Ajustar aquí los colores.
 //   primary: azul Emerson (navegación activa, botones, enlaces)
@@ -17,9 +18,14 @@ const brand = {
   'on-footer': '#1A1C1E',
 }
 
-// Registro de Vuetify; los componentes se importan solos (vite-plugin-vuetify)
-export default defineNuxtPlugin((nuxtApp) => {
+// Registro de Vuetify; los componentes se importan solos (vite-plugin-vuetify).
+// Con nombre: plugins/locale.client.ts lo espera para sincronizar el idioma.
+export default defineNuxtPlugin({
+  name: 'eps:vuetify',
+  setup(nuxtApp) {
   const vuetify = createVuetify({
+    // Textos internos de Vuetify (paginación de tablas, "sin datos"…) en el idioma de la app
+    locale: { locale: 'es', fallback: 'en', messages: { es, en } },
     theme: {
       defaultTheme: 'light',
       themes: {
@@ -45,4 +51,6 @@ export default defineNuxtPlugin((nuxtApp) => {
     },
   })
   nuxtApp.vueApp.use(vuetify)
+  return { provide: { vuetify } }
+  },
 })

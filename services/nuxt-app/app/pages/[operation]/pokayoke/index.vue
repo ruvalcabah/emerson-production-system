@@ -3,8 +3,8 @@
   <v-row>
     <v-col cols="12">
       <v-card>
-        <v-card-item prepend-icon="mdi-barcode-scan" title="Pokayoke" subtitle="Verificación de material por escaneo" />
-        <v-card-text>Módulo en desarrollo.</v-card-text>
+        <v-card-item prepend-icon="mdi-barcode-scan" :title="$t('modules.pokayoke.title')" :subtitle="$t('pokayoke.subtitle')" />
+        <v-card-text>{{ $t('pokayoke.inDevelopment') }}</v-card-text>
       </v-card>
     </v-col>
   </v-row>

@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import vuetify, { transformAssetUrls } from 'vite-plugin-vuetify'
+import packageJson from './package.json'
 
 // Node-RED al que se reenvía /nodered/** desde el servidor de Nuxt (mismo origen, sin CORS).
 // En el contenedor el Dockerfile fija http://node-red:1880; en desarrollo local, Node-RED en localhost.
@@ -47,6 +48,7 @@ export default defineNuxtConfig({
     '@scalar/nuxt', // referencia de la API de Node-RED en /help/api
     '@pinia/nuxt',
     'pinia-plugin-persistedstate/nuxt',
+    '@nuxtjs/i18n', // idioma de la interfaz (español / inglés), elegido en Configuración
     // Vuetify con importación automática de componentes y variables SASS propias
     (_options, nuxt) => {
       nuxt.hooks.hook('vite:extendConfig', (config) => {
@@ -60,6 +62,18 @@ export default defineNuxtConfig({
       })
     },
   ],
+
+  // Idioma de la interfaz: rutas sin prefijo; el idioma elegido se guarda con las preferencias (stores/app.ts) y no
+  // se detecta del navegador (por defecto español). Diccionarios en i18n/locales/. La ayuda (/help) sigue en español.
+  i18n: {
+    strategy: 'no_prefix',
+    defaultLocale: 'es',
+    detectBrowserLanguage: false,
+    locales: [
+      { code: 'es', language: 'es-MX', name: 'Español', file: 'es.json' },
+      { code: 'en', language: 'en-US', name: 'English', file: 'en.json' },
+    ],
+  },
 
   content: {
     // SQLite incluido en Node 24 (node:sqlite): sin módulos nativos que compilar en la imagen
@@ -137,6 +151,8 @@ export default defineNuxtConfig({
     adminPasswordHash: '',
     sessionPassword: '',
     public: {
+      // Versión del frontend (package.json), visible en Configuración
+      appVersion: packageJson.version,
       // Puerto de Node-RED en la PC, para WebSocket directo desde el navegador
       // (se sobrescribe con NUXT_PUBLIC_NODE_RED_PORT)
       nodeRedPort: '1880',

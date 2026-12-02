@@ -3,14 +3,15 @@
 // Escritorio: junto al contenido. Tablet y celular: encima del contenido (se cierra al navegar o al dar clic fuera).
 const { open, isDesktop } = useAppNav()
 const { operation, enabledModules } = useStation()
+const { t } = useI18n()
 
 // Inicio, índice de módulos y módulos activos en esta PC
 const items = computed<NavItem[]>(() => {
-  const home: NavItem = { title: 'Inicio', icon: 'mdi-home-outline', to: '/' }
+  const home: NavItem = { title: t('nav.home'), icon: 'mdi-home-outline', to: '/' }
   if (!operation.value) return [home]
   return [
     home,
-    { title: 'Módulos', icon: 'mdi-view-dashboard-outline', to: operationPath(operation.value) },
+    { title: t('nav.modules'), icon: 'mdi-view-dashboard-outline', to: operationPath(operation.value) },
     ...enabledModules.value.map(definition => ({
       title: definition.title,
       icon: definition.icon,
@@ -38,7 +39,7 @@ const exactPaths = computed(() => ['/', ...(operation.value ? [operationPath(ope
 
     <template #append>
       <v-list nav density="comfortable" color="primary" class="pa-3">
-        <v-list-item :to="helpPath" prepend-icon="mdi-help-circle-outline" title="Ayuda" rounded="lg" />
+        <v-list-item :to="helpPath" prepend-icon="mdi-help-circle-outline" :title="$t('nav.help')" rounded="lg" />
       </v-list>
     </template>
   </v-navigation-drawer>

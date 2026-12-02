@@ -21,7 +21,7 @@ const props = withDefaults(defineProps<{
   subtitle: undefined,
   icon: undefined,
   color: 'primary',
-  confirmText: 'Guardar',
+  confirmText: undefined,
   confirmDisabled: false,
   loading: false,
   error: null,
@@ -29,6 +29,7 @@ const props = withDefaults(defineProps<{
 })
 
 const emit = defineEmits<{ confirm: [] }>()
+const { t } = useI18n()
 
 function submit() {
   if (props.confirmDisabled || props.loading) return
@@ -52,7 +53,15 @@ function submit() {
               {{ subtitle }}
             </div>
           </div>
-          <v-btn icon="mdi-close" variant="text" size="small" :disabled="loading" aria-label="Cerrar" @click="open = false" />
+          <v-btn
+            v-tooltip:bottom="t('common.close')"
+            icon="mdi-close"
+            variant="text"
+            size="small"
+            :disabled="loading"
+            :aria-label="t('common.close')"
+            @click="open = false"
+          />
         </div>
 
         <v-divider />
@@ -67,10 +76,10 @@ function submit() {
         <v-card-actions class="form-dialog__actions">
           <v-spacer />
           <v-btn variant="text" :disabled="loading" @click="open = false">
-            Cancelar
+            {{ t('common.cancel') }}
           </v-btn>
           <v-btn type="submit" :color="color" variant="flat" :loading="loading" :disabled="confirmDisabled">
-            {{ confirmText }}
+            {{ confirmText ?? t('common.save') }}
           </v-btn>
         </v-card-actions>
       </v-form>

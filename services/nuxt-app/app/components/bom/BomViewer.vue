@@ -13,20 +13,21 @@ const props = withDefaults(defineProps<{
 }>(), {
   endItem: null,
   qtyOrdered: null,
-  title: 'Visor de BOM',
+  title: undefined,
   embedded: false,
 })
 
+const { t } = useI18n()
 const rows = computed(() => consolidateBom(props.lines, props.watch, props.qtyOrdered))
 const missing = computed(() => rows.value.filter(row => !row.found).length)
 </script>
 
 <template>
   <v-card variant="flat" :class="embedded ? 'bg-transparent' : 'border'">
-    <v-card-item v-if="!embedded" prepend-icon="mdi-file-eye-outline" :title="title">
+    <v-card-item v-if="!embedded" prepend-icon="mdi-file-eye-outline" :title="title ?? t('bom.viewerTitle')">
       <template #subtitle>
         <span v-if="endItem">{{ endItem }}</span>
-        <span v-if="qtyOrdered"> · {{ formatQty(qtyOrdered) }} piezas</span>
+        <span v-if="qtyOrdered"> · {{ t('common.pieces', { n: formatQty(qtyOrdered) }) }}</span>
       </template>
     </v-card-item>
 
@@ -35,7 +36,7 @@ const missing = computed(() => rows.value.filter(row => !row.found).length)
         type="info"
         variant="tonal"
         density="compact"
-        :text="`Sin componentes configurados${endItem ? ` para ${endItem}` : ''}. El admin los marca en el módulo BOM.`"
+        :text="endItem ? t('bom.viewerEmptyFor', { item: endItem }) : t('bom.viewerEmpty')"
       />
     </div>
 
@@ -43,14 +44,14 @@ const missing = computed(() => rows.value.filter(row => !row.found).length)
       <v-table density="compact" class="viewer-table">
         <thead>
           <tr>
-            <th>Componente</th>
+            <th>{{ t('bom.colComponent') }}</th>
             <th class="text-end">
-              Por pieza
+              {{ t('bom.perUnit') }}
             </th>
             <th v-if="qtyOrdered" class="text-end">
-              Total orden
+              {{ t('bom.total') }}
             </th>
-            <th>UdM</th>
+            <th>{{ t('bom.colUom') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -61,8 +62,8 @@ const missing = computed(() => rows.value.filter(row => !row.found).length)
               </div>
               <div class="text-body-small text-medium-emphasis">
                 {{ row.componentItem }}
-                <span v-if="row.occurrences > 1"> · {{ row.occurrences }} apariciones sumadas</span>
-                <span v-if="!row.found" class="text-warning"> · no está en este BOM</span>
+                <span v-if="row.occurrences > 1"> · {{ t('bom.occurrences', { n: row.occurrences }) }}</span>
+                <span v-if="!row.found" class="text-warning"> · {{ t('bom.notInBom') }}</span>
               </div>
             </td>
             <td class="text-end">
@@ -76,7 +77,7 @@ const missing = computed(() => rows.value.filter(row => !row.found).length)
         </tbody>
       </v-table>
       <div v-if="missing" class="text-body-small text-medium-emphasis px-4 py-2">
-        {{ missing }} componente(s) configurado(s) no aparecen en el BOM de esta orden.
+        {{ t('bom.missing', { n: missing }) }}
       </div>
     </template>
   </v-card>

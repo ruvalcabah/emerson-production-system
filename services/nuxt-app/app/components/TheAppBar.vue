@@ -6,16 +6,19 @@ const { open: navOpen, toggle: toggleNav } = useAppNav()
 const { time, date, weekday } = useClock()
 const { stationName, area } = useStation()
 const isDev = import.meta.dev
+const { t } = useI18n()
+const navLabel = computed(() => (navOpen.value ? t('nav.hideMenu') : t('nav.showMenu')))
 </script>
 
 <template>
   <!-- Azul Emerson a todo lo ancho: menú, marca, estación, reloj y tema (la página actual va en la ruta de navegación) -->
   <v-app-bar color="header" flat height="64">
     <v-btn
+      v-tooltip:bottom="navLabel"
       icon
       variant="text"
       class="menu-btn ms-1"
-      :aria-label="navOpen ? 'Ocultar menú' : 'Mostrar menú'"
+      :aria-label="navLabel"
       :aria-expanded="navOpen"
       @click="toggleNav"
     >
@@ -23,7 +26,7 @@ const isDev = import.meta.dev
     </v-btn>
 
     <!-- Marca: emblema sobre placa blanca (los listones azules se pierden sobre el azul de la barra) -->
-    <NuxtLink :to="'/'" class="brand ms-1" aria-label="Inicio">
+    <NuxtLink :to="'/'" class="brand ms-1" :aria-label="$t('nav.home')">
       <span class="brand__plate">
         <NuxtImg src="/img/emerson-emblem.png" alt="" height="36" class="brand__emblem" />
       </span>
@@ -42,7 +45,7 @@ const isDev = import.meta.dev
     <template v-if="mdAndUp">
       <div class="info-block info-block--end station">
         <span class="info-block__main text-truncate">{{ stationName }}</span>
-        <span v-if="area" class="info-block__sub">Área {{ area }}</span>
+        <span v-if="area" class="info-block__sub">{{ $t('header.area', { area }) }}</span>
       </div>
       <v-divider vertical class="mx-4 my-3 border-opacity-25" />
       <div class="info-block info-block--end me-4">
@@ -50,7 +53,7 @@ const isDev = import.meta.dev
         <span class="info-block__sub">{{ weekday }} {{ date }}</span>
       </div>
     </template>
-    <!-- Sesión (operador por defecto / admin) y configuración de la interfaz (tema) -->
+    <!-- Sesión (operador por defecto / admin) y configuración de la interfaz (idioma, tema, vista…) -->
     <TheSessionMenu />
     <TheSettingsMenu />
     <span class="me-2" />
