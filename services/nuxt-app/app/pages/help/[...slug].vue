@@ -39,6 +39,7 @@ const items = computed(() => flatten(navigation.value?.[0]?.children ?? navigati
           :style="{ paddingInlineStart: `${16 + item.depth * 16}px` }"
           :class="{ 'font-weight-bold': item.isFolder }"
         />
+        <v-list-item :to="`${helpPath}/api`" prepend-icon="mdi-api" title="API de Node-RED" />
       </v-list>
     </v-col>
 
@@ -78,7 +79,7 @@ const items = computed(() => flatten(navigation.value?.[0]?.children ?? navigati
 .help-body :deep(a) { color: rgb(var(--v-theme-primary)); }
 
 .help-body :deep(code) {
-  font-family: 'Roboto Mono', Consolas, monospace;
+  font-family: 'IBM Plex Mono', Consolas, monospace;
   font-size: 0.875em;
   background: rgba(var(--v-theme-on-surface), 0.06);
   border-radius: 4px;

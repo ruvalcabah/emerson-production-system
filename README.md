@@ -39,8 +39,8 @@ Crea `.env` con los secretos generados. La primera vez marca como faltantes los 
 - `EPS_HOSTNAME`: nombre de la PC en la intranet (si se deja vacío, `bootstrap` usa el nombre del equipo).
 - Usuarios: `NR_ADMIN_USER` (editor de Node-RED) y `POSTGRES_USER` (base de datos).
 - SQL Server: `MSSQL_HOST` (nombre completo, p. ej. `servidor.dominio`; el contenedor no completa nombres cortos), `MSSQL_PORT`, `MSSQL_DATABASE`, `MSSQL_USER`, `MSSQL_PASSWORD`.
-- Estación: `EPS_PRODUCTION_LINE` (línea), `EPS_OPERATION` (operación, define los flujos de Node-RED),
-  `EPS_MODULES` (módulos del frontend) y `EPS_STATION` (texto del pie de página, opcional).
+- Estación: `EPS_AREA` (área, p. ej. COILS), `EPS_PRODUCTION_LINE` (línea), `EPS_OPERATION` (operación, define los flujos de Node-RED),
+  `EPS_MODULES` (módulos del frontend) y `EPS_STATION` (nombre que muestra la barra superior, opcional).
 - Dispositivos: `<NOMBRE>_HOST` y `<NOMBRE>_PORT` de cada uno, p. ej. `SCANNER_HOST` / `SCANNER_PORT=5100` (ver `.env.example`).
 
 **4. Contraseña del editor y validación**

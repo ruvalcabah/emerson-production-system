@@ -2,6 +2,9 @@
 export function useStation() {
   const { public: config } = useRuntimeConfig()
 
+  /** Área de la planta (EPS_AREA, p. ej. COILS) */
+  const area = computed(() => String(config.area || ''))
+
   /** Operación de esta PC (EPS_OPERATION), primer segmento de todas las rutas */
   const operation = computed(() => String(config.operation || ''))
   const operationTitle = computed(() => (operation.value ? slugToTitle(operation.value) : ''))
@@ -27,5 +30,5 @@ export function useStation() {
     return [config.productionLine, operationTitle.value].filter(Boolean).join(' ')
   })
 
-  return { operation, operationTitle, modules, isModuleEnabled, enabledModules, stationName }
+  return { area, operation, operationTitle, modules, isModuleEnabled, enabledModules, stationName }
 }

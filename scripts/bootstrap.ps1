@@ -133,7 +133,7 @@ foreach ($key in 'NR_HTTP_HOST_PORT', 'NUXT_HOST_PORT', 'MSSQL_PORT', 'PG_HOST_P
 }
 # Estación: la operación define el archivo de flujos (flows-<operación>.json)
 if ($vars['EPS_OPERATION'] -and $vars['EPS_OPERATION'] -notmatch '^[a-z0-9]+(-[a-z0-9]+)*$') {
-    $problems.Add('EPS_OPERATION debe ir en minúsculas con guiones, p. ej. moulding-press')
+    $problems.Add('EPS_OPERATION debe ir en minúsculas con guiones, p. ej. molding-press')
 }
 if ($vars['EPS_MODULES'] -and $vars['EPS_MODULES'] -notmatch '^[a-z0-9-]+(,[a-z0-9-]+)*$') {
     $problems.Add('EPS_MODULES: lista separada por comas, sin espacios, p. ej. pokayoke,andon')

@@ -1,0 +1,27 @@
+# Referencia de la API HTTP de Node-RED (se muestra en /help/api con Scalar).
+# Se mantiene a mano: al agregar o cambiar un endpoint en los flujos, documentarlo aquí.
+openapi: 3.1.0
+info:
+  title: API de Node-RED (EPS)
+  version: 0.1.0
+  description: |
+    Endpoints HTTP que exponen los flujos de Node-RED de la estación.
+    El frontend los llama a través de su proxy `/nodered/...`; desde otras aplicaciones se usan en
+    `http://<EPS_HOSTNAME>:1880/...`.
+
+    Los esquemas de petición y respuesta se completan cuando se definan los flujos (Fase 2).
+servers:
+  - url: /nodered
+    description: Desde el frontend (proxy de Nuxt)
+tags:
+  - name: Pokayoke
+    description: Verificación de material por escaneo
+paths:
+  /bom:
+    post:
+      tags: [Pokayoke]
+      summary: Cargar el BOM de una orden de trabajo
+      description: Pendiente de definir el cuerpo de la petición y la respuesta junto con el flujo.
+      responses:
+        '200':
+          description: BOM recibido

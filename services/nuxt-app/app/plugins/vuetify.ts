@@ -2,7 +2,9 @@ import '@mdi/font/css/materialdesignicons.css'
 import 'vuetify/styles'
 import { createVuetify } from 'vuetify'
 
-// Paleta base (azul Emerson en barra superior, footer y botones principales). Ajustar aquí los colores.
+// Paleta base. Ajustar aquí los colores.
+//   primary: azul Emerson (navegación activa, botones, enlaces)
+//   header:  barra superior          footer: pie en gris Emerson claro (Cool Gray 3) con texto oscuro
 const brand = {
   primary: '#0A2E55',
   secondary: '#E4572E',
@@ -10,6 +12,9 @@ const brand = {
   warning: '#F2A900',
   error: '#D32F2F',
   info: '#1976D2',
+  header: '#0A2E55',
+  'footer': '#C8C9C7',
+  'on-footer': '#1A1C1E',
 }
 
 // Registro de Vuetify; los componentes se importan solos (vite-plugin-vuetify)
@@ -24,7 +29,17 @@ export default defineNuxtPlugin((nuxtApp) => {
         },
         dark: {
           dark: true,
-          colors: { ...brand, primary: '#12406F', background: '#121212', surface: '#1E1E1E' },
+          colors: {
+            ...brand,
+            // Azul de marca aclarado: el navy no contrasta sobre gris oscuro (opción activa, enlaces)
+            primary: '#5C9BE0',
+            header: '#0D2744',
+            // Pie oscuro con texto claro: una franja gris claro deslumbra sobre el tema oscuro
+            'footer': '#3A3D40',
+            'on-footer': '#FFFFFF',
+            background: '#121212',
+            surface: '#1E1E1E',
+          },
         },
       },
     },

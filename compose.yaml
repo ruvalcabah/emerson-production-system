@@ -100,8 +100,9 @@ services:
       TZ: ${TZ}
       # Puerto de Node-RED en la PC, para WebSocket desde el navegador
       NUXT_PUBLIC_NODE_RED_PORT: ${NR_HTTP_HOST_PORT}
-      # Nombre de la estación que se muestra en el footer
+      # Datos de la estación que muestra el frontend (área, línea, operación, estación)
       NUXT_PUBLIC_STATION: ${EPS_STATION:-}
+      NUXT_PUBLIC_AREA: ${EPS_AREA:-}
       NUXT_PUBLIC_PRODUCTION_LINE: ${EPS_PRODUCTION_LINE:-}
       NUXT_PUBLIC_OPERATION: ${EPS_OPERATION:-}
       # Módulos que muestra el frontend en esta PC (separados por coma)

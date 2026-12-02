@@ -7,11 +7,37 @@ Publicado en `http://<pc>:5000` (`NUXT_HOST_PORT`).
 
 Estilo "admin app", responsive (puntos de corte de Vuetify):
 
-| Parte | Componente | Pantalla grande (md+) | Pantalla chica |
+| Parte | Componente | Escritorio (lg+, 1280 px) | Tablet y celular |
 |---|---|---|---|
-| Barra superior | `TheAppBar.vue` | Logo, título, reloj, tema | Sin logo ni reloj |
-| Menú lateral | `TheSidebar.vue` | Oculto; el botón de menú lo abre encima del contenido | Igual |
-| Pie | `TheFooter.vue` | Estación (`EPS_STATION`) y © | Solo © |
+| Barra superior (azul, a todo lo ancho) | `TheAppBar.vue` | Menú, emblema y nombre, estación y área, hora (AM/PM) con día y fecha, y tema | Menú, emblema y tema |
+| Menú lateral | `TheSidebar.vue` | Oculto por defecto; el botón de menú lo muestra junto al contenido (se recuerda) | Se abre encima del contenido y se cierra al navegar |
+| Ruta de navegación | `TheBreadcrumbs.vue` | Operación › … › página actual; cada nivel enlaza a su padre | Igual |
+| Pie (gris Emerson claro, texto oscuro) | `TheFooter.vue` | "Emerson Manufacturing Engineering - Mexicali" y © del año en curso | Igual |
+
+Estado compartido por composables: `useAppNav` (menú), `useThemeMode` (tema), `useClock` (reloj),
+`useBreadcrumbs` (ruta de navegación), `useStationOverview` (datos del inicio, hoy de ejemplo), `useNodeRedHealth` (Node-RED responde), `useScalarColorMode` (tema de `/help/api`) y `useStation` (datos de la PC). Colores en `app/plugins/vuetify.ts`
+(`header`, `footer`, `primary`…); tipografía IBM Plex Sans (`@nuxt/fonts`).
+
+El emblema está en `public/img/emerson-emblem.png` (fondo transparente; el original es `emerson-emblem.jpg`).
+
+## Módulos de Nuxt
+
+| Módulo | Uso |
+|---|---|
+| `@nuxt/content` | Ayuda en `/help` (Markdown de `content/`) |
+| `@scalar/nuxt` | Referencia de la API de Node-RED en `/help/api`; se edita `public/openapi/node-red.yaml` |
+| `@nuxt/fonts` | IBM Plex Sans y Mono, descargadas al compilar y servida por la app |
+| `@nuxt/icon` | `<Icon name="mdi:..." />` con la colección MDI local (Vuetify sigue usando `mdi-...`) |
+| `@nuxt/image` | `<NuxtImg>` (redimensiona y optimiza) |
+| `@vueuse/nuxt` | `useNow`, `useDateFormat`, `useTimeAgo`, `useStorage`… |
+| `sweetalert2` | `useAlert()`: `notify`, `confirm`, `toast` con el tema de la app |
+| `@formkit/auto-animate` | `v-auto-animate` en listas que cambian |
+| `nuxt-charts` | `<LineChart>`, `<BarChart>`, `<DonutChart>`… |
+| `nuxt-qrcode` | Generar y leer códigos QR |
+| `@tresjs/nuxt` | Escenas 3D (three.js) |
+| `nuxt-pdfmake` | `usePDFMake()` para reportes PDF (IBM Plex Sans, sin CDN) |
+
+Todo funciona sin internet en la PC de planta: fuentes, íconos y PDF se incluyen en el build.
 
 ## Rutas
 
@@ -19,9 +45,9 @@ Todo va bajo la operación de la PC (`EPS_OPERATION`):
 
 | Ruta | Página |
 |---|---|
-| `/` | Redirige a `/<operación>` |
-| `/<operación>` (p. ej. `/moulding-press`) | Índice de módulos: tarjetas o lista (se recuerda), con búsqueda |
-| `/<operación>/<módulo>` (p. ej. `/moulding-press/pokayoke`) | Página del módulo |
+| `/` | Inicio: dashboard de la estación (estado actual, métricas del turno, línea de tiempo de estados, módulos y conexiones). Métricas y estados son **datos de ejemplo** (`useStationOverview`) hasta que Node-RED los entregue |
+| `/<operación>` (p. ej. `/molding-press`) | Índice de módulos: tarjetas o lista (se recuerda), con búsqueda |
+| `/<operación>/<módulo>` (p. ej. `/molding-press/pokayoke`) | Página del módulo |
 | `/help/**` | Ayuda y runbook (Markdown de `content/`), común a todas las operaciones |
 
 Solo aparecen los módulos de `EPS_MODULES`; un módulo no activo o una ruta de otra operación redirige al índice.

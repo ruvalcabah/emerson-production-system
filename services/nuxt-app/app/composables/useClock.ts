@@ -1,14 +1,14 @@
-// Reloj de la barra superior: se actualiza cada segundo mientras el componente está montado
-export function useClock(intervalMs = 1000) {
-  const now = ref(new Date())
-  let timer: ReturnType<typeof setInterval> | undefined
+import { useDateFormat, useNow } from '@vueuse/core'
+import { DATE_FORMAT, TIME_FORMAT } from '~/utils/format'
 
-  onMounted(() => {
-    timer = setInterval(() => { now.value = new Date() }, intervalMs)
-  })
-  onBeforeUnmount(() => clearInterval(timer))
+// Reloj (barra superior): hora y fecha por separado; se actualiza cada segundo mientras el componente existe
+export function useClock() {
+  const now = useNow({ interval: 1000 })
+  const time = useDateFormat(now, TIME_FORMAT)
+  const date = useDateFormat(now, DATE_FORMAT)
+  // Día de la semana en español, con mayúscula inicial: "Martes"
+  const weekdayRaw = useDateFormat(now, 'dddd', { locales: 'es-MX' })
+  const weekday = computed(() => weekdayRaw.value.charAt(0).toUpperCase() + weekdayRaw.value.slice(1))
 
-  const formatted = computed(() => formatDateTime(now.value))
-
-  return { now, formatted }
+  return { now, time, date, weekday }
 }

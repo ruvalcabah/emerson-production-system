@@ -1,6 +1,6 @@
 // Módulos y rutas de la aplicación.
 // Las rutas van por operación (EPS_OPERATION): /<operación> es el índice de módulos y
-// /<operación>/<módulo> cada módulo (p. ej. /moulding-press/pokayoke). Las páginas de un módulo van en
+// /<operación>/<módulo> cada módulo (p. ej. /molding-press/pokayoke). Las páginas de un módulo van en
 // app/pages/[operation]/<módulo>/. Solo se muestran los módulos de EPS_MODULES.
 export interface ModuleDefinition {
   /** Identificador del módulo (el mismo que en EPS_MODULES y en la ruta) */

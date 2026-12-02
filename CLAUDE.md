@@ -56,7 +56,7 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
 - Producción: PCs Windows con Docker Desktop; el repo se clona desde git en `C:\emerson-production-system`. Scripts en PowerShell (compatible con 5.1).
 - Los flujos los desarrolla el usuario a mano con ayuda de Claude Web y los importa desde el editor.
   Aquí solo se documentan las variables/config nodes que esos flujos deben usar.
-- Estaciones distintas por PC: `EPS_PRODUCTION_LINE`, `EPS_OPERATION` (flujos `flows-<operación>.json`, compartidos por
+- Estaciones distintas por PC: `EPS_AREA` (área de planta, p. ej. COILS), `EPS_PRODUCTION_LINE`, `EPS_OPERATION` (flujos `flows-<operación>.json`, compartidos por
   todas las líneas con esa operación), `EPS_STATION`, `EPS_MODULES` (módulos del frontend). Dispositivos variables por
   estación (escáner, multímetros, PLC, básculas, torques, HMIs): Node-RED siempre inicia la conexión (el escáner es servidor TCP:
   `tcp in` en modo cliente); cada uno en `.env`
@@ -68,11 +68,19 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
 
 ## Estado
 - Fase 0: aprobada el 2026-11-27.
-- Fase 1 (plataforma): archivos escritos. Servicios: dockhand, node-red, nuxt-app, timescaledb, timescaledb-dbmate.
+- Fase 1 (plataforma): terminada el 2026-12-01. Servicios: dockhand, node-red, nuxt-app, timescaledb, timescaledb-dbmate.
 - 2026-11-30: proyecto renombrado a Emerson Production System (EPS); servicio `nuxt-app` con estructura completa.
   En el commit `8585b4a`. La carpeta local ya se renombró a `emerson-production-system`.
 - 2026-12-01: plataforma corriendo en desarrollo (5 servicios healthy); frontend con rutas por operación; Dockhand y
   TimescaleDB accesibles por nombre de PC; escáner como servidor TCP; ayuda en `/help` con el runbook inicial.
   (`docker compose up --wait` no sirve: trata la salida normal de `timescaledb-dbmate` como falla.)
+- 2026-12-01: **Fase 1 terminada** (decisión del usuario). Frontend: barra azul con menú, marca, estación/área y
+  reloj; menú lateral oculto; breadcrumbs; pie gris claro; inicio `/` como dashboard de la estación (métricas y línea
+  de tiempo de estados con **datos de ejemplo** en `useStationOverview`, se reemplazan en fases siguientes);
+  `/help/api` con Scalar. Operación de ejemplo `molding-press` (no "moulding"); área `EPS_AREA` (p. ej. COILS).
+- Alcance universal: una sola app para todas las estaciones de todas las áreas (Área → Línea → Celda → Operación,
+  ver `docs/Operations Mapping.xlsx`, solo referencia). Se empieza en Coils, una línea.
 - Fase 2 (esquema de negocio): pendiente de aprobación (`docs/02-db-schema-proposal.md`); se hará en una sesión nueva.
+- Fase 2 también: primer arranque de una estación que pide Área, Línea y Operación y se reconfigura (decisión del
+  usuario: se desarrolla más adelante; hoy Node-RED elige `flows-<operación>.json` desde `.env` al arrancar).
 - Fase 3 (runbook): completar las páginas *pendiente* de `services/nuxt-app/content/2.runbook/`.

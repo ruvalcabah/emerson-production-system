@@ -1,15 +1,23 @@
 <script setup lang="ts">
-import { useDisplay } from 'vuetify'
+import { useNow } from '@vueuse/core'
 
-const { stationName } = useStation()
-const { smAndUp } = useDisplay()
-const year = new Date().getFullYear()
+// Año en curso: se revisa cada minuto (cambia solo en Año Nuevo aunque la pantalla siga abierta)
+const now = useNow({ interval: 60_000 })
+const year = computed(() => now.value.getFullYear())
 </script>
 
 <template>
-  <v-footer app color="primary" class="text-body-medium px-4 py-2">
-    <span v-if="smAndUp">{{ stationName || 'Emerson Production System' }}</span>
+  <!-- Pie en gris Emerson claro con texto oscuro -->
+  <v-footer app color="footer" height="36" class="footer px-4">
+    <span class="text-truncate">Emerson Manufacturing Engineering - Mexicali</span>
     <v-spacer />
-    <span>&copy; {{ year }} Manufacturing Execution System</span>
+    <span class="text-no-wrap ms-2">&copy; {{ year }}, made by HMRE</span>
   </v-footer>
 </template>
+
+<style scoped>
+.footer {
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+</style>

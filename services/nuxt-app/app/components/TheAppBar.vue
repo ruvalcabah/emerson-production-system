@@ -1,56 +1,56 @@
 <script setup lang="ts">
 import { useDisplay } from 'vuetify'
-import { useAppStore } from '~/stores/app'
 
-const props = defineProps<{ title: string, shortTitle?: string }>()
-const emit = defineEmits<{ toggleNav: [] }>()
-
-const appStore = useAppStore()
-const { width, smAndUp, mdAndUp } = useDisplay()
-
-// Alto de la barra: 72px escritorio, 64px tablet, 56px celular (el logo se ajusta en el CSS)
-const barHeight = computed(() => (mdAndUp.value ? 72 : smAndUp.value ? 64 : 56))
-const { formatted } = useClock()
-
-// En celulares muy angostos el título completo no cabe: se usa la versión corta
-const displayTitle = computed(() => (width.value < 400 && props.shortTitle ? props.shortTitle : props.title))
-
-// Switch de tema: activado = oscuro
-const isDark = computed({
-  get: () => appStore.theme === 'dark',
-  set: (value: boolean) => appStore.setTheme(value ? 'dark' : 'light'),
-})
+const { mdAndUp } = useDisplay()
+const { open: navOpen, toggle: toggleNav } = useAppNav()
+const { isDark } = useThemeMode()
+const { time, date, weekday } = useClock()
+const { stationName, area } = useStation()
 </script>
 
 <template>
-  <v-app-bar color="primary" :height="barHeight" flat>
-    <v-app-bar-nav-icon @click="emit('toggleNav')" />
-
-    <!-- Logo en su proporción natural sobre fondo blanco, como en las apps ANDON.
-         ?v= fuerza a recargarlo cuando cambia el archivo (el navegador lo guarda en caché) -->
-    <div v-if="smAndUp" class="logo-box mx-2">
-      <img src="/img/emerson-logo.svg?v=2" alt="Emerson" class="logo">
-    </div>
-    <v-divider v-if="smAndUp" vertical class="mx-3 my-3 border-opacity-25" />
-
-    <v-app-bar-title>
-      <span class="app-title" :title="title">{{ displayTitle }}</span>
-    </v-app-bar-title>
-
-    <!-- Estado de dispositivos (lo agregan los módulos), reloj (desde escritorio) y tema -->
-    <slot name="status" />
-    <v-chip
-      v-if="mdAndUp"
-      class="font-mono mx-2"
-      variant="tonal"
-      label
-      size="large"
+  <!-- Azul Emerson a todo lo ancho: menú, marca, estación, reloj y tema (la página actual va en la ruta de navegación) -->
+  <v-app-bar color="header" flat height="64">
+    <v-btn
+      icon
+      variant="text"
+      class="menu-btn ms-1"
+      :aria-label="navOpen ? 'Ocultar menú' : 'Mostrar menú'"
+      :aria-expanded="navOpen"
+      @click="toggleNav"
     >
-      {{ formatted }}
-    </v-chip>
+      <v-icon icon="mdi-menu" />
+    </v-btn>
+
+    <!-- Marca: emblema sobre placa blanca (los listones azules se pierden sobre el azul de la barra) -->
+    <NuxtLink :to="'/'" class="brand ms-1" aria-label="Inicio">
+      <span class="brand__plate">
+        <NuxtImg src="/img/emerson-emblem.png" alt="" height="36" class="brand__emblem" />
+      </span>
+      <span v-if="mdAndUp" class="brand__text">
+        <span class="brand__name">Emerson</span>
+        <span class="brand__product">Production System</span>
+      </span>
+    </NuxtLink>
+
+    <v-spacer />
+
+    <!-- Estado de dispositivos (lo agregan los módulos); estación y reloj en dos líneas (desde escritorio) -->
+    <slot name="status" />
+    <template v-if="mdAndUp">
+      <div class="info-block info-block--end station">
+        <span class="info-block__main text-truncate">{{ stationName }}</span>
+        <span v-if="area" class="info-block__sub">Área {{ area }}</span>
+      </div>
+      <v-divider vertical class="mx-4 my-3 border-opacity-25" />
+      <div class="info-block info-block--end me-4">
+        <time class="info-block__main clock">{{ time }}</time>
+        <span class="info-block__sub">{{ weekday }} {{ date }}</span>
+      </div>
+    </template>
     <v-switch
       v-model="isDark"
-      class="theme-switch mx-2"
+      class="theme-switch me-3"
       inset
       size="x-small"
       hide-details
@@ -63,63 +63,112 @@ const isDark = computed({
 </template>
 
 <style scoped>
-/* Caja blanca ajustada al logo (no cuadrada) */
-.logo-box {
+/* El botón de menú no se encoge ni se desplaza: siempre en la barra, a la izquierda */
+.menu-btn {
   flex: 0 0 auto;
-  background: #fff;
-  border-radius: 6px;
-  padding: 6px 12px;
+}
+
+.brand {
   display: flex;
   align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+  flex: 0 0 auto;
 }
 
-/* Logo en su proporción natural (1901 x 856, ~2.2:1): el ancho se calcula a partir del alto.
-   48px de alto en escritorio (barra de 72px) y 36px en tablet (barra de 64px). */
-.logo {
+.brand:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-on-header));
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.brand__plate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.brand__emblem {
   display: block;
-  height: 48px;
+  height: 36px;
   width: auto;
-  aspect-ratio: 1901 / 856;
 }
 
-@media (max-width: 959px) {
-  .logo {
-    height: 36px;
-  }
-}
-
-/* Tamaño fluido según el ancho de pantalla: 1rem en celular, hasta 1.625rem en escritorio.
-   Si aun así no cabe, se corta con "…" */
-.app-title {
-  display: block;
-  font-size: clamp(1rem, 0.5rem + 1.35vw, 1.625rem);
-  font-weight: 700;
-  line-height: 1.2;
+.brand__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.font-mono {
-  font-family: 'Roboto Mono', Consolas, monospace;
+.brand__name {
+  font-size: 1.375rem;
+  font-weight: 700;
 }
 
-/* Switch de tema compacto, con colores de la app sobre el azul de la barra */
+.brand__product {
+  font-size: 1.0625rem;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+/* Bloques de dos líneas a la derecha: dato principal arriba, detalle abajo, alineados a la derecha */
+.info-block {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.info-block--end {
+  align-items: flex-end;
+  text-align: end;
+}
+
+.info-block__main {
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.info-block__sub {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
+.station {
+  max-width: 320px;
+}
+
+/* Reloj con cifras de ancho fijo: no "baila" al cambiar los segundos */
+.clock {
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Switch de tema compacto sobre el azul de la barra */
 .theme-switch {
   flex: 0 0 auto;
 }
 
-/* Riel: blanco translúcido; un poco más visible cuando está activo (tema oscuro) */
 .theme-switch :deep(.v-switch__track) {
-  background-color: rgba(255, 255, 255, 0.22);
+  background-color: rgba(255, 255, 255, 0.25);
   opacity: 1;
 }
 
 .theme-switch :deep(.v-selection-control--dirty .v-switch__track) {
-  background-color: rgba(255, 255, 255, 0.4);
+  background-color: rgba(255, 255, 255, 0.45);
 }
 
-/* Círculo blanco: sol ámbar en tema claro, luna azul de la app en tema oscuro */
+/* Círculo blanco: sol ámbar en tema claro, luna azul en tema oscuro */
 .theme-switch :deep(.v-switch__thumb) {
   background-color: #fff;
   color: rgb(var(--v-theme-warning));
@@ -127,6 +176,6 @@ const isDark = computed({
 }
 
 .theme-switch :deep(.v-selection-control--dirty .v-switch__thumb) {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-header));
 }
 </style>

@@ -1,47 +1,31 @@
-// WebSocket directo a Node-RED (nodo "websocket in/out" con la ruta indicada).
-// Se reconecta solo y cierra la conexión al desmontar el componente.
-// Ejemplo: const { data, status, send } = useNodeRedSocket('/ws/scan')
+import { useWebSocket } from '@vueuse/core'
+
+// WebSocket directo a Node-RED (nodo "websocket in/out" con la ruta indicada), sobre useWebSocket de VueUse:
+// se reconecta solo, guarda los envíos mientras no hay conexión y cierra al desmontar el componente.
+// Ejemplo: const { data, status, send } = useNodeRedSocket<ScanEvent>('/ws/scan')
 export function useNodeRedSocket<T = unknown>(path: string, reconnectMs = 3000) {
   const { public: config } = useRuntimeConfig()
-  const data = ref<T | null>(null)
-  const status = ref<NodeRedSocketStatus>('connecting')
+  const protocol = location.protocol === 'https:' ? 'wss' : 'ws'
+  const route = path.startsWith('/') ? path : `/${path}`
 
-  let socket: WebSocket | null = null
-  let retry: ReturnType<typeof setTimeout> | undefined
-  let stopped = false
+  const socket = useWebSocket<string>(`${protocol}://${location.hostname}:${config.nodeRedPort}${route}`, {
+    autoReconnect: { delay: reconnectMs },
+  })
 
-  function connect() {
-    const protocol = location.protocol === 'https:' ? 'wss' : 'ws'
-    const route = path.startsWith('/') ? path : `/${path}`
-    status.value = 'connecting'
-    socket = new WebSocket(`${protocol}://${location.hostname}:${config.nodeRedPort}${route}`)
+  // Node-RED suele enviar JSON; si no lo es, se entrega el texto tal cual
+  const data = computed<T | null>(() => {
+    const raw = socket.data.value
+    if (raw == null) return null
+    try { return JSON.parse(raw) as T }
+    catch { return raw as T }
+  })
 
-    socket.onopen = () => { status.value = 'open' }
-    socket.onmessage = (event) => {
-      // Node-RED suele enviar JSON; si no lo es, se entrega el texto tal cual
-      try { data.value = JSON.parse(event.data) as T }
-      catch { data.value = event.data as T }
-    }
-    socket.onclose = () => {
-      status.value = 'closed'
-      if (!stopped) retry = setTimeout(connect, reconnectMs)
-    }
-  }
+  const statusMap = { OPEN: 'open', CONNECTING: 'connecting', CLOSED: 'closed' } as const
+  const status = computed<NodeRedSocketStatus>(() => statusMap[socket.status.value])
 
   function send(payload: unknown) {
-    if (socket?.readyState === WebSocket.OPEN) {
-      socket.send(typeof payload === 'string' ? payload : JSON.stringify(payload))
-    }
+    socket.send(typeof payload === 'string' ? payload : JSON.stringify(payload))
   }
 
-  function close() {
-    stopped = true
-    clearTimeout(retry)
-    socket?.close()
-  }
-
-  onMounted(connect)
-  onBeforeUnmount(close)
-
-  return { data, status, send, close }
+  return { data, status, send, close: socket.close }
 }

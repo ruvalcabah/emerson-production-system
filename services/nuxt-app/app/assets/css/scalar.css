@@ -1,0 +1,97 @@
+/*
+ * Referencia de la API (Scalar, /help/api): colores de EPS y un solo tema, el de la app.
+ * Scalar marca el modo con las clases light-mode / dark-mode del <body> (useScalarColorMode las sincroniza).
+ * El selector body.* gana a los temas de Scalar sin depender del orden de carga.
+ */
+
+body.light-mode {
+  --scalar-background-1: #ffffff;
+  --scalar-background-2: #f5f6f8;
+  --scalar-background-3: #e6e9ee;
+  --scalar-border-color: #dde1e7;
+  --scalar-color-1: #1a1c1e;
+  --scalar-color-2: #50555c;
+  --scalar-color-3: #7a8089;
+  --scalar-color-accent: #0a2e55;
+  --scalar-background-accent: #0a2e5514;
+  --scalar-button-1: #0a2e55;
+  --scalar-button-1-hover: #14406f;
+  --scalar-button-1-color: #ffffff;
+}
+
+body.dark-mode {
+  --scalar-background-1: #1e1e1e;
+  --scalar-background-2: #262626;
+  --scalar-background-3: #303030;
+  --scalar-border-color: #3a3a3a;
+  --scalar-color-1: #f2f2f2;
+  --scalar-color-2: #c4c7cc;
+  --scalar-color-3: #9a9ea5;
+  --scalar-color-accent: #5c9be0;
+  --scalar-background-accent: #5c9be01f;
+  --scalar-button-1: #5c9be0;
+  --scalar-button-1-hover: #7bb0ea;
+  --scalar-button-1-color: #0d1b2a;
+}
+
+/*
+ * Scalar dibuja el ejemplo de petición (curl…) siempre con sus propios colores oscuros (clase dark-mode fija en el
+ * componente): en tema claro quedaba oscuro y en tema oscuro con otro tono que los demás cuadros.
+ * "inherit" copia el valor del contenedor (el tema actual de la página) en lugar del que fija .dark-mode.
+ */
+body .dark-mode,
+body .request-card-footer {
+  color-scheme: inherit;
+  --scalar-background-1: inherit;
+  --scalar-background-2: inherit;
+  --scalar-background-3: inherit;
+  --scalar-background-accent: inherit;
+  --scalar-background-alert: inherit;
+  --scalar-background-danger: inherit;
+  --scalar-border-color: inherit;
+  --scalar-button-1: inherit;
+  --scalar-button-1-color: inherit;
+  --scalar-button-1-hover: inherit;
+  --scalar-color-1: inherit;
+  --scalar-color-2: inherit;
+  --scalar-color-3: inherit;
+  --scalar-color-accent: inherit;
+  --scalar-color-blue: inherit;
+  --scalar-color-danger: inherit;
+  --scalar-color-green: inherit;
+  --scalar-color-orange: inherit;
+  --scalar-color-purple: inherit;
+  --scalar-color-query: inherit;
+  --scalar-color-red: inherit;
+  --scalar-color-yellow: inherit;
+  --scalar-hl-added: inherit;
+  --scalar-hl-builtin: inherit;
+  --scalar-hl-comment: inherit;
+  --scalar-hl-declaration: inherit;
+  --scalar-hl-doc: inherit;
+  --scalar-hl-function: inherit;
+  --scalar-hl-invalid: inherit;
+  --scalar-hl-keyword: inherit;
+  --scalar-hl-literal: inherit;
+  --scalar-hl-muted: inherit;
+  --scalar-hl-punctuation: inherit;
+  --scalar-hl-removed: inherit;
+  --scalar-hl-string: inherit;
+  --scalar-hl-type: inherit;
+  --scalar-lifted-brightness: inherit;
+  --scalar-link-color: inherit;
+  --scalar-link-color-hover: inherit;
+  --scalar-scrollbar-color: inherit;
+  --scalar-scrollbar-color-active: inherit;
+  --scalar-shadow-1: inherit;
+  --scalar-shadow-2: inherit;
+  --scalar-text-decoration-color: inherit;
+  --scalar-text-decoration-color-hover: inherit;
+  --scalar-tooltip-background: inherit;
+  --scalar-tooltip-color: inherit;
+}
+
+/* Pie del índice de Scalar: "Powered by Scalar" (enlace externo) y su switch de tema; el tema lo controla la app */
+.darklight-reference {
+  display: none !important;
+}

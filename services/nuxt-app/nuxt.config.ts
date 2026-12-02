@@ -19,7 +19,7 @@ const devPublicOrigins = devPublicPort
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-30',
 
-  // SPA: interfaz de planta con estado persistido en localStorage; no requiere SSR
+  // SPA: interfaz de planta con preferencias persistidas (cookie "app"); no requiere SSR
   ssr: false,
 
   app: {
@@ -29,12 +29,22 @@ export default defineNuxtConfig({
     },
   },
 
-  css: ['~/assets/css/main.scss'],
+  css: ['~/assets/css/main.scss', '~/assets/css/scalar.css'],
 
   modules: [
     '@nuxt/eslint',
     // Documentación / ayuda: Markdown en content/, publicado en /help
     '@nuxt/content',
+    '@nuxt/fonts', // tipografía local (IBM Plex Sans / Mono)
+    '@nuxt/icon', // <Icon> de Iconify
+    '@nuxt/image', // <NuxtImg> optimiza imágenes
+    '@vueuse/nuxt', // composables de VueUse (useNow, useDateFormat, useStorage…)
+    '@formkit/auto-animate/nuxt', // directiva v-auto-animate
+    'nuxt-charts', // gráficas (<LineChart>, <BarChart>, <DonutChart>…)
+    'nuxt-qrcode', // generar y leer códigos QR
+    '@tresjs/nuxt', // escenas 3D (TresJS / three.js)
+    'nuxt-pdfmake', // reportes PDF (usePDFMake)
+    '@scalar/nuxt', // referencia de la API de Node-RED en /help/api
     '@pinia/nuxt',
     'pinia-plugin-persistedstate/nuxt',
     // Vuetify con importación automática de componentes y variables SASS propias
@@ -52,6 +62,50 @@ export default defineNuxtConfig({
   content: {
     // SQLite incluido en Node 24 (node:sqlite): sin módulos nativos que compilar en la imagen
     experimental: { sqliteConnector: 'native' },
+  },
+
+  // Tipografía: se descarga al compilar y se sirve desde la app (las PCs de planta no dependen de internet)
+  fonts: {
+    families: [
+      // IBM Plex Sans: diseñada para interfaces técnicas, trazo firme y cifras de ancho fijo (reloj, cantidades)
+      { name: 'IBM Plex Sans', provider: 'google', weights: [400, 500, 600, 700], global: true },
+      { name: 'IBM Plex Mono', provider: 'google', weights: [400, 500], global: true },
+      // Fuente de íconos de Vuetify: ya viene en @mdi/font, no se busca en ningún proveedor.
+      // @nuxt/fonts 1.2.0 lee mal el atajo "font: normal normal normal 24px/1 ..." del CSS de MDI y toma todo
+      // como nombre de familia: se excluyen ambos nombres para que el build no falle
+      { name: 'Material Design Icons', provider: 'none' },
+      { name: 'normal normal normal 24px Material Design Icons', provider: 'none' },
+    ],
+  },
+
+  // Íconos (<Icon name="mdi:..." />): colección MDI incluida en el servidor, sin consultar la API de Iconify
+  icon: {
+    serverBundle: { collections: ['mdi'] },
+    fallbackToApi: false,
+  },
+
+  // PDF: usa IBM Plex Sans de @nuxt/fonts (sin CDN)
+  pdfmake: {
+    fonts: { nuxtFonts: true, useDefaultRoboto: false },
+  },
+
+  // Referencia de la API HTTP de Node-RED (OpenAPI en public/openapi/), dentro de la ayuda
+  scalar: {
+    url: '/openapi/node-red.yaml',
+    pathRouting: { basePath: '/help/api' },
+    layout: 'default',
+    withDefaultFonts: false,
+    hideClientButton: true,
+    devtools: false,
+    // Tema base de Scalar con los colores de EPS (assets/css/scalar.css). Claro u oscuro según el switch de la app:
+    // se oculta el de Scalar (useScalarColorMode). Sin funciones en la nube (herramientas, IA, MCP)
+    theme: 'default',
+    darkMode: false,
+    hideDarkModeToggle: true,
+    showDeveloperTools: 'never',
+    agent: { disabled: true },
+    mcp: { disabled: true },
+    metaData: { title: 'API de Node-RED · EPS' },
   },
 
   build: {
@@ -79,7 +133,8 @@ export default defineNuxtConfig({
       // Puerto de Node-RED en la PC, para WebSocket directo desde el navegador
       // (se sobrescribe con NUXT_PUBLIC_NODE_RED_PORT)
       nodeRedPort: '1880',
-      // Estación de esta PC (NUXT_PUBLIC_STATION / _PRODUCTION_LINE / _OPERATION, desde EPS_* en .env)
+      // Estación de esta PC (NUXT_PUBLIC_AREA / _STATION / _PRODUCTION_LINE / _OPERATION, desde EPS_* en .env)
+      area: '',
       station: '',
       productionLine: '',
       operation: '',

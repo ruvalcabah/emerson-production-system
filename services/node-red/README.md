@@ -63,9 +63,9 @@ Nodos base: `node-red-contrib-mssql-plus@0.13.1`, `node-red-contrib-postgresql@0
 
 ## Flujos por operación
 
-Cada PC carga `flows-<EPS_OPERATION>.json` (p. ej. `flows-moulding-press.json`). Todas las líneas con la misma
+Cada PC carga `flows-<EPS_OPERATION>.json` (p. ej. `flows-molding-press.json`). Todas las líneas con la misma
 operación comparten ese archivo; lo propio de cada línea o estación se lee de `.env`
-(`${EPS_PRODUCTION_LINE}`, `${EPS_STATION}`, IPs de dispositivos). Una operación nueva solo necesita su valor de
+(`${EPS_AREA}`, `${EPS_PRODUCTION_LINE}`, `${EPS_STATION}`, IPs de dispositivos). Una operación nueva solo necesita su valor de
 `EPS_OPERATION`: Node-RED arranca con flujos vacíos y crea el archivo al hacer deploy.
 
 ## Conectividad

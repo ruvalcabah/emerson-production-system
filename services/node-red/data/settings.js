@@ -35,7 +35,7 @@ const adminPasswordHash = requireEnv(
 const stationOperation = requireEnv(
     'EPS_OPERATION',
     (v) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v),
-    'Debe ser un identificador en minúsculas con guiones, p. ej. moulding-press.'
+    'Debe ser un identificador en minúsculas con guiones, p. ej. molding-press.'
 );
 
 const validLogLevels = ['fatal', 'error', 'warn', 'info', 'debug', 'trace'];

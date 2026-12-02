@@ -3,7 +3,7 @@
 import { useAppStore } from '~/stores/app'
 
 const appStore = useAppStore()
-const { operation, operationTitle, enabledModules, stationName } = useStation()
+const { operation, enabledModules } = useStation()
 
 const search = ref('')
 const filteredModules = computed(() => {
@@ -17,16 +17,14 @@ const filteredModules = computed(() => {
 
 <template>
   <div>
-    <!-- Encabezado: operación, número de módulos y estación -->
+    <!-- Encabezado: la operación ya está en la barra superior -->
     <div class="d-flex flex-wrap align-center ga-3 mb-4">
-      <v-icon icon="mdi-view-module-outline" size="28" />
       <h1 class="text-headline-small font-weight-bold">
-        {{ operationTitle }}
+        Módulos
       </h1>
       <v-chip size="small" label>
         {{ enabledModules.length }}
       </v-chip>
-      <span class="text-medium-emphasis">{{ stationName }}</span>
     </div>
 
     <!-- Barra: búsqueda y cambio de vista -->
@@ -60,7 +58,7 @@ const filteredModules = computed(() => {
     />
 
     <!-- Vista de tarjetas: 1 columna en celular, 2 en tablet, 3 en escritorio -->
-    <v-row v-else-if="appStore.modulesView === 'cards'">
+    <v-row v-else-if="appStore.modulesView === 'cards'" v-auto-animate>
       <v-col v-for="definition in filteredModules" :key="definition.id" cols="12" sm="6" lg="4">
         <!-- Toda la tarjeta es el enlace al módulo -->
         <v-card
@@ -101,7 +99,7 @@ const filteredModules = computed(() => {
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody v-auto-animate>
           <!-- Toda la fila abre el módulo -->
           <tr
             v-for="definition in filteredModules"

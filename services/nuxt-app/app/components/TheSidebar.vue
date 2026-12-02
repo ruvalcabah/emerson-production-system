@@ -1,15 +1,16 @@
 <script setup lang="ts">
-// Menú lateral: oculto por defecto en cualquier pantalla; el botón de menú de la barra lo abre encima del
-// contenido. Se cierra al elegir una opción, al dar clic fuera o con el mismo botón.
-const open = defineModel<boolean>({ default: false })
+// Menú lateral, oculto por defecto: el botón de menú de la barra lo muestra.
+// Escritorio: junto al contenido. Tablet y celular: encima del contenido (se cierra al navegar o al dar clic fuera).
+const { open, isDesktop } = useAppNav()
+const { operation, enabledModules } = useStation()
 
-const { operation, operationTitle, enabledModules } = useStation()
-
-// Índice de módulos de la operación + módulos activos en esta PC
+// Inicio, índice de módulos y módulos activos en esta PC
 const items = computed<NavItem[]>(() => {
-  if (!operation.value) return []
+  const home: NavItem = { title: 'Inicio', icon: 'mdi-home-outline', to: '/' }
+  if (!operation.value) return [home]
   return [
-    { title: operationTitle.value, icon: 'mdi-view-module-outline', to: operationPath(operation.value) },
+    home,
+    { title: 'Módulos', icon: 'mdi-view-dashboard-outline', to: operationPath(operation.value) },
     ...enabledModules.value.map(definition => ({
       title: definition.title,
       icon: definition.icon,
@@ -17,23 +18,44 @@ const items = computed<NavItem[]>(() => {
     })),
   ]
 })
-const homePath = computed(() => (operation.value ? operationPath(operation.value) : '/'))
+// Inicio e índice de módulos se marcan solo en su ruta exacta (no en las páginas debajo de ellos)
+const exactPaths = computed(() => ['/', ...(operation.value ? [operationPath(operation.value)] : [])])
 </script>
 
 <template>
-  <v-navigation-drawer v-model="open" temporary>
-    <v-list nav density="comfortable">
+  <v-navigation-drawer v-model="open" :temporary="!isDesktop" width="256" class="sidebar">
+    <v-list nav density="comfortable" color="primary" class="pa-3">
       <v-list-item
         v-for="item in items"
         :key="item.to"
         :to="item.to"
         :prepend-icon="item.icon"
         :title="item.title"
-        :exact="item.to === homePath"
-        @click="open = false"
+        :exact="exactPaths.includes(item.to)"
+        rounded="lg"
       />
-      <v-divider class="my-2" />
-      <v-list-item :to="helpPath" prepend-icon="mdi-help-circle-outline" title="Ayuda" @click="open = false" />
     </v-list>
+
+    <template #append>
+      <v-list nav density="comfortable" color="primary" class="pa-3">
+        <v-list-item :to="helpPath" prepend-icon="mdi-help-circle-outline" title="Ayuda" rounded="lg" />
+      </v-list>
+    </template>
   </v-navigation-drawer>
 </template>
+
+<style scoped>
+.sidebar {
+  border-inline-end: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+
+/* Opciones del menú: texto legible y el ícono cerca de su texto */
+.sidebar :deep(.v-list-item-title) {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.sidebar :deep(.v-list-item__spacer) {
+  width: 14px;
+}
+</style>

@@ -24,7 +24,7 @@ Estado: aprobada (Fase 0, 2026-11-27), con los ajustes de la tabla "Cambios post
 | Dockhand | Servicio en `127.0.0.1:3000` | Puerto 3000 en todas las interfaces (acceso por nombre de la PC) con autenticación obligatoria |
 | Migraciones | `YYYYMMDDHHMMSS_*.sql` | `NNN_*.sql` |
 | Nombre del proyecto | `work-order-pokayoke` / `wo-pokayoke` | Directorio `emerson-production-system`; `eps` en compose, volúmenes y base. Base de un MES; la verificación por escaneo es el primer módulo |
-| Estaciones | Una sola configuración | `EPS_PRODUCTION_LINE`, `EPS_OPERATION` (flujos `flows-<operación>.json` compartidos por todas las líneas con esa operación), `EPS_STATION`, `EPS_MODULES` (módulos del frontend) |
+| Estaciones | Una sola configuración | `EPS_AREA`, `EPS_PRODUCTION_LINE`, `EPS_OPERATION` (flujos `flows-<operación>.json` compartidos por todas las líneas con esa operación), `EPS_STATION`, `EPS_MODULES` (módulos del frontend) |
 | Dispositivos | Escáner como listener (`tcp in` server) en 5100 publicado | Node-RED siempre inicia la conexión: `<NOMBRE>_HOST`/`<NOMBRE>_PORT` en `.env` (5n00: escáner 5100); sin puertos publicados |
 | Frontend en desarrollo | — | `compose.dev.yaml`: `nuxt-app` con `nuxt dev`, código montado, `node_modules` en volumen y detección de cambios por sondeo |
 | Frontend | — | Servicio `nuxt-app` (Nuxt 4 + Vuetify 4 + Pinia persisted state), build de producción, puerto 5000, datos vía Node-RED |
@@ -195,7 +195,7 @@ emerson-production-system/
 COMPOSE_PROJECT_NAME, TZ
 NUXT_HOST_PORT
 NR_HTTP_HOST_PORT, NR_LOG_LEVEL, NR_CREDENTIAL_SECRET, NR_ADMIN_USER, NR_ADMIN_PASSWORD_HASH ('...' en comillas simples)
-EPS_PRODUCTION_LINE, EPS_OPERATION, EPS_STATION, EPS_MODULES
+EPS_AREA, EPS_PRODUCTION_LINE, EPS_OPERATION, EPS_STATION, EPS_MODULES
 <NOMBRE>_HOST, <NOMBRE>_PORT por dispositivo (p. ej. SCANNER_HOST, SCANNER_PORT=5100)
 MSSQL_HOST, MSSQL_PORT, MSSQL_DATABASE, MSSQL_USER, MSSQL_PASSWORD
 POSTGRES_USER, POSTGRES_PASSWORD, PG_DATABASE, PG_HOST_PORT

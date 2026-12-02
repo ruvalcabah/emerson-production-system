@@ -13,3 +13,8 @@ body {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+// Títulos de tarjeta con más peso que el texto (Vuetify 4 los deja en 400)
+.v-card-title {
+  font-weight: 600;
+}
