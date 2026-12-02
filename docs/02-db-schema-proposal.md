@@ -280,10 +280,16 @@ Todas reciben `p_station`, `p_hostname` y opcionalmente `p_event_id`/`p_ts`; dev
 
 ## 6. Carga inicial del catálogo
 
-Mientras no exista el módulo de administración ni la sincronización, `master.*` se llena con un archivo de semillas
-(idempotente con `ON CONFLICT … DO UPDATE`), que corre `bootstrap.ps1` o un script aparte. No es migración: los
-datos cambian, la estructura no. El contenido (nombres de líneas, moldes) no va en claro en el repo público: se
-versiona cifrado como `secrets/site.env.enc` (entrega aparte).
+Mientras no exista el módulo de administración ni la sincronización, `master.*` se llena con `secrets/catalog.sql`
+(idempotente con `ON CONFLICT … DO UPDATE`; no borra), versionado cifrado como `secrets/catalog.sql.enc` y cargado
+con `scripts/load-catalog.ps1`. No es migración: los datos cambian, la estructura no.
+
+Contenido inicial (2026-12-02), generado desde `docs/Operations Mapping.xlsx` (evolucionará):
+- 3 áreas (`VALVE-ASSEMBLY`, `TESCOM`, `COILS`), 23 líneas (`<ÁREA>-<LÍNEA>`, p. ej. `COILS-M6`), 34 celdas.
+  Línea sin celdas en el Mapping ⇒ una celda `<LÍNEA>-GENERAL`.
+- 14 operaciones: 12 de producción del Mapping + 2 de soporte (`mold-inventory-control`, `shifts-management`) en la
+  línea `COILS-OPERATIONS`. `master.line_operation` (migración 006) guarda qué operaciones tiene cada línea y su orden.
+- **Pendientes:** estaciones (convención de `station_id`), moldes con sus partes y turnos base de Coils.
 
 ## 7. Migraciones previstas
 
@@ -294,6 +300,7 @@ versiona cifrado como `secrets/site.env.enc` (entrega aparte).
 | `003_master_molds.sql` | `master.mold`, `master.mold_part` |
 | `004_event_tables.sql` | Esquema `event`: hypertables, BOM copiado, índices |
 | `005_local_state.sql` | Esquema `local`: contexto, cavidades, funciones y vistas |
+| `006_master_line_operation.sql` | `master.line_operation`: operaciones de cada línea |
 
 Cada una con `-- migrate:up` y `-- migrate:down`. Las funciones van en su propia migración si crecen.
 

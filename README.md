@@ -70,13 +70,22 @@ Construye las imágenes de Node-RED y del frontend y levanta todos los servicios
 Antes del primer build de producción del frontend hace falta `package-lock.json` en `services/nuxt-app`: se genera
 al levantarlo una vez en modo desarrollo (ver [services/nuxt-app/README.md](services/nuxt-app/README.md)).
 
-**6. Verificar**
+**6. Cargar el catálogo de planta**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\load-catalog.ps1
+```
+
+Descifra `secrets\catalog.sql.enc` (misma frase) y carga áreas, líneas, celdas y operaciones en la base local.
+Idempotente: repetirlo tras cada cambio del catálogo.
+
+**7. Verificar**
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1
 ```
 
-**7. Acceso desde la intranet**
+**8. Acceso desde la intranet**
 
 Para abrir el frontend y el editor desde otras PCs (`http://<EPS_HOSTNAME>:5000` y `:1880`), en PowerShell como administrador:
 
@@ -84,7 +93,7 @@ Para abrir el frontend y el editor desde otras PCs (`http://<EPS_HOSTNAME>:5000`
 New-NetFirewallRule -DisplayName "EPS" -Direction Inbound -Protocol TCP -LocalPort 5000,1880,3000,5432 -Action Allow
 ```
 
-**8. Importar los flujos**
+**9. Importar los flujos**
 
 Abrir `http://localhost:1880` e importar los flujos. Los valores de los config nodes están en
 [services/node-red/README.md](services/node-red/README.md).
