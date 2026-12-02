@@ -114,9 +114,56 @@ Abrir `http://localhost:1880` e importar los flujos. Los valores de los config n
 
 `.env` no va en git. Guárdelo aparte: sin `NR_CREDENTIAL_SECRET` no se pueden descifrar las credenciales respaldadas.
 
+## Hoja de ruta (módulos MES)
+
+Lista para evaluar y priorizar. Ninguno de los módulos "por evaluar" está aprobado: cada uno pasa por su propia
+propuesta (esquema, contrato con Node-RED y pantallas) antes de construirse. Criterio general: mantener el alcance
+lo más sencillo posible y no duplicar lo que ya resuelve el ERP.
+
+### Construido o en curso (Fase 2)
+
+| Módulo | Estado |
+|---|---|
+| Catálogo de planta (área → línea → celda → operación → estación) | Esquema y carga inicial desde el Operations Mapping |
+| BOM: consulta del BOM extendido y visor consolidado por número de parte final | Frontend y esquema listos; flujos de Node-RED en desarrollo (`docs/03`) |
+| Andon de producción: orden activa, ciclos, scrap, molde y cavidades | Frontend y esquema listos; flujos en desarrollo |
+| Sesión: operador por defecto, admin con permisos superiores | Listo |
+
+### Por evaluar
+
+| Módulo | Qué haría | Depende de | Complejidad | Notas |
+|---|---|---|---|---|
+| **Administración** | Altas y cambios de turnos, líneas, celdas, estaciones y moldes desde la app | Catálogo, sesión de admin | Media | Turnos desde *Coils/Operations/Shifts Management*: base fija + extensiones por tiempo extra |
+| **Moldes** | Catálogo de dados (cavidades, partes que corren, características) | Catálogo | Baja–media | Las partes por molde requieren un análisis del item master |
+| **Andon de moldes** | Inventario de dados, ciclos acumulados, estación donde están montados y estatus | Moldes, base central | Media | *Coils/Operations/Mold Inventory Control*; el total de ciclos solo existe en la central |
+| **Paros y causas** | Registrar paros con motivo de catálogo; disponibilidad | Andon, turnos | Baja | Siguiente paso natural de Andon |
+| **Estados de la estación** | Línea de tiempo real (produciendo, espera, paro, cambio de modelo) | Andon, PLC | Media | Hoy el dashboard muestra datos de ejemplo |
+| **OEE / KPIs** | Disponibilidad, desempeño y calidad por turno, estación y línea | Paros, producción, tiempo de ciclo estándar | Media | |
+| **Pokayoke** | Verificación de material por escaneo contra el BOM; interlock con el PLC | BOM, escáner, PLC | Media | La señal de interlock la envía Node-RED al PLC |
+| **Calidad** | Códigos de defecto, liberación de primera pieza, checklists de arranque | Andon | Baja–media | |
+| **Instrucciones de trabajo** | Documentos y fotos por operación y número de parte, en pantalla | Catálogo | Baja | Nuxt Content o PDFs |
+| **Trazabilidad** | Ligar lote de material ↔ orden ↔ producción | BOM, Pokayoke | Media–alta | |
+| **Llamadas de soporte** | Pedir ayuda a mantenimiento, calidad o materiales; tiempo de respuesta | Andon | Baja | |
+| **Operadores** | Quién está en la estación; certificaciones por operación | Catálogo, sesión | Media | |
+| **Usuarios individuales** | Una cuenta por persona en lugar del admin compartido; registro de quién hizo cada cambio | Sesión | Media | Hoy hay un solo admin, igual en todas las PCs |
+| **Datalogging** | Variables críticas del proceso leídas por Node-RED | PLC | Baja | La tabla `event.process_sample` ya existe |
+| **Visualización del site** | Layout interactivo del estado de producción por área, línea, celda y estación (Mexicali) | Base central, estados | Alta | Render con TresJS (ya instalado) |
+| **Reportes PDF** | Reportes de producción, scrap y paros | Datos de los módulos anteriores | Baja–media | `nuxt-pdfmake` (ya instalado) |
+| **Monitoreo de conexiones** | Estado de Node-RED ↔ frontend, dispositivos y bases; servidor de Nuxt ↔ TimescaleDB | — | Baja–media | El enlace Nuxt ↔ TimescaleDB cambia la arquitectura (hoy los datos solo pasan por Node-RED) |
+| **Base central y sincronización** | Fuente única de verdad: recibe los eventos de cada estación y distribuye los datos maestros | Esquema `event`/`master` | Alta | Hoy la PC de *Coils/Operations* hace de central temporal; las estaciones operan sin conexión |
+| **Primer arranque desde la app** | Elegir área, línea y operación en pantalla y reconfigurar la estación | Catálogo, base central | Alta | Hoy lo resuelve `bootstrap.ps1` con el catálogo |
+| **Familias de material en el visor de BOM** | Marcar componentes por familia o regla en lugar de número exacto | Visor de BOM, lista de familias | Baja | Falta investigar si el ERP permite obtener la familia |
+
+### Fuera de alcance
+
+Planeación y secuenciación de la producción, inventarios y costos: los resuelve el ERP. AMPER (sistema de
+terceros) convive con EPS; no se integra ni se reemplaza.
+
 ## Documentación
 
 - Ayuda y runbook dentro de EPS: `http://<EPS_HOSTNAME>:5000/help` (Markdown en `services/nuxt-app/content/`)
 - [docs/01-architecture.md](docs/01-architecture.md) — arquitectura y decisiones
+- [docs/02-db-schema-proposal.md](docs/02-db-schema-proposal.md) — esquema de base de datos (Fase 2)
+- [docs/03-node-red-flows.md](docs/03-node-red-flows.md) — especificación de los flujos de Node-RED
 - [docs/versions.md](docs/versions.md) — versiones de imágenes y nodos
 - `services/*/README.md` — detalle por servicio
