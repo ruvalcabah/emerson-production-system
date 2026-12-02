@@ -45,12 +45,17 @@ Todo va bajo la operación de la PC (`EPS_OPERATION`):
 
 | Ruta | Página |
 |---|---|
-| `/` | Inicio: dashboard de la estación (estado actual, métricas del turno, línea de tiempo de estados, módulos y conexiones). Métricas y estados son **datos de ejemplo** (`useStationOverview`) hasta que Node-RED los entregue |
+| `/` | Inicio: dashboard de la estación. Métricas del turno reales de `GET /api/station/overview` (cada 30 s); la línea de tiempo de estados sigue siendo **de ejemplo** (registro de estados: fase siguiente) |
 | `/<operación>` (p. ej. `/molding-press`) | Índice de módulos: tarjetas o lista (se recuerda), con búsqueda |
-| `/<operación>/<módulo>` (p. ej. `/molding-press/pokayoke`) | Página del módulo |
+| `/<operación>/<módulo>` (p. ej. `/molding-press/andon`) | Página del módulo: `bom` (consulta del BOM por orden), `andon` (orden, producción, scrap, molde y cavidades; en vivo por `/ws/andon`), `pokayoke` (pendiente) |
 | `/help/**` | Ayuda y runbook (Markdown de `content/`), común a todas las operaciones |
 
 Solo aparecen los módulos de `EPS_MODULES`; un módulo no activo o una ruta de otra operación redirige al índice.
+
+**Simular otra estación (solo desarrollo):** el botón *Dev* de la barra superior permite elegir operación, estación,
+área, línea y módulos (vacío = todos) para ver cualquier módulo. Se guarda en la cookie `devStation`; *Usar la de
+.env* lo quita. Solo cambia la vista: Node-RED responde como la estación de su `.env`. No existe en el build de
+producción.
 
 **Agregar un módulo:** su definición (id, título, ícono, descripción) en `moduleDefinitions` de
 `app/utils/navigation.ts`, sus páginas en `app/pages/[operation]/<id>/` y su id en `EPS_MODULES` de cada PC.
@@ -71,6 +76,11 @@ Solo aparecen los módulos de `EPS_MODULES`; un módulo no activo o una ruta de 
 Todo pasa por Node-RED:
 - **HTTP:** `useNodeRed().nodeRedFetch('/ruta')` → `/nodered/ruta` → el servidor de Nuxt lo reenvía a Node-RED.
 - **WebSocket:** `useNodeRedSocket('/ws/ruta')` se conecta directo a `ws://<host>:<NUXT_PUBLIC_NODE_RED_PORT>/ws/ruta`.
+- **Contrato** (`public/openapi/node-red.yaml`, en `/help/api`): tipos en `shared/types/eps.ts`, cliente en
+  `useEpsApi()`. `toEpsError()` convierte cualquier error en `{ code, message }`: el `EPS_*` del flujo, o
+  `EPS_ENDPOINT_MISSING` (ningún flujo atiende la ruta), `EPS_NODE_RED_UNAVAILABLE` o `EPS_INTERNAL`.
+- **Idempotencia:** `newEventId()` genera el uuid de un registro (p. ej. scrap) y se reusa en el reintento. No usa
+  `crypto.randomUUID()`: solo existe en https/localhost y la app se abre por `http://<EPS_HOSTNAME>`.
 
 ## Estructura
 
@@ -81,17 +91,19 @@ app/
   assets/styles/settings.scss  variables SASS de Vuetify
   assets/images/               imágenes que pasan por el build
   components/                  TheAppBar, TheSidebar, TheFooter (auto-import)
-  composables/                 useNodeRed, useNodeRedSocket, useClock (auto-import)
+  components/bom/, andon/       BomPayload; tarjetas de Andon (orden, scrap, molde)
+  composables/                 useNodeRed, useNodeRedSocket, useEpsApi, useAndon, useStationOverview, useStation (auto-import)
   layouts/default.vue          barra superior + menú lateral + contenido + pie
   middleware/                  middleware de rutas
-  pages/[operation]/           index.vue (índice de módulos) y una carpeta por módulo (pokayoke/, andon/)
+  pages/[operation]/           index.vue (índice de módulos) y una carpeta por módulo (bom/, andon/, pokayoke/)
   pages/help/[...slug].vue     ayuda: índice + página Markdown
   plugins/vuetify.ts           Vuetify y colores
   stores/app.ts                tema y vista del índice (persist: true)
+  stores/devStation.ts         estación simulada (solo desarrollo)
   utils/                       navigation.ts (módulos y rutas), format.ts (fechas) (auto-import)
 content/                       ayuda en Markdown (/help); content.config.ts define la colección/                        favicon.ico, img/emerson-logo.svg
 server/api/health.get.ts       healthcheck del contenedor
-shared/types/, shared/utils/   tipos y utilidades comunes a app/ y server/
+shared/types/, shared/utils/   tipos y utilidades comunes a app/ y server/ (eps.ts: contrato con Node-RED)
 ```
 
 ## VS Code (tipos, ESLint)

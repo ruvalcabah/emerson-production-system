@@ -18,6 +18,12 @@ export interface NavItem {
 
 export const moduleDefinitions: ModuleDefinition[] = [
   {
+    id: 'bom',
+    title: 'BOM',
+    icon: 'mdi-file-tree-outline',
+    description: 'Consulta del BOM de una orden de trabajo en el ERP.',
+  },
+  {
     id: 'pokayoke',
     title: 'Pokayoke',
     icon: 'mdi-barcode-scan',
@@ -27,7 +33,7 @@ export const moduleDefinitions: ModuleDefinition[] = [
     id: 'andon',
     title: 'Andon',
     icon: 'mdi-alarm-light-outline',
-    description: 'Estado de la estación y avisos de proceso.',
+    description: 'Orden activa, producción, scrap, molde y cavidades de la estación.',
   },
 ]
 

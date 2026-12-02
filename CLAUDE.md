@@ -92,6 +92,10 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
   = clave del catálogo `<LÍNEA>-<OPERACIÓN>-<N>` (dev: `COILS-M6-MOLDING-PRESS-1`); líneas con nombre del Mapping (`M6`).
   Migración 007: molde sin partes registradas ⇒ sin validar molde-parte (partes requieren análisis del item master,
   no por ahora). Pendientes del usuario: moldes y turnos base de Coils.
+- 2026-12-02: frontend de Fase 2 sobre el contrato: módulos `bom` y `andon` (en vivo por `/ws/andon`), dashboard con
+  `/api/station/overview` (línea de tiempo de estados sigue de ejemplo), cliente `useEpsApi` y selector *Dev* para
+  simular estaciones (solo desarrollo). Probado en navegador contra endpoints aún inexistentes (`EPS_ENDPOINT_MISSING`);
+  falta probar con datos cuando el usuario publique los flujos.
 - 2026-12-01: login de Node-RED, Postgres y Dockhand iguales en todas las PCs (decisión del usuario). Secretos del
   sitio cifrados en el repo (`scripts/site-secrets.ps1`); `bootstrap.ps1` los descifra al desplegar (opción B de
   primer arranque: el técnico solo completa la estación; validarla contra el catálogo queda tras las migraciones).

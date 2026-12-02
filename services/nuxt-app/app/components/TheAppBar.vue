@@ -6,6 +6,7 @@ const { open: navOpen, toggle: toggleNav } = useAppNav()
 const { isDark } = useThemeMode()
 const { time, date, weekday } = useClock()
 const { stationName, area } = useStation()
+const isDev = import.meta.dev
 </script>
 
 <template>
@@ -37,6 +38,8 @@ const { stationName, area } = useStation()
 
     <!-- Estado de dispositivos (lo agregan los módulos); estación y reloj en dos líneas (desde escritorio) -->
     <slot name="status" />
+    <!-- Selector de estación simulada: solo en modo desarrollo (no existe en el build de producción) -->
+    <TheDevStationMenu v-if="isDev" />
     <template v-if="mdAndUp">
       <div class="info-block info-block--end station">
         <span class="info-block__main text-truncate">{{ stationName }}</span>

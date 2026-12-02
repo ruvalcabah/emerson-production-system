@@ -1,59 +1,79 @@
 <!-- Inicio: dashboard de entrada de la estación (identidad, estado actual, métricas del turno, estados y módulos) -->
 <script setup lang="ts">
-import { stationStates } from '~/composables/useStationOverview'
+import { stationStates, useStateTimelineSample } from '~/composables/useStationOverview'
 
-const { area, operation, operationTitle, stationName, enabledModules } = useStation()
-const { public: config } = useRuntimeConfig()
-const { overview } = useStationOverview()
+const { area, productionLine, operationTitle, stationName, enabledModules, operation } = useStation()
+const { overview, error: overviewError, loading } = useStationOverview()
 const { status: nodeRedStatus } = useNodeRedHealth()
 
-const current = computed(() => stationStates[overview.value.current.state])
+// Turno real del catálogo (si hay); la línea de tiempo de estados es de ejemplo (fase siguiente)
+const shiftStart = computed(() => (overview.value?.shiftStartsAt ? new Date(overview.value.shiftStartsAt) : null))
+const shiftEnd = computed(() => (overview.value?.shiftEndsAt ? new Date(overview.value.shiftEndsAt) : null))
+const timeline = useStateTimelineSample(shiftStart, shiftEnd)
+const current = computed(() => stationStates[timeline.value.current.state])
+
+// Nombre del catálogo si Node-RED responde; si no, el de .env
+const title = computed(() => overview.value?.stationName || stationName.value)
 
 // Datos de la estación (vacíos se omiten)
 const identity = computed(() => [
   { label: 'Área', value: area.value },
-  { label: 'Línea', value: String(config.productionLine || '') },
+  { label: 'Línea', value: productionLine.value },
   { label: 'Operación', value: operationTitle.value },
 ].filter(item => item.value))
 
-const metrics = computed(() => {
+interface Metric { label: string, value: string | number, icon: string, color?: string, detail?: string, progress?: number }
+
+const metrics = computed<Metric[]>(() => {
   const data = overview.value
-  const total = data.goodParts + data.rejectedParts
+  if (!data) {
+    return [
+      { label: 'Piezas buenas', value: '—', icon: 'mdi-check-circle-outline', color: 'success' },
+      { label: 'Scrap', value: '—', icon: 'mdi-close-circle-outline', color: 'error' },
+      { label: 'Rendimiento', value: '—', icon: 'mdi-percent-circle-outline' },
+      { label: 'Ciclos', value: '—', icon: 'mdi-sync' },
+      { label: 'Orden de trabajo', value: '—', icon: 'mdi-clipboard-text-outline' },
+    ]
+  }
+  const yieldPct = data.shiftPieces ? (data.shiftGood / data.shiftPieces) * 100 : undefined
   return [
     {
       label: 'Piezas buenas',
-      value: data.goodParts,
+      value: data.shiftGood,
       icon: 'mdi-check-circle-outline',
       color: 'success',
-      detail: `Meta del turno: ${data.partsTarget}`,
-      progress: Math.min(100, (data.goodParts / data.partsTarget) * 100),
+      detail: `${data.shiftPieces} producidas en el turno`,
     },
     {
-      label: 'Piezas rechazadas',
-      value: data.rejectedParts,
+      label: 'Scrap',
+      value: data.shiftScrap,
       icon: 'mdi-close-circle-outline',
       color: 'error',
-      detail: `${((data.rejectedParts / Math.max(total, 1)) * 100).toFixed(1)} % del total (${total})`,
+      detail: data.shiftPieces
+        ? `${((data.shiftScrap / data.shiftPieces) * 100).toFixed(1)} % de lo producido`
+        : 'Sin producción en el turno',
     },
     {
-      label: 'FPY',
-      value: `${data.fpy.toFixed(1)} %`,
+      label: 'Rendimiento',
+      value: yieldPct === undefined ? '—' : `${yieldPct.toFixed(1)} %`,
       icon: 'mdi-percent-circle-outline',
-      detail: 'Piezas buenas a la primera',
-      progress: data.fpy,
+      detail: 'Buenas / producidas',
+      progress: yieldPct,
     },
     {
-      label: 'Escaneos Pokayoke',
-      value: data.scans.accepted,
-      icon: 'mdi-barcode-scan',
-      detail: `${data.scans.rejected} rechazados`,
+      label: 'Ciclos',
+      value: data.shiftCycles,
+      icon: 'mdi-sync',
+      detail: data.moldId ? `Molde ${data.moldId}: ${data.activeCavities} de ${data.cavityCount} cavidades` : 'Sin molde montado',
     },
     {
       label: 'Orden de trabajo',
-      value: data.workOrder.number,
+      value: data.workOrder ?? 'Sin orden',
       icon: 'mdi-clipboard-text-outline',
-      detail: `${data.workOrder.partNumber}: ${data.workOrder.completed} de ${data.workOrder.quantity}`,
-      progress: (data.workOrder.completed / data.workOrder.quantity) * 100,
+      detail: data.workOrder
+        ? `${data.partNumber}: ${data.woGood}${data.qtyOrdered ? ` de ${data.qtyOrdered}` : ''} buenas`
+        : 'Actívela en el módulo Andon',
+      progress: data.workOrder && data.qtyOrdered ? Math.min(100, (data.woGood / data.qtyOrdered) * 100) : undefined,
     },
   ]
 })
@@ -63,6 +83,14 @@ const nodeRed = computed(() => ({
   online: { text: 'En línea', color: 'success', icon: 'mdi-check-circle' },
   offline: { text: 'Sin respuesta', color: 'error', icon: 'mdi-alert-circle' },
 }[nodeRedStatus.value]))
+
+// Base de datos: se sabe a través de Node-RED (el overview sale de TimescaleDB)
+const database = computed(() => {
+  if (loading.value) return { text: 'Verificando…', color: 'grey', icon: 'mdi-progress-clock' }
+  if (overview.value && !overviewError.value) return { text: 'En línea (vía Node-RED)', color: 'success', icon: 'mdi-check-circle' }
+  if (overviewError.value?.code === 'EPS_DB_UNAVAILABLE') return { text: 'Sin respuesta', color: 'error', icon: 'mdi-alert-circle' }
+  return { text: 'Sin datos: el flujo aún no expone /api/station/overview', color: 'grey', icon: 'mdi-minus-circle-outline' }
+})
 </script>
 
 <template>
@@ -81,7 +109,7 @@ const nodeRed = computed(() => ({
       <v-card-text class="d-flex flex-wrap align-center ga-6 pa-5">
         <div class="flex-grow-1 min-w-0">
           <h1 class="station-card__name">
-            {{ stationName }}
+            {{ title }}
           </h1>
           <dl class="station-card__identity">
             <div v-for="item in identity" :key="item.label">
@@ -95,7 +123,7 @@ const nodeRed = computed(() => ({
           <span class="station-card__state-value" :class="`text-${current.color}`">
             <v-icon :icon="current.icon" size="28" />{{ current.label }}
           </span>
-          <span class="text-medium-emphasis text-body-small">desde {{ formatShortTime(overview.current.since) }}</span>
+          <span class="text-medium-emphasis text-body-small">desde {{ formatShortTime(timeline.current.since) }} · ejemplo</span>
         </div>
       </v-card-text>
     </v-card>
@@ -104,13 +132,21 @@ const nodeRed = computed(() => ({
       <h2 class="section-title">
         Turno
       </h2>
-      <span class="text-medium-emphasis text-body-medium">
-        {{ formatShortTime(overview.shift.start) }} – {{ formatShortTime(overview.shift.end) }}
+      <span v-if="overview?.shiftName && shiftStart && shiftEnd" class="text-medium-emphasis text-body-medium">
+        {{ overview.shiftName }}: {{ formatShortTime(shiftStart) }} – {{ formatShortTime(shiftEnd) }}
       </span>
-      <v-chip v-if="overview.isSample" size="small" color="warning" variant="tonal" label prepend-icon="mdi-flask-outline">
-        Datos de ejemplo
-      </v-chip>
+      <span v-else-if="overview" class="text-medium-emphasis text-body-medium">Sin turno definido en el catálogo</span>
     </div>
+
+    <v-alert
+      v-if="overviewError"
+      type="info"
+      variant="tonal"
+      density="compact"
+      class="mb-3"
+      :title="overviewError.message"
+      :text="`Las métricas aparecen cuando Node-RED responde /api/station/overview (${overviewError.code}).`"
+    />
 
     <!-- Métricas del turno: 1 columna en celular, 2 en tablet, 5 en escritorio ancho -->
     <div class="metrics mb-4">
@@ -119,9 +155,15 @@ const nodeRed = computed(() => ({
 
     <!-- Línea de tiempo de estados del turno -->
     <v-card variant="flat" class="border mb-6">
-      <v-card-item title="Estados de la estación" subtitle="Pase el cursor sobre un tramo para ver horario y duración" />
+      <v-card-item title="Estados de la estación" subtitle="Pase el cursor sobre un tramo para ver horario y duración">
+        <template #append>
+          <v-chip size="small" color="warning" variant="tonal" label prepend-icon="mdi-flask-outline">
+            Datos de ejemplo
+          </v-chip>
+        </template>
+      </v-card-item>
       <v-card-text>
-        <DashboardStateTimeline :segments="overview.timeline" :start="overview.shift.start" :end="overview.shift.end" />
+        <DashboardStateTimeline :segments="timeline.segments" :start="timeline.start" :end="timeline.end" />
       </v-card-text>
     </v-card>
 
@@ -138,7 +180,7 @@ const nodeRed = computed(() => ({
           </v-btn>
         </div>
         <v-alert v-if="!enabledModules.length" type="info" variant="tonal" text="No hay módulos activos en esta PC (EPS_MODULES en .env)." />
-        <v-row v-else dense>
+        <v-row v-else density="compact">
           <v-col v-for="definition in enabledModules" :key="definition.id" cols="12" sm="6">
             <v-card :to="modulePath(operation, definition.id)" variant="flat" :ripple="false" class="module-card border h-100">
               <v-card-item :prepend-icon="definition.icon" :title="definition.title" :subtitle="definition.description" />
@@ -159,9 +201,9 @@ const nodeRed = computed(() => ({
                 <v-icon :icon="nodeRed.icon" :color="nodeRed.color" />
               </template>
             </v-list-item>
-            <v-list-item title="Base de datos" subtitle="Pendiente: se consulta a través de Node-RED">
+            <v-list-item title="Base de datos" :subtitle="database.text">
               <template #prepend>
-                <v-icon icon="mdi-minus-circle-outline" color="grey" />
+                <v-icon :icon="database.icon" :color="database.color" />
               </template>
             </v-list-item>
             <v-list-item title="Escáner" subtitle="Pendiente: lo reporta el flujo de la estación">

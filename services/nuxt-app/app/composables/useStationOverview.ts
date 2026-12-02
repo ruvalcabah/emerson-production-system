@@ -1,8 +1,11 @@
-// Datos del dashboard de inicio: métricas del turno y línea de tiempo de estados de la estación.
-//
-// DATOS DE EJEMPLO. Las métricas reales se desarrollan en fases siguientes: vendrán de Node-RED
-// (p. ej. nodeRedFetch('/station/overview')) con esta misma forma. Mientras tanto isSample = true
-// y la página lo indica con la etiqueta "Datos de ejemplo".
+import { useIntervalFn } from '@vueuse/core'
+import type { Ref } from 'vue'
+
+// Datos del dashboard de inicio.
+// - useStationOverview(): datos REALES de Node-RED (GET /api/station/overview, vista local.v_station_overview),
+//   cada 30 s mientras la página está abierta.
+// - useStateTimelineSample(): línea de tiempo de estados de EJEMPLO. El registro de estados de la estación
+//   (produciendo, espera, paro, cambio) es de una fase siguiente; la página lo marca como "ejemplo".
 
 export type StationState = 'running' | 'idle' | 'stopped' | 'changeover'
 
@@ -10,22 +13,6 @@ export interface StateSegment {
   state: StationState
   start: Date
   end: Date
-}
-
-export interface StationOverview {
-  isSample: boolean
-  shift: { name: string, start: Date, end: Date }
-  /** Estado actual de la estación y desde cuándo */
-  current: { state: StationState, since: Date }
-  /** Línea de tiempo del turno, del inicio hasta ahora */
-  timeline: StateSegment[]
-  goodParts: number
-  rejectedParts: number
-  partsTarget: number
-  /** First Pass Yield (%) */
-  fpy: number
-  scans: { accepted: number, rejected: number }
-  workOrder: { number: string, partNumber: string, quantity: number, completed: number }
 }
 
 /** Nombre, color de Vuetify e ícono de cada estado */
@@ -36,15 +23,31 @@ export const stationStates: Record<StationState, { label: string, color: string,
   changeover: { label: 'Cambio de modelo', color: 'info', icon: 'mdi-swap-horizontal-circle-outline' },
 }
 
-const MINUTE = 60_000
+export function useStationOverview(intervalMs = 30_000) {
+  const api = useEpsApi()
+  const overview = ref<StationOverview | null>(null)
+  const error = ref<EpsError | null>(null)
+  const loading = ref(true)
 
-/** Turno de ejemplo de 9 h que contiene la hora actual (inicia en la hora en punto, 5 h antes) */
-function sampleShift(now: Date) {
-  const start = new Date(now)
-  start.setMinutes(0, 0, 0)
-  start.setHours(start.getHours() - 5)
-  return { name: 'Turno de ejemplo', start, end: new Date(start.getTime() + 9 * 60 * MINUTE) }
+  async function refresh() {
+    try {
+      overview.value = await api.getOverview()
+      error.value = null
+    }
+    catch (err) {
+      error.value = toEpsError(err)
+    }
+    finally {
+      loading.value = false
+    }
+  }
+
+  useIntervalFn(refresh, intervalMs, { immediateCallback: true })
+
+  return { overview, error, loading, refresh }
 }
+
+const MINUTE = 60_000
 
 /** Estados de ejemplo (minutos de cada tramo), repetidos hasta la hora actual */
 const samplePattern: [StationState, number][] = [
@@ -52,38 +55,31 @@ const samplePattern: [StationState, number][] = [
   ['running', 61], ['idle', 6], ['running', 38], ['changeover', 12], ['running', 45],
 ]
 
-function sampleTimeline(start: Date, now: Date): StateSegment[] {
-  const segments: StateSegment[] = []
-  let cursor = start.getTime()
-  for (let index = 0; cursor < now.getTime(); index++) {
-    const [state, minutes] = samplePattern[index % samplePattern.length]!
-    const end = Math.min(cursor + minutes * MINUTE, now.getTime())
-    segments.push({ state, start: new Date(cursor), end: new Date(end) })
-    cursor = end
-  }
-  return segments
-}
-
-export function useStationOverview() {
-  // Se arma una vez al abrir la página (los datos de ejemplo no cambian con el reloj)
-  const overview = computed<StationOverview>(() => {
+/**
+ * Línea de tiempo de EJEMPLO entre start y end (hasta la hora actual).
+ * Sin turno real, usa uno de ejemplo de 9 h que inicia en la hora en punto, 5 h antes.
+ */
+export function useStateTimelineSample(shiftStart: Ref<Date | null>, shiftEnd: Ref<Date | null>) {
+  return computed(() => {
     const now = new Date()
-    const shift = sampleShift(now)
-    const timeline = sampleTimeline(shift.start, now)
-    const last = timeline.at(-1)
-    return {
-      isSample: true,
-      shift,
-      current: { state: last?.state ?? 'idle', since: last?.start ?? now },
-      timeline,
-      goodParts: 412,
-      rejectedParts: 7,
-      partsTarget: 520,
-      fpy: 98.3,
-      scans: { accepted: 128, rejected: 3 },
-      workOrder: { number: 'WO-000000', partNumber: 'PN-EJEMPLO', quantity: 600, completed: 419 },
+    let start = shiftStart.value
+    let end = shiftEnd.value
+    if (!start || !end) {
+      start = new Date(now)
+      start.setMinutes(0, 0, 0)
+      start.setHours(start.getHours() - 5)
+      end = new Date(start.getTime() + 9 * 60 * MINUTE)
     }
+    const segments: StateSegment[] = []
+    let cursor = start.getTime()
+    const limit = Math.min(now.getTime(), end.getTime())
+    for (let index = 0; cursor < limit; index++) {
+      const [state, minutes] = samplePattern[index % samplePattern.length]!
+      const segmentEnd = Math.min(cursor + minutes * MINUTE, limit)
+      segments.push({ state, start: new Date(cursor), end: new Date(segmentEnd) })
+      cursor = segmentEnd
+    }
+    const last = segments.at(-1)
+    return { start, end, segments, current: { state: last?.state ?? 'idle', since: last?.start ?? now } }
   })
-
-  return { overview }
 }

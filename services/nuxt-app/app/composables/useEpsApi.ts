@@ -1,0 +1,83 @@
+// Cliente del contrato Node-RED ↔ frontend (public/openapi/node-red.yaml, /help/api).
+// La estación y el hostname los pone Node-RED desde su entorno: aquí nunca se mandan.
+//   const api = useEpsApi()
+//   const overview = await api.getOverview()
+//   try { await api.recordScrap({ qty: 2 }) } catch (error) { const { message } = toEpsError(error) }
+
+/** Error normalizado para mostrar al operador */
+export interface EpsError {
+  /** EPS_* de la base/flujo, o uno del frontend: EPS_ENDPOINT_MISSING, EPS_NODE_RED_UNAVAILABLE, EPS_INTERNAL */
+  code: string
+  message: string
+  status?: number
+}
+
+interface FetchErrorLike {
+  statusCode?: number
+  status?: number
+  data?: unknown
+  message?: string
+}
+
+function isEpsErrorBody(data: unknown): data is EpsErrorBody {
+  return typeof data === 'object' && data !== null && 'error' in data
+    && typeof (data as EpsErrorBody).error?.code === 'string'
+}
+
+/** Convierte cualquier error de $fetch en un EpsError con mensaje legible */
+export function toEpsError(error: unknown): EpsError {
+  const err = (error ?? {}) as FetchErrorLike
+  const status = err.statusCode ?? err.status
+  if (isEpsErrorBody(err.data)) {
+    return { code: err.data.error.code, message: err.data.error.message, status }
+  }
+  // 404 sin cuerpo EPS: Node-RED responde "Cannot GET ..." cuando ningún flujo atiende la ruta
+  if (status === 404) {
+    return { code: 'EPS_ENDPOINT_MISSING', message: 'El flujo de Node-RED aún no expone este endpoint.', status }
+  }
+  // Sin respuesta o error del proxy: Node-RED caído o reiniciando
+  if (!status || status === 502 || status === 503 || status === 504) {
+    return { code: 'EPS_NODE_RED_UNAVAILABLE', message: 'Node-RED no responde. Revise que el servicio esté en línea.', status }
+  }
+  return { code: 'EPS_INTERNAL', message: err.message || `Error inesperado (HTTP ${status}).`, status }
+}
+
+/**
+ * uuid v4 para idempotencia (un reintento con el mismo eventId no duplica el registro).
+ * No usa crypto.randomUUID(): solo existe en contextos seguros (https o localhost) y la app se abre por
+ * http://<EPS_HOSTNAME>; crypto.getRandomValues sí está disponible ahí.
+ */
+export function newEventId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6]! & 0x0F) | 0x40 // versión 4
+  bytes[8] = (bytes[8]! & 0x3F) | 0x80 // variante RFC 4122
+  const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
+export function useEpsApi() {
+  const { nodeRedFetch } = useNodeRed()
+  const timeout = 10_000
+
+  const get = <T>(path: string) => nodeRedFetch<T>(path, { timeout })
+  const post = <T>(path: string, body?: Record<string, unknown>) =>
+    nodeRedFetch<T>(path, { method: 'POST', body: body ?? {}, timeout })
+
+  return {
+    getBom: (workOrder: string) => get<Bom>(`/api/bom/${encodeURIComponent(workOrder)}`),
+    getOverview: () => get<StationOverview>('/api/station/overview'),
+    getMold: () => get<MoldStatus | null>('/api/andon/mold'),
+
+    startWorkOrder: (body: { workOrder: string, partNumber: string, qty?: number }) =>
+      post<StartWorkOrderResult>('/api/andon/work-order/start', body),
+    endWorkOrder: (reason?: string) => post<EventOk>('/api/andon/work-order/end', { reason }),
+
+    mountMold: (moldId: string, reason?: string) => post<EventOk>('/api/andon/mold/mount', { moldId, reason }),
+    unmountMold: (reason?: string) => post<EventOk>('/api/andon/mold/unmount', { reason }),
+    setCavity: (cavityNo: number, body: { active: boolean, reason?: CavityReason, note?: string }) =>
+      post<EventOk>(`/api/andon/mold/cavities/${cavityNo}`, body),
+
+    recordScrap: (body: { qty: number, reasonCode?: string, note?: string, eventId?: string }) =>
+      post<EventOk>('/api/andon/scrap', body),
+  }
+}
