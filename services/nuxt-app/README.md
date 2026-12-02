@@ -54,8 +54,10 @@ Solo aparecen los módulos de `EPS_MODULES`; un módulo no activo o una ruta de 
 
 **Simular otra estación (solo desarrollo):** el botón *Dev* de la barra superior permite elegir operación, estación,
 área, línea y módulos (vacío = todos) para ver cualquier módulo. Se guarda en la cookie `devStation`; *Usar la de
-.env* lo quita. Solo cambia la vista: Node-RED responde como la estación de su `.env`. No existe en el build de
-producción.
+.env* lo quita. Mientras simula, el dashboard y Andon usan una **estación simulada en memoria**
+(`useDevSimulation`: un ciclo cada 45 s, orden, molde, cavidades y scrap editables, con las mismas reglas y errores
+`EPS_*` que la base); al recargar la página empieza de nuevo. El BOM **no** se simula (sin mocks del ERP): siempre
+consulta a Node-RED. No existe en el build de producción.
 
 **Agregar un módulo:** su definición (id, título, ícono, descripción) en `moduleDefinitions` de
 `app/utils/navigation.ts`, sus páginas en `app/pages/[operation]/<id>/` y su id en `EPS_MODULES` de cada PC.
@@ -70,6 +72,10 @@ producción.
 
 - Colores: `app/plugins/vuetify.ts` (temas claro y oscuro). Variables SASS: `app/assets/styles/settings.scss`.
 - En las páginas usar la rejilla de Vuetify (`v-row` / `v-col cols="12" md="6"`…) para que se acomoden al ancho.
+- Formularios en diálogo: `AppFormDialog` (encabezado con ícono, error en línea, acciones a la derecha). Los errores
+  de una acción se muestran donde se hizo (diálogo o tarjeta) con `EpsErrorAlert`, no en ventanas emergentes.
+- SweetAlert2 (`useAlert`) solo para avisos breves (`toast`) o confirmaciones fuera de diálogos; su `z-index` está
+  por encima de los diálogos de Vuetify (`assets/css/main.scss`).
 
 ## Datos
 

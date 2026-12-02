@@ -4,27 +4,31 @@
 const props = defineProps<{
   disabled: boolean
   busy: boolean
-  onRecord: (body: { qty: number, reasonCode?: string, note?: string, eventId: string }) => Promise<boolean>
+  onRecord: (body: { qty: number, reasonCode?: string, note?: string, eventId: string }) => Promise<EpsError | null>
 }>()
 
 const qty = ref(1)
 const reasonCode = ref('')
 const note = ref('')
 let pendingEventId: string | null = null
+const error = ref<EpsError | null>(null)
 
 // Si cambia lo capturado, es otro registro: nuevo eventId
-watch([qty, reasonCode, note], () => { pendingEventId = null })
+watch([qty, reasonCode, note], () => {
+  pendingEventId = null
+  error.value = null
+})
 
 async function submit() {
   if (!qty.value || qty.value < 1) return
   pendingEventId ??= newEventId()
-  const ok = await props.onRecord({
+  error.value = await props.onRecord({
     qty: qty.value,
     reasonCode: reasonCode.value.trim() || undefined,
     note: note.value.trim() || undefined,
     eventId: pendingEventId,
   })
-  if (ok) {
+  if (!error.value) {
     pendingEventId = null
     qty.value = 1
     reasonCode.value = ''
@@ -47,6 +51,7 @@ async function submit() {
         </div>
         <v-text-field v-model="reasonCode" label="Motivo (opcional)" placeholder="p. ej. rebaba, burbuja, incompleta" />
         <v-text-field v-model="note" label="Nota (opcional)" />
+        <EpsErrorAlert v-if="error" :error="error" hint="Puede reintentar: el mismo registro no se duplica." />
         <v-btn type="submit" color="error" size="x-large" block prepend-icon="mdi-plus" :loading="busy" :disabled="disabled">
           Registrar scrap
         </v-btn>

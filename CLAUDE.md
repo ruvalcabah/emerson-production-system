@@ -50,7 +50,8 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
 ## Documentos
 - `docs/00-reference-analysis.md` — análisis de proyectos de referencia.
 - `docs/01-architecture.md` — arquitectura, servicios y estructura del repo.
-- `docs/02-db-schema-proposal.md` — propuesta de esquema (pendiente de aprobación).
+- `docs/02-db-schema-proposal.md` — esquema de Fase 2 (aprobado el 2026-12-01).
+- `docs/03-node-red-flows.md` — especificación de los flujos de Node-RED (el usuario los construye).
 
 ## Entorno de destino
 - Desarrollo: solo en la carpeta del repo donde se abrió la sesión. No crear copias en otras rutas.

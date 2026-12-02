@@ -1,65 +1,76 @@
 <!-- Andon: molde montado y sus cavidades (activar/desactivar con motivo), montar y desmontar.
-     Desmontar con una orden activa exige motivo (circunstancia especial; la base lo valida: EPS_REASON_REQUIRED). -->
+     Desmontar con una orden activa exige motivo (circunstancia especial; la base lo valida: EPS_REASON_REQUIRED).
+     Los errores se muestran dentro del diálogo de la acción. -->
 <script setup lang="ts">
+type ActionResult = Promise<EpsError | null>
+
 const props = defineProps<{
   mold: MoldStatus | null
   hasOrder: boolean
   busy: boolean
-  onMount: (moldId: string) => Promise<boolean>
-  onUnmount: (reason?: string) => Promise<boolean>
-  onSetCavity: (cavityNo: number, body: { active: boolean, reason?: CavityReason, note?: string }) => Promise<boolean>
+  onMount: (moldId: string) => ActionResult
+  onUnmount: (reason?: string) => ActionResult
+  onSetCavity: (cavityNo: number, body: { active: boolean, reason?: CavityReason, note?: string }) => ActionResult
 }>()
 
-const reasons: { title: string, value: CavityReason }[] = [
-  { title: 'Calidad', value: 'QUALITY' },
-  { title: 'Mantenimiento', value: 'MAINTENANCE' },
-  { title: 'Otro', value: 'OTHER' },
+const reasons: { title: string, value: CavityReason, icon: string }[] = [
+  { title: 'Calidad', value: 'QUALITY', icon: 'mdi-check-decagram-outline' },
+  { title: 'Mantenimiento', value: 'MAINTENANCE', icon: 'mdi-wrench-outline' },
+  { title: 'Otro', value: 'OTHER', icon: 'mdi-dots-horizontal-circle-outline' },
 ]
 const reasonTitle = (reason: CavityReason | null) => reasons.find(item => item.value === reason)?.title ?? ''
 
 // Montar
 const mountOpen = ref(false)
 const moldId = ref('')
+const mountError = ref<EpsError | null>(null)
+function openMount() {
+  moldId.value = ''
+  mountError.value = null
+  mountOpen.value = true
+}
 async function submitMount() {
-  if (!moldId.value.trim()) return
-  if (await props.onMount(moldId.value.trim())) {
-    mountOpen.value = false
-    moldId.value = ''
-  }
+  mountError.value = await props.onMount(moldId.value.trim())
+  if (!mountError.value) mountOpen.value = false
 }
 
 // Desmontar
 const unmountOpen = ref(false)
 const unmountReason = ref('')
-const unmountNeedsReason = computed(() => props.hasOrder)
+const unmountError = ref<EpsError | null>(null)
+function openUnmount() {
+  unmountReason.value = ''
+  unmountError.value = null
+  unmountOpen.value = true
+}
 async function submitUnmount() {
-  if (unmountNeedsReason.value && !unmountReason.value.trim()) return
-  if (await props.onUnmount(unmountReason.value.trim() || undefined)) {
-    unmountOpen.value = false
-    unmountReason.value = ''
-  }
+  unmountError.value = await props.onUnmount(unmountReason.value.trim() || undefined)
+  if (!unmountError.value) unmountOpen.value = false
 }
 
 // Cavidad: al dar clic se abre el diálogo para desactivar (con motivo) o reactivar
+const cavityOpen = ref(false)
 const cavity = ref<MoldCavity | null>(null)
 const cavityReason = ref<CavityReason | null>(null)
 const cavityNote = ref('')
+const cavityError = ref<EpsError | null>(null)
 function openCavity(item: MoldCavity) {
   cavity.value = item
   cavityReason.value = null
   cavityNote.value = ''
+  cavityError.value = null
+  cavityOpen.value = true
 }
 async function submitCavity() {
   const item = cavity.value
   if (!item) return
   const activate = !item.active
-  if (!activate && !cavityReason.value) return
-  const ok = await props.onSetCavity(item.cavityNo, {
+  cavityError.value = await props.onSetCavity(item.cavityNo, {
     active: activate,
-    reason: activate ? undefined : cavityReason.value!,
+    reason: activate ? undefined : cavityReason.value ?? undefined,
     note: cavityNote.value.trim() || undefined,
   })
-  if (ok) cavity.value = null
+  if (!cavityError.value) cavityOpen.value = false
 }
 </script>
 
@@ -67,52 +78,42 @@ async function submitCavity() {
   <v-card variant="flat" class="border h-100">
     <v-card-item prepend-icon="mdi-cube-scan" title="Molde">
       <template #append>
-        <v-btn v-if="!mold" color="primary" size="large" prepend-icon="mdi-download" :disabled="busy" @click="mountOpen = true">
+        <v-btn v-if="!mold" color="primary" prepend-icon="mdi-download" :disabled="busy" @click="openMount">
           Montar molde
         </v-btn>
-        <v-btn v-else variant="tonal" size="large" prepend-icon="mdi-upload" :disabled="busy" @click="unmountOpen = true">
+        <v-btn v-else variant="tonal" prepend-icon="mdi-upload" :disabled="busy" @click="openUnmount">
           Desmontar
         </v-btn>
       </template>
     </v-card-item>
 
     <v-card-text v-if="mold">
-      <div class="d-flex flex-wrap align-end ga-6 mb-4">
+      <dl class="facts mb-5">
         <div>
-          <div class="text-medium-emphasis text-body-small">
-            Molde
-          </div>
-          <div class="mold-id">
+          <dt>Molde</dt>
+          <dd class="facts__main">
             {{ mold.moldId }}
-          </div>
+          </dd>
         </div>
         <div>
-          <div class="text-medium-emphasis text-body-small">
-            Cavidades activas
-          </div>
-          <div class="text-title-large font-weight-bold" :class="mold.activeCavities < mold.cavityCount ? 'text-warning' : ''">
+          <dt>Cavidades activas</dt>
+          <dd :class="{ 'text-warning': mold.activeCavities < mold.cavityCount }">
             {{ mold.activeCavities }} de {{ mold.cavityCount }}
-          </div>
+          </dd>
         </div>
         <div>
-          <div class="text-medium-emphasis text-body-small">
-            Ciclos en esta estación
-          </div>
-          <div class="text-title-large font-weight-bold">
-            {{ mold.cyclesSinceMount }}
-          </div>
+          <dt>Ciclos en esta estación</dt>
+          <dd>{{ mold.cyclesSinceMount }}</dd>
         </div>
         <div>
-          <div class="text-medium-emphasis text-body-small">
-            Montado
-          </div>
-          <div class="text-title-medium">
+          <dt>Montado</dt>
+          <dd class="facts__secondary">
             {{ formatDateTime(new Date(mold.moldMountedAt)) }}
-          </div>
+          </dd>
         </div>
-      </div>
+      </dl>
 
-      <div class="text-medium-emphasis text-body-small mb-2">
+      <div class="text-body-small text-medium-emphasis mb-2">
         Toque una cavidad para desactivarla o reactivarla
       </div>
       <div class="cavities">
@@ -135,94 +136,108 @@ async function submitCavity() {
       </div>
     </v-card-text>
     <v-card-text v-else>
-      <v-alert type="info" variant="tonal" text="Sin molde montado. Los ciclos del PLC se rechazan hasta montar un molde." />
+      <v-alert type="info" variant="tonal" density="compact" text="Sin molde montado. Los ciclos del PLC se rechazan hasta montar un molde." />
     </v-card-text>
 
-    <v-dialog v-model="mountOpen" max-width="420">
-      <v-card title="Montar molde">
-        <v-form @submit.prevent="submitMount">
-          <v-card-text>
-            <v-text-field v-model="moldId" label="Molde (número o serie del dado)" autofocus />
-          </v-card-text>
-          <v-card-actions>
-            <v-btn variant="text" @click="mountOpen = false">
-              Cancelar
-            </v-btn>
-            <v-btn type="submit" color="primary" variant="flat" :loading="busy" :disabled="!moldId.trim()">
-              Montar
-            </v-btn>
-          </v-card-actions>
-        </v-form>
-      </v-card>
-    </v-dialog>
+    <AppFormDialog
+      v-model="mountOpen"
+      title="Montar molde"
+      subtitle="El molde debe existir en el catálogo de la planta"
+      icon="mdi-download"
+      confirm-text="Montar"
+      :confirm-disabled="!moldId.trim()"
+      :loading="busy"
+      :error="mountError"
+      @confirm="submitMount"
+    >
+      <v-text-field
+        v-model="moldId"
+        label="Molde"
+        placeholder="Número o serie del dado"
+        prepend-inner-icon="mdi-cube-outline"
+        variant="outlined"
+        hint="Escríbalo o escanee la etiqueta del dado"
+        persistent-hint
+        autofocus
+        @update:model-value="mountError = null"
+      />
+    </AppFormDialog>
 
-    <v-dialog v-model="unmountOpen" max-width="460">
-      <v-card :title="`Desmontar el molde ${mold?.moldId ?? ''}`">
-        <v-card-text>
-          <v-alert
-            v-if="unmountNeedsReason"
-            type="warning"
-            variant="tonal"
-            density="compact"
-            class="mb-3"
-            text="Hay una orden activa: indique el motivo del desmontaje."
-          />
-          <v-text-field v-model="unmountReason" :label="unmountNeedsReason ? 'Motivo (obligatorio)' : 'Motivo (opcional)'" autofocus />
-        </v-card-text>
-        <v-card-actions>
-          <v-btn variant="text" @click="unmountOpen = false">
-            Cancelar
-          </v-btn>
-          <v-btn
-            color="primary"
-            variant="flat"
-            :loading="busy"
-            :disabled="unmountNeedsReason && !unmountReason.trim()"
-            @click="submitUnmount"
-          >
-            Desmontar
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <AppFormDialog
+      v-model="unmountOpen"
+      :title="`Desmontar ${mold?.moldId ?? 'molde'}`"
+      :subtitle="hasOrder ? 'Hay una orden activa: el motivo es obligatorio' : 'Los ciclos del PLC se rechazarán hasta montar otro molde'"
+      icon="mdi-upload"
+      :color="hasOrder ? 'warning' : 'primary'"
+      confirm-text="Desmontar"
+      :confirm-disabled="hasOrder && !unmountReason.trim()"
+      :loading="busy"
+      :error="unmountError"
+      @confirm="submitUnmount"
+    >
+      <v-text-field
+        v-model="unmountReason"
+        :label="hasOrder ? 'Motivo' : 'Motivo (opcional)'"
+        placeholder="p. ej. falla del dado, cambio de modelo"
+        prepend-inner-icon="mdi-text-short"
+        variant="outlined"
+        autofocus
+      />
+    </AppFormDialog>
 
-    <v-dialog :model-value="Boolean(cavity)" max-width="420" @update:model-value="cavity = null">
-      <v-card v-if="cavity" :title="cavity.active ? `Desactivar la cavidad ${cavity.cavityNo}` : `Reactivar la cavidad ${cavity.cavityNo}`">
-        <v-card-text class="d-flex flex-column ga-3">
-          <template v-if="cavity.active">
-            <v-select v-model="cavityReason" :items="reasons" label="Motivo (obligatorio)" />
-            <v-text-field v-model="cavityNote" label="Nota (opcional)" />
-            <span class="text-medium-emphasis text-body-small">Los ciclos siguientes contarán una pieza menos por ciclo.</span>
-          </template>
-          <template v-else>
-            <span>Desactivada por: <strong>{{ reasonTitle(cavity.reason) }}</strong></span>
-            <v-text-field v-model="cavityNote" label="Nota (opcional)" />
-          </template>
-        </v-card-text>
-        <v-card-actions>
-          <v-btn variant="text" @click="cavity = null">
-            Cancelar
+    <AppFormDialog
+      v-model="cavityOpen"
+      :title="cavity?.active ? `Desactivar cavidad ${cavity?.cavityNo}` : `Reactivar cavidad ${cavity?.cavityNo}`"
+      :subtitle="cavity?.active ? 'Los ciclos siguientes contarán una pieza menos por ciclo' : `Desactivada por ${reasonTitle(cavity?.reason ?? null).toLowerCase()}`"
+      :icon="cavity?.active ? 'mdi-close-octagon-outline' : 'mdi-check-circle-outline'"
+      :color="cavity?.active ? 'error' : 'success'"
+      :confirm-text="cavity?.active ? 'Desactivar' : 'Reactivar'"
+      :confirm-disabled="Boolean(cavity?.active) && !cavityReason"
+      :loading="busy"
+      :error="cavityError"
+      @confirm="submitCavity"
+    >
+      <template v-if="cavity?.active">
+        <div class="text-body-medium mb-2">
+          Motivo
+        </div>
+        <v-btn-toggle v-model="cavityReason" divided variant="outlined" color="error" class="reasons mb-4">
+          <v-btn v-for="reason in reasons" :key="reason.value" :value="reason.value" :prepend-icon="reason.icon">
+            {{ reason.title }}
           </v-btn>
-          <v-btn
-            :color="cavity.active ? 'error' : 'success'"
-            variant="flat"
-            :loading="busy"
-            :disabled="cavity.active && !cavityReason"
-            @click="submitCavity"
-          >
-            {{ cavity.active ? 'Desactivar' : 'Reactivar' }}
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+        </v-btn-toggle>
+      </template>
+      <v-text-field v-model="cavityNote" label="Nota (opcional)" prepend-inner-icon="mdi-note-text-outline" variant="outlined" hide-details />
+    </AppFormDialog>
   </v-card>
 </template>
 
 <style scoped>
-.mold-id {
-  font-size: 1.75rem;
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+}
+
+.facts dt {
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.facts dd {
+  margin: 0;
+  font-size: 1.25rem;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.3;
+}
+
+.facts__main {
+  font-size: 1.5rem !important;
+}
+
+.facts__secondary {
+  font-size: 1rem !important;
+  font-weight: 500 !important;
 }
 
 .cavities {
@@ -239,5 +254,13 @@ async function submitCavity() {
 .cavity__reason {
   font-size: 0.6875rem;
   text-transform: none;
+}
+
+.reasons {
+  width: 100%;
+}
+
+.reasons .v-btn {
+  flex: 1 1 0;
 }
 </style>

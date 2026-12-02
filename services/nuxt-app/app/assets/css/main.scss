@@ -18,3 +18,9 @@ body {
 .v-card-title {
   font-weight: 600;
 }
+
+// SweetAlert2 por encima de los diálogos y overlays de Vuetify (z-index ~2400): si no, el aviso queda detrás
+// del diálogo abierto y la pantalla parece colgada.
+.swal2-container {
+  z-index: 3000 !important;
+}

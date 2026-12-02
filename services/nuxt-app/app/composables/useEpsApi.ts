@@ -63,21 +63,31 @@ export function useEpsApi() {
   const post = <T>(path: string, body?: Record<string, unknown>) =>
     nodeRedFetch<T>(path, { method: 'POST', body: body ?? {}, timeout })
 
+  // Solo en desarrollo: con el selector "Dev" simulando una estación, todo menos el BOM lo contesta la estación
+  // simulada (useDevSimulation). Se decide en cada llamada: activar o quitar la simulación no requiere recargar.
+  const { isSimulated } = useStation()
+  const sim = import.meta.dev ? useDevSimulation() : null
+  const simulated = () => Boolean(sim && isSimulated.value)
+
   return {
+    /** BOM: siempre de Node-RED/ERP (sin simulación del ERP) */
     getBom: (workOrder: string) => get<Bom>(`/api/bom/${encodeURIComponent(workOrder)}`),
-    getOverview: () => get<StationOverview>('/api/station/overview'),
-    getMold: () => get<MoldStatus | null>('/api/andon/mold'),
+    getOverview: () => (simulated() ? sim!.getOverview() : get<StationOverview>('/api/station/overview')),
+    getMold: () => (simulated() ? sim!.getMold() : get<MoldStatus | null>('/api/andon/mold')),
 
     startWorkOrder: (body: { workOrder: string, partNumber: string, qty?: number }) =>
-      post<StartWorkOrderResult>('/api/andon/work-order/start', body),
-    endWorkOrder: (reason?: string) => post<EventOk>('/api/andon/work-order/end', { reason }),
+      (simulated() ? sim!.startWorkOrder(body) : post<StartWorkOrderResult>('/api/andon/work-order/start', body)),
+    endWorkOrder: (reason?: string) =>
+      (simulated() ? sim!.endWorkOrder(reason) : post<EventOk>('/api/andon/work-order/end', { reason })),
 
-    mountMold: (moldId: string, reason?: string) => post<EventOk>('/api/andon/mold/mount', { moldId, reason }),
-    unmountMold: (reason?: string) => post<EventOk>('/api/andon/mold/unmount', { reason }),
+    mountMold: (moldId: string, reason?: string) =>
+      (simulated() ? sim!.mountMold(moldId, reason) : post<EventOk>('/api/andon/mold/mount', { moldId, reason })),
+    unmountMold: (reason?: string) =>
+      (simulated() ? sim!.unmountMold(reason) : post<EventOk>('/api/andon/mold/unmount', { reason })),
     setCavity: (cavityNo: number, body: { active: boolean, reason?: CavityReason, note?: string }) =>
-      post<EventOk>(`/api/andon/mold/cavities/${cavityNo}`, body),
+      (simulated() ? sim!.setCavity(cavityNo, body) : post<EventOk>(`/api/andon/mold/cavities/${cavityNo}`, body)),
 
     recordScrap: (body: { qty: number, reasonCode?: string, note?: string, eventId?: string }) =>
-      post<EventOk>('/api/andon/scrap', body),
+      (simulated() ? sim!.recordScrap(body) : post<EventOk>('/api/andon/scrap', body)),
   }
 }

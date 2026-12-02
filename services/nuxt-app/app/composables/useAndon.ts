@@ -4,7 +4,7 @@ import { useIntervalFn } from '@vueuse/core'
 // - Datos: GET /api/station/overview y /api/andon/mold.
 // - En vivo: WebSocket /ws/andon (Node-RED publica el overview en cada ciclo, scrap, orden, molde o cavidad).
 // - Respaldo: si el WebSocket no está abierto, se consulta cada 30 s.
-// - Cada acción muestra su resultado (toast) o el error EPS_* del flujo, y recarga los datos.
+// - Cada acción devuelve null (registrada: aviso breve y recarga) o el EpsError, que la pantalla muestra en línea.
 export function useAndon() {
   const api = useEpsApi()
   const { toast, notify } = useAlert()
@@ -47,19 +47,20 @@ export function useAndon() {
   }, 30_000)
   onMounted(refresh)
 
-  /** Ejecuta una escritura: aviso de éxito o del error EPS_*, y recarga. Devuelve true si se registró. */
-  async function run(action: () => Promise<unknown>, successText: string): Promise<boolean> {
+  /**
+   * Ejecuta una escritura. Devuelve null si se registró (aviso breve y recarga) o el EpsError para mostrarlo en línea
+   * donde se hizo la acción (diálogo o tarjeta). No abre ventanas encima de los diálogos.
+   */
+  async function run(action: () => Promise<unknown>, successText: string): Promise<EpsError | null> {
     busy.value = true
     try {
       await action()
       toast(successText)
       await refresh()
-      return true
+      return null
     }
     catch (err) {
-      const epsError = toEpsError(err)
-      await notify('No se registró', `${epsError.message} (${epsError.code})`, 'error')
-      return false
+      return toEpsError(err)
     }
     finally {
       busy.value = false
@@ -72,7 +73,8 @@ export function useAndon() {
     startWorkOrder: (body: { workOrder: string, partNumber: string, qty?: number }) =>
       run(async () => {
         const result = await api.startWorkOrder(body)
-        if (!result.bomAvailable) await notify('Orden activa sin BOM', 'El ERP no respondió; la orden se activó sin copia del BOM.', 'warning')
+        // Aviso sin bloquear: la orden ya quedó activa
+        if (!result.bomAvailable) notify('Orden activa sin BOM', 'El ERP no respondió; la orden se activó sin copia del BOM.', 'warning')
       }, `Orden ${body.workOrder} activa`),
     endWorkOrder: (reason?: string) => run(() => api.endWorkOrder(reason), 'Orden cerrada'),
     mountMold: (moldId: string) => run(() => api.mountMold(moldId), `Molde ${moldId} montado`),

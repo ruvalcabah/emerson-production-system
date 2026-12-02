@@ -3,8 +3,8 @@
 const props = defineProps<{
   overview: StationOverview | null
   busy: boolean
-  onStart: (body: { workOrder: string, partNumber: string, qty?: number }) => Promise<boolean>
-  onEnd: (reason?: string) => Promise<boolean>
+  onStart: (body: { workOrder: string, partNumber: string, qty?: number }) => Promise<EpsError | null>
+  onEnd: (reason?: string) => Promise<EpsError | null>
 }>()
 
 const hasOrder = computed(() => Boolean(props.overview?.workOrder))
@@ -31,28 +31,34 @@ const rows = computed(() => {
 // Activar orden
 const startOpen = ref(false)
 const startForm = reactive({ workOrder: '', partNumber: '', qty: undefined as number | undefined })
-const required = (value: unknown) => Boolean(String(value ?? '').trim()) || 'Obligatorio'
+const startError = ref<EpsError | null>(null)
+const canStart = computed(() => Boolean(startForm.workOrder.trim() && startForm.partNumber.trim()))
+function openStart() {
+  Object.assign(startForm, { workOrder: '', partNumber: '', qty: undefined })
+  startError.value = null
+  startOpen.value = true
+}
 async function submitStart() {
-  if (!startForm.workOrder.trim() || !startForm.partNumber.trim()) return
-  const ok = await props.onStart({
+  startError.value = await props.onStart({
     workOrder: startForm.workOrder.trim(),
     partNumber: startForm.partNumber.trim(),
     qty: startForm.qty || undefined,
   })
-  if (ok) {
-    startOpen.value = false
-    Object.assign(startForm, { workOrder: '', partNumber: '', qty: undefined })
-  }
+  if (!startError.value) startOpen.value = false
 }
 
 // Cerrar orden
 const endOpen = ref(false)
 const endReason = ref('')
+const endError = ref<EpsError | null>(null)
+function openEnd() {
+  endReason.value = ''
+  endError.value = null
+  endOpen.value = true
+}
 async function submitEnd() {
-  if (await props.onEnd(endReason.value.trim() || undefined)) {
-    endOpen.value = false
-    endReason.value = ''
-  }
+  endError.value = await props.onEnd(endReason.value.trim() || undefined)
+  if (!endError.value) endOpen.value = false
 }
 </script>
 
@@ -60,10 +66,10 @@ async function submitEnd() {
   <v-card variant="flat" class="border h-100">
     <v-card-item prepend-icon="mdi-clipboard-text-outline" title="Orden de trabajo">
       <template #append>
-        <v-btn v-if="!hasOrder" color="primary" size="large" prepend-icon="mdi-play" :disabled="busy" @click="startOpen = true">
+        <v-btn v-if="!hasOrder" color="primary" prepend-icon="mdi-play" :disabled="busy" @click="openStart">
           Activar orden
         </v-btn>
-        <v-btn v-else color="error" variant="tonal" size="large" prepend-icon="mdi-stop" :disabled="busy" @click="endOpen = true">
+        <v-btn v-else color="error" variant="tonal" prepend-icon="mdi-stop" :disabled="busy" @click="openEnd">
           Cerrar orden
         </v-btn>
       </template>
@@ -146,42 +152,64 @@ async function submitEnd() {
       </v-table>
     </v-card-text>
 
-    <v-dialog v-model="startOpen" max-width="480">
-      <v-card title="Activar orden de trabajo">
-        <v-form @submit.prevent="submitStart">
-          <v-card-text class="d-flex flex-column ga-3">
-            <v-text-field v-model="startForm.workOrder" label="Orden de trabajo" :rules="[required]" autofocus />
-            <v-text-field v-model="startForm.partNumber" label="Número de parte" :rules="[required]" />
-            <v-number-input v-model="startForm.qty" label="Cantidad (opcional)" :min="1" control-variant="split" />
-            <span class="text-medium-emphasis text-body-small">Node-RED consulta el BOM en el ERP y guarda la copia usada.</span>
-          </v-card-text>
-          <v-card-actions>
-            <v-btn variant="text" @click="startOpen = false">
-              Cancelar
-            </v-btn>
-            <v-btn type="submit" color="primary" variant="flat" :loading="busy">
-              Activar
-            </v-btn>
-          </v-card-actions>
-        </v-form>
-      </v-card>
-    </v-dialog>
+    <AppFormDialog
+      v-model="startOpen"
+      title="Activar orden de trabajo"
+      subtitle="Node-RED consulta el BOM en el ERP y guarda la copia usada"
+      icon="mdi-play"
+      confirm-text="Activar"
+      :confirm-disabled="!canStart"
+      :loading="busy"
+      :error="startError"
+      @confirm="submitStart"
+    >
+      <div class="d-flex flex-column ga-4">
+        <v-text-field
+          v-model="startForm.workOrder"
+          label="Orden de trabajo"
+          prepend-inner-icon="mdi-clipboard-text-outline"
+          variant="outlined"
+          hide-details
+          autofocus
+        />
+        <v-text-field
+          v-model="startForm.partNumber"
+          label="Número de parte"
+          prepend-inner-icon="mdi-cube-outline"
+          variant="outlined"
+          hide-details
+        />
+        <v-number-input
+          v-model="startForm.qty"
+          label="Cantidad (opcional)"
+          :min="1"
+          control-variant="split"
+          variant="outlined"
+          hide-details
+        />
+      </div>
+    </AppFormDialog>
 
-    <v-dialog v-model="endOpen" max-width="480">
-      <v-card :title="`Cerrar la orden ${overview?.workOrder ?? ''}`">
-        <v-card-text>
-          <v-text-field v-model="endReason" label="Motivo (opcional)" autofocus />
-        </v-card-text>
-        <v-card-actions>
-          <v-btn variant="text" @click="endOpen = false">
-            Cancelar
-          </v-btn>
-          <v-btn color="error" variant="flat" :loading="busy" @click="submitEnd">
-            Cerrar orden
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <AppFormDialog
+      v-model="endOpen"
+      :title="`Cerrar la orden ${overview?.workOrder ?? ''}`"
+      subtitle="Después no se podrá registrar scrap de esta orden"
+      icon="mdi-stop"
+      color="error"
+      confirm-text="Cerrar orden"
+      :loading="busy"
+      :error="endError"
+      @confirm="submitEnd"
+    >
+      <v-text-field
+        v-model="endReason"
+        label="Motivo (opcional)"
+        prepend-inner-icon="mdi-text-short"
+        variant="outlined"
+        hide-details
+        autofocus
+      />
+    </AppFormDialog>
   </v-card>
 </template>
 
