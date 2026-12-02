@@ -8,13 +8,12 @@ const props = defineProps<{
   hint?: string
 }>()
 
-// En español se muestra el mensaje del flujo/base tal cual (lleva el detalle, p. ej. la orden); en otro idioma, el
-// texto traducido de su código EPS_* si existe
-const { t, te, locale } = useI18n()
+// Se muestra el texto traducido de su código EPS_* (en el idioma de la interfaz). El mensaje que manda la base o el
+// flujo es solo respaldo para códigos que aún no están en el diccionario.
+const { t, te } = useI18n()
 const message = computed(() => {
   const key = `errors.${props.error.code}`
-  if (locale.value !== 'es' && te(key)) return t(key)
-  return props.error.message || (te(key) ? t(key) : props.error.code)
+  return te(key) ? t(key) : (props.error.message || props.error.code)
 })
 
 const type = computed(() => {

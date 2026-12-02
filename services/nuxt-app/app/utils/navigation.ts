@@ -24,6 +24,11 @@ export const moduleDefinitions: ModuleDefinition[] = [
   { id: 'bom', icon: 'mdi-file-tree-outline' },
   { id: 'andon', icon: 'mdi-alarm-light-outline' },
   { id: 'pokayoke', icon: 'mdi-barcode-scan' },
+  // Estaciones de operación: órdenes asignadas por el supervisor
+  { id: 'dispatch', icon: 'mdi-clipboard-list-outline' },
+  // Operations: plan de producción y visualización del site
+  { id: 'scheduling', icon: 'mdi-calendar-clock-outline' },
+  { id: 'site-map', icon: 'mdi-floor-plan' },
 ]
 
 /** Documentación de la plataforma (Markdown de content/), común a todas las operaciones */

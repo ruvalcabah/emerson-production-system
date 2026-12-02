@@ -102,7 +102,8 @@ export function useDevSimulation() {
     const shift = simShift()
     return {
       stationId: devStation.station || 'SIM-STATION-1',
-      stationName: devStation.station ? `${devStation.station} (simulada)` : 'Estación simulada',
+      // Datos en inglés como en la base (la interfaz indica la simulación con el botón Dev)
+      stationName: devStation.station || 'SIM-STATION-1',
       areaId: devStation.area || null,
       lineId: devStation.productionLine || null,
       cellId: null,
@@ -120,7 +121,7 @@ export function useDevSimulation() {
       woScrap: state.workOrder ? state.woScrap : 0,
       woGood: state.workOrder ? state.woPieces - state.woScrap : 0,
       shiftId: 'SIM-T1',
-      shiftName: 'Turno simulado',
+      shiftName: 'Simulated shift',
       shiftStartsAt: shift.start.toISOString(),
       shiftEndsAt: shift.end.toISOString(),
       shiftCycles: state.shiftCycles,

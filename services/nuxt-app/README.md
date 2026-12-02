@@ -75,8 +75,10 @@ consulta a Node-RED. No existe en el build de producción.
 - **Textos de la interfaz: nunca literales.** Van en `i18n/locales/es.json` y `en.json` (mismas claves) y se usan
   con `t('clave')` / `$t('clave')`. En composables que también corren fuera de un componente (middleware), con
   `useNuxtApp().$i18n.t`. El idioma se elige en Configuración (por defecto español) y también traduce los textos
-  internos de Vuetify. La ayuda (`content/`) y los mensajes de error que vienen de la base siguen en español; en
-  inglés, `EpsErrorAlert` muestra el texto traducido de su código `EPS_*`.
+  internos de Vuetify. La ayuda (`content/`) sigue en español. `EpsErrorAlert` muestra el texto traducido del código
+  `EPS_*` (el mensaje de la base es solo respaldo).
+- **Datos en inglés:** lo que se guarda o llega como dato (códigos, estatus, nombres del catálogo) va en inglés; la
+  interfaz lo traduce con i18n. Nunca guardar una etiqueta traducida.
 - **Tooltips** (`v-tooltip:bottom="t('…')"`) en botones de solo ícono y en datos que necesitan explicación (métricas,
   cavidades, estado en vivo). No usar el atributo `title` para eso.
 - Encabezado de cada página: `PageHeader` (título, `#meta` y `#actions`): misma altura y posición en todas las

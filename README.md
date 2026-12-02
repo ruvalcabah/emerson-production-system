@@ -128,6 +128,9 @@ lo más sencillo posible y no duplicar lo que ya resuelve el ERP.
 | BOM: consulta del BOM extendido y visor consolidado por número de parte final | Frontend y esquema listos; flujos de Node-RED en desarrollo (`docs/03`) |
 | Andon de producción: orden activa, ciclos, scrap, molde y cavidades | Frontend y esquema listos; flujos en desarrollo |
 | Sesión: operador por defecto, admin con permisos superiores | Listo |
+| Interfaz en español e inglés (Configuración) | Listo |
+| **Production Scheduling** (Operations) y **Production Dispatch** (estaciones): plan y órdenes del supervisor a las estaciones, estatus de vuelta | Propuesta en revisión (`docs/04`); páginas provisionales |
+| **Mapa del sitio**: layout interactivo del estado de producción | Página provisional; pendiente del plano del sitio |
 
 ### Por evaluar
 
@@ -147,7 +150,6 @@ lo más sencillo posible y no duplicar lo que ya resuelve el ERP.
 | **Operadores** | Quién está en la estación; certificaciones por operación | Catálogo, sesión | Media | |
 | **Usuarios individuales** | Una cuenta por persona en lugar del admin compartido; registro de quién hizo cada cambio | Sesión | Media | Hoy hay un solo admin, igual en todas las PCs |
 | **Datalogging** | Variables críticas del proceso leídas por Node-RED | PLC | Baja | La tabla `event.process_sample` ya existe |
-| **Visualización del site** | Layout interactivo del estado de producción por área, línea, celda y estación (Mexicali) | Base central, estados | Alta | Render con TresJS (ya instalado) |
 | **Reportes PDF** | Reportes de producción, scrap y paros | Datos de los módulos anteriores | Baja–media | `nuxt-pdfmake` (ya instalado) |
 | **Monitoreo de conexiones** | Estado de Node-RED ↔ frontend, dispositivos y bases; servidor de Nuxt ↔ TimescaleDB | — | Baja–media | El enlace Nuxt ↔ TimescaleDB cambia la arquitectura (hoy los datos solo pasan por Node-RED) |
 | **Base central y sincronización** | Fuente única de verdad: recibe los eventos de cada estación y distribuye los datos maestros | Esquema `event`/`master` | Alta | Hoy la PC de *Coils/Operations* hace de central temporal; las estaciones operan sin conexión |
@@ -165,5 +167,6 @@ terceros) convive con EPS; no se integra ni se reemplaza.
 - [docs/01-architecture.md](docs/01-architecture.md) — arquitectura y decisiones
 - [docs/02-db-schema-proposal.md](docs/02-db-schema-proposal.md) — esquema de base de datos (Fase 2)
 - [docs/03-node-red-flows.md](docs/03-node-red-flows.md) — especificación de los flujos de Node-RED
+- [docs/04-production-dispatch-proposal.md](docs/04-production-dispatch-proposal.md) — Production Scheduling / Dispatch (propuesta)
 - [docs/versions.md](docs/versions.md) — versiones de imágenes y nodos
 - `services/*/README.md` — detalle por servicio

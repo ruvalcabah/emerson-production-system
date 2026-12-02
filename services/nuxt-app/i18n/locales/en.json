@@ -36,6 +36,18 @@
     "pokayoke": {
       "title": "Pokayoke",
       "description": "Material verification by scanning against the work order BOM."
+    },
+    "scheduling": {
+      "title": "Production Scheduling",
+      "description": "Production plan and order list the supervisor sends to the stations."
+    },
+    "dispatch": {
+      "title": "Production Dispatch",
+      "description": "Orders assigned to the station: work through them and update their status."
+    },
+    "site-map": {
+      "title": "Site map",
+      "description": "Interactive layout with the production status of areas, lines, cells and stations."
     }
   },
   "settings": {
@@ -307,5 +319,26 @@
     "notFound": "Page not found",
     "notFoundText": "This page does not exist",
     "back": "Back to the help home"
+  },
+  "placeholders": {
+    "inDesign": "In design",
+    "willDo": "What it will do",
+    "proposalPending": "Proposal under review (docs/04): built once the schema and station-to-station communication are approved.",
+    "siteMapPending": "Waiting for the site floor plan; it will be built with TresJS on the shared layout.",
+    "scheduling": {
+      "f1": "Create the production plan per shift or day, per line or station",
+      "f2": "Sequence and prioritize orders and send them to the stations",
+      "f3": "See the live status of every order at every station"
+    },
+    "dispatch": {
+      "f1": "Receive the order list assigned by the supervisor",
+      "f2": "Start, pause and complete orders (with Andon)",
+      "f3": "Keep working offline and sync the status when reconnected"
+    },
+    "siteMap": {
+      "f1": "Overview of the Mexicali site by area",
+      "f2": "Status of lines, cells and stations on the layout",
+      "f3": "Navigate to a station to see its detail"
+    }
   }
 }

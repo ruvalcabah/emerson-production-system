@@ -23,7 +23,7 @@ const languages = computed(() => locales.value.map(locale => ({ title: locale.na
       </v-btn>
     </template>
 
-    <v-card width="320" rounded="lg" class="settings">
+    <v-card width="300" rounded="lg" class="settings">
       <div class="settings__title">
         {{ t('settings.title') }}
       </div>
@@ -94,9 +94,10 @@ const languages = computed(() => locales.value.map(locale => ({ title: locale.na
 </template>
 
 <style scoped>
+/* Escala de menú de panel de administración: opciones 14 px, textos secundarios 12 px, íconos 20 px */
 .settings__title {
-  padding: 14px 16px 6px;
-  font-size: 0.8125rem;
+  padding: 12px 16px 4px;
+  font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -104,31 +105,55 @@ const languages = computed(() => locales.value.map(locale => ({ title: locale.na
 }
 
 .settings :deep(.v-list-item) {
-  min-height: 48px;
+  min-height: 40px;
+  padding-inline: 16px 12px;
+}
+
+.settings :deep(.v-list-item-title) {
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.settings :deep(.v-list-item__prepend .v-icon) {
+  font-size: 20px;
 }
 
 .settings :deep(.v-list-item__spacer) {
-  width: 16px;
+  width: 12px;
 }
 
 .settings__select {
-  width: 110px;
+  width: 104px;
+}
+
+.settings__select :deep(.v-select__selection-text),
+.settings__select :deep(input) {
+  font-size: 0.875rem;
 }
 
 .settings__select :deep(.v-field__input) {
   justify-content: flex-end;
   padding-top: 0;
   padding-bottom: 0;
-  min-height: 32px;
+  min-height: 28px;
 }
 
 .settings__toggle {
-  height: 32px;
+  height: 28px;
 }
 
 .settings__toggle .v-btn {
-  min-width: 40px;
+  min-width: 34px;
   padding: 0;
+}
+
+.settings__toggle .v-icon {
+  font-size: 16px !important;
+}
+
+/* Switch más compacto que el de formularios */
+.settings__switch :deep(.v-selection-control) {
+  min-height: 28px;
 }
 
 .settings__switch {
@@ -136,8 +161,8 @@ const languages = computed(() => locales.value.map(locale => ({ title: locale.na
 }
 
 .settings__footer {
-  padding: 8px 16px 12px;
-  font-size: 0.75rem;
+  padding: 6px 16px 8px;
+  font-size: 0.6875rem;
   color: rgba(var(--v-theme-on-surface), var(--v-disabled-opacity));
   border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }

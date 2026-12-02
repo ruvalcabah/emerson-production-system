@@ -36,6 +36,18 @@
     "pokayoke": {
       "title": "Pokayoke",
       "description": "Verificación de material por escaneo contra el BOM de la orden de trabajo."
+    },
+    "scheduling": {
+      "title": "Production Scheduling",
+      "description": "Plan de producción y listado de órdenes que el supervisor envía a las estaciones."
+    },
+    "dispatch": {
+      "title": "Production Dispatch",
+      "description": "Órdenes asignadas a la estación: procesarlas en orden y actualizar su estatus."
+    },
+    "site-map": {
+      "title": "Mapa del sitio",
+      "description": "Layout interactivo con el estado de producción de áreas, líneas, celdas y estaciones."
     }
   },
   "settings": {
@@ -307,5 +319,26 @@
     "notFound": "Página no encontrada",
     "notFoundText": "No existe la página",
     "back": "Volver al inicio de la ayuda"
+  },
+  "placeholders": {
+    "inDesign": "En diseño",
+    "willDo": "Qué hará",
+    "proposalPending": "Propuesta en revisión (docs/04): se construye cuando se apruebe el esquema y la comunicación entre estaciones.",
+    "siteMapPending": "Pendiente del plano del sitio; se desarrollará con TresJS sobre el layout que se comparta.",
+    "scheduling": {
+      "f1": "Crear el plan de producción por turno o día, por línea o estación",
+      "f2": "Ordenar y priorizar las órdenes y enviarlas a las estaciones",
+      "f3": "Ver en tiempo real el estatus de cada orden en cada estación"
+    },
+    "dispatch": {
+      "f1": "Recibir el listado de órdenes asignado por el supervisor",
+      "f2": "Iniciar, pausar y completar órdenes (con Andon)",
+      "f3": "Seguir trabajando sin conexión y sincronizar el estatus al reconectar"
+    },
+    "siteMap": {
+      "f1": "Vista general del site de Mexicali por área",
+      "f2": "Estado de líneas, celdas y estaciones sobre el layout",
+      "f3": "Navegar a una estación para ver su detalle"
+    }
   }
 }

@@ -61,9 +61,9 @@ async function logout() {
       </v-btn>
     </template>
 
-    <v-card width="280" rounded="lg">
+    <v-card width="260" rounded="lg" class="session">
       <div class="session__head">
-        <v-avatar :color="session.isAdmin ? 'warning' : 'surface-variant'" size="40" :class="{ session__initials: session.isAdmin }">
+        <v-avatar :color="session.isAdmin ? 'warning' : 'surface-variant'" size="34" :class="{ session__initials: session.isAdmin }">
           <span v-if="session.isAdmin">{{ initials }}</span>
           <v-icon v-else icon="mdi-account-outline" />
         </v-avatar>
@@ -71,7 +71,7 @@ async function logout() {
           <div class="session__name text-truncate">
             {{ session.isAdmin ? session.user : t('session.operator') }}
           </div>
-          <div class="text-body-small text-medium-emphasis">
+          <div class="session__role">
             {{ session.isAdmin ? t('session.admin') : t('session.operatorHint') }}
           </div>
         </div>
@@ -135,16 +135,39 @@ async function logout() {
 </template>
 
 <style scoped>
+/* Escala de menú de panel de administración: nombre 14 px, textos secundarios 12 px, íconos 20 px */
 .session__head {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px;
+  gap: 10px;
+  padding: 12px 16px;
 }
 
 .session__name {
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.3;
+}
+
+.session__role {
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.session :deep(.v-list-item) {
+  min-height: 36px;
+}
+
+.session :deep(.v-list-item-title) {
+  font-size: 0.875rem;
+}
+
+.session :deep(.v-list-item__prepend .v-icon) {
+  font-size: 20px;
+}
+
+.session :deep(.v-list-item__spacer) {
+  width: 12px;
 }
 
 .session__initials {
@@ -156,9 +179,9 @@ async function logout() {
 .session__notice {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 16px 12px;
-  font-size: 0.75rem;
+  gap: 6px;
+  margin: 0 16px 10px;
+  font-size: 0.6875rem;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 </style>

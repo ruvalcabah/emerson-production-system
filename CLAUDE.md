@@ -45,6 +45,12 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
   Desde Node-RED solo DML y consultas; la estructura se cambia con migraciones.
 - Las escrituras de estado de varias sentencias van en funciones PL/pgSQL (una llamada atómica).
 - No mostrar ni copiar valores de `.env`, credenciales ni `*_cred.json`.
+- Dependencias del frontend: se instalan **desde el repo** (`services/nuxt-app`, en la PC, versión exacta,
+  `--ignore-scripts` para no reescribir `.nuxt/` compartida con el contenedor) y después se reinicia `nuxt-app`. El
+  contenedor instala desde esos archivos; nunca instalar solo dentro del contenedor (VS Code se queda sin tipos).
+- Valores en base de datos (claves, nombres, estatus, datos de ejemplo/simulados) **siempre en inglés**, aunque la
+  interfaz esté en español; solo las notas o comentarios capturados a mano quedan como se escribieron. La interfaz
+  traduce códigos y estatus con i18n.
 - El esquema de negocio no se implementa hasta que el usuario lo apruebe (`docs/02-db-schema-proposal.md`).
 
 ## Documentos
@@ -52,6 +58,7 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
 - `docs/01-architecture.md` — arquitectura, servicios y estructura del repo.
 - `docs/02-db-schema-proposal.md` — esquema de Fase 2 (aprobado el 2026-12-01).
 - `docs/03-node-red-flows.md` — especificación de los flujos de Node-RED (el usuario los construye).
+- `docs/04-production-dispatch-proposal.md` — Production Scheduling / Dispatch (propuesta pendiente de aprobación).
 
 ## Entorno de destino
 - Desarrollo: solo en la carpeta del repo donde se abrió la sesión. No crear copias en otras rutas.
