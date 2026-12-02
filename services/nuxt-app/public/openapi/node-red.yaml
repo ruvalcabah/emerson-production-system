@@ -3,25 +3,328 @@
 openapi: 3.1.0
 info:
   title: API de Node-RED (EPS)
-  version: 0.1.0
+  version: 0.2.0
   description: |
-    Endpoints HTTP que exponen los flujos de Node-RED de la estación.
-    El frontend los llama a través de su proxy `/nodered/...`; desde otras aplicaciones se usan en
-    `http://<EPS_HOSTNAME>:1880/...`.
+    Contrato entre los flujos de Node-RED y el frontend (Fase 2: BOM y Andon de producción).
+    El frontend llama por su proxy `/nodered/...`; otras aplicaciones usan `http://<EPS_HOSTNAME>:1880/...`.
 
-    Los esquemas de petición y respuesta se completan cuando se definan los flujos (Fase 2).
+    ## Reglas para los flujos
+
+    - **Identidad de la estación:** el frontend nunca manda estación ni hostname. Node-RED los toma de
+      `${EPS_STATION}` y `${EPS_HOSTNAME}` y los pasa como `p_station` / `p_hostname` a las funciones.
+    - **Base de datos:** cada escritura es **una** llamada a una función `local.*` (una transacción). Ejemplo:
+      `SELECT local.record_scrap(p_station => $1, p_hostname => $2, p_qty => $3, p_reason_code => $4, p_note => $5)`.
+      Las lecturas son `SELECT` a las vistas `local.v_*`.
+    - **JSON:** camelCase en la API; la base usa snake_case (el flujo traduce).
+    - **Errores:** las funciones fallan con `EPS_<CÓDIGO>: <mensaje>`. El flujo responde con el esquema `Error`
+      y el código HTTP de esta tabla:
+
+      | Código EPS | HTTP |
+      |---|---|
+      | `EPS_INVALID_INPUT`, `EPS_INVALID_BOM`, `EPS_INVALID_CAVITY`, `EPS_INVALID_REASON`, `EPS_REASON_REQUIRED` | 400 |
+      | `EPS_UNKNOWN_STATION`, `EPS_UNKNOWN_MOLD`, `EPS_WO_NOT_FOUND` | 404 |
+      | `EPS_WO_ALREADY_ACTIVE`, `EPS_NO_ACTIVE_WO`, `EPS_MOLD_ALREADY_MOUNTED`, `EPS_NO_MOLD_MOUNTED`, `EPS_PART_NOT_IN_MOLD` | 409 |
+      | `EPS_ERP_UNAVAILABLE`, `EPS_DB_UNAVAILABLE` | 503 |
+      | Cualquier otro error | 500 (`EPS_INTERNAL`) |
+
+    ## WebSocket `/ws/andon`
+
+    Node-RED publica el estado de la estación cada vez que cambia (ciclo del PLC, scrap, orden, molde, cavidad)
+    y al conectarse un cliente. Mensaje: `{ "type": "overview", "data": <StationOverview> }`.
+    El frontend se conecta directo con `useNodeRedSocket('/ws/andon')`.
+
+    ## Señales del PLC (no son endpoints)
+
+    Cada ciclo de moldeo lo detecta el flujo leyendo el PLC y llama
+    `local.record_cycle(p_station, p_hostname, p_plc_counter, p_event_id, p_ts)`. Para reintentos sin duplicar,
+    mandar el mismo `p_event_id` y `p_ts`. El datalogging de variables críticas inserta en `event.process_sample`.
+    Al iniciar, el flujo llama `local.log_station_boot(...)` (bitácora de hostname).
 servers:
   - url: /nodered
     description: Desde el frontend (proxy de Nuxt)
 tags:
-  - name: Pokayoke
-    description: Verificación de material por escaneo
+  - name: BOM
+    description: Consulta del BOM de una orden en el ERP (MSSQL). No guarda nada.
+  - name: Andon
+    description: Orden activa, molde montado, cavidades y captura de scrap de la estación.
+  - name: Estación
+    description: Estado de la estación para el dashboard de inicio.
 paths:
+  /api/bom/{workOrder}:
+    get:
+      tags: [BOM]
+      summary: Consultar el BOM de una orden
+      description: |
+        Node-RED consulta el MSSQL y devuelve el BOM tal como lo arma el flujo. La estructura de `payload` se
+        define más adelante; el frontend la muestra sin suponer columnas fijas.
+      parameters:
+        - $ref: '#/components/parameters/WorkOrder'
+      responses:
+        '200':
+          description: BOM encontrado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Bom' }
+        '404': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
   /bom:
     post:
-      tags: [Pokayoke]
-      summary: Cargar el BOM de una orden de trabajo
-      description: Pendiente de definir el cuerpo de la petición y la respuesta junto con el flujo.
+      tags: [BOM]
+      summary: Cargar el BOM de una orden (consumidores externos)
+      description: Endpoint existente para otras aplicaciones; su contrato se documenta junto con su flujo.
       responses:
         '200':
           description: BOM recibido
+
+  /api/station/overview:
+    get:
+      tags: [Estación]
+      summary: Estado actual de la estación
+      description: '`SELECT * FROM local.v_station_overview WHERE station_id = ${EPS_STATION}`. Reemplaza los datos de ejemplo del dashboard.'
+      responses:
+        '200':
+          description: Estado de la estación (si nunca ha operado, todos los campos de orden y molde en null)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StationOverview' }
+        '503': { $ref: '#/components/responses/Error' }
+
+  /api/andon/work-order/start:
+    post:
+      tags: [Andon]
+      summary: Activar una orden
+      description: |
+        El flujo consulta el BOM en el ERP y llama `local.start_work_order(..., p_bom => <BOM completo>, p_bom_fetched_at)`.
+        Si el ERP no responde, activa la orden sin BOM (`p_bom => null`) y responde `bomAvailable: false`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workOrder, partNumber]
+              properties:
+                workOrder: { type: string, example: 'WO-123456' }
+                partNumber: { type: string, example: 'PN-0001' }
+                qty: { type: integer, minimum: 1, description: Cantidad de la orden (opcional) }
+      responses:
+        '200':
+          description: Orden activa
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  eventId: { type: string, format: uuid }
+                  bomSnapshotId: { type: [string, 'null'], format: uuid }
+                  bomAvailable: { type: boolean }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/andon/work-order/end:
+    post:
+      tags: [Andon]
+      summary: Cerrar la orden activa
+      description: '`local.end_work_order(p_station, p_hostname, p_reason)`'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, description: Motivo del cierre (opcional) }
+      responses:
+        '200': { $ref: '#/components/responses/EventOk' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /api/andon/mold:
+    get:
+      tags: [Andon]
+      summary: Molde montado y estado de sus cavidades
+      description: '`SELECT * FROM local.v_mold_status WHERE station_id = ${EPS_STATION}`'
+      responses:
+        '200':
+          description: Molde montado, o `null` si no hay
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/MoldStatus'
+                  - type: 'null'
+  /api/andon/mold/mount:
+    post:
+      tags: [Andon]
+      summary: Montar un molde
+      description: '`local.mount_mold(p_station, p_hostname, p_mold_id, p_reason)`'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [moldId]
+              properties:
+                moldId: { type: string }
+                reason: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/EventOk' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/andon/mold/unmount:
+    post:
+      tags: [Andon]
+      summary: Desmontar el molde
+      description: '`local.unmount_mold(p_station, p_hostname, p_reason)`. Con una orden activa, `reason` es obligatorio (si falta: `EPS_REASON_REQUIRED`).'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/EventOk' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/andon/mold/cavities/{cavityNo}:
+    post:
+      tags: [Andon]
+      summary: Activar o desactivar una cavidad
+      description: '`local.set_cavity_state(p_station, p_hostname, p_cavity_no, p_active, p_reason, p_note)`. Desactivar exige `reason`.'
+      parameters:
+        - name: cavityNo
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [active]
+              properties:
+                active: { type: boolean }
+                reason: { $ref: '#/components/schemas/CavityReason' }
+                note: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/EventOk' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /api/andon/scrap:
+    post:
+      tags: [Andon]
+      summary: Capturar scrap
+      description: |
+        Entre ciclos o al final de la orden; cada captura es independiente.
+        `local.record_scrap(p_station, p_hostname, p_qty, p_reason_code, p_note, p_event_id)`.
+        El frontend puede mandar `eventId` (uuid generado en el navegador) para que un reintento no duplique.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [qty]
+              properties:
+                qty: { type: integer, minimum: 1 }
+                reasonCode: { type: string, description: Texto libre por ahora }
+                note: { type: string }
+                eventId: { type: string, format: uuid }
+      responses:
+        '200': { $ref: '#/components/responses/EventOk' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+components:
+  parameters:
+    WorkOrder:
+      name: workOrder
+      in: path
+      required: true
+      schema: { type: string }
+  responses:
+    EventOk:
+      description: Evento registrado
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              eventId: { type: string, format: uuid }
+    Error:
+      description: Error con código EPS (ver tabla en la descripción general)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, example: EPS_NO_ACTIVE_WO }
+            message: { type: string, example: 'no hay orden activa' }
+    CavityReason:
+      type: string
+      enum: [QUALITY, MAINTENANCE, OTHER]
+    Bom:
+      type: object
+      required: [workOrder, fetchedAt, payload]
+      properties:
+        workOrder: { type: string }
+        endItem: { type: string }
+        fetchedAt: { type: string, format: date-time }
+        payload:
+          type: object
+          description: BOM completo como lo entrega el flujo (estructura por definir)
+          additionalProperties: true
+    StationOverview:
+      type: object
+      properties:
+        stationId: { type: string }
+        stationName: { type: [string, 'null'] }
+        areaId: { type: [string, 'null'] }
+        lineId: { type: [string, 'null'] }
+        cellId: { type: [string, 'null'] }
+        operationId: { type: [string, 'null'] }
+        workOrder: { type: [string, 'null'] }
+        partNumber: { type: [string, 'null'] }
+        qtyOrdered: { type: [integer, 'null'] }
+        woStartedAt: { type: [string, 'null'], format: date-time }
+        moldId: { type: [string, 'null'] }
+        moldMountedAt: { type: [string, 'null'], format: date-time }
+        cavityCount: { type: [integer, 'null'] }
+        activeCavities: { type: [integer, 'null'] }
+        woCycles: { type: integer, description: Ciclos de la orden activa }
+        woPieces: { type: integer, description: Σ cavidades activas por ciclo }
+        woScrap: { type: integer }
+        woGood: { type: integer, description: piezas − scrap }
+        shiftId: { type: [string, 'null'] }
+        shiftName: { type: [string, 'null'] }
+        shiftStartsAt: { type: [string, 'null'], format: date-time }
+        shiftEndsAt: { type: [string, 'null'], format: date-time }
+        shiftCycles: { type: integer }
+        shiftPieces: { type: integer }
+        shiftScrap: { type: integer }
+        shiftGood: { type: integer }
+    MoldStatus:
+      type: object
+      properties:
+        moldId: { type: string }
+        moldMountedAt: { type: string, format: date-time }
+        cavityCount: { type: integer }
+        activeCavities: { type: integer }
+        cavities:
+          type: array
+          items:
+            type: object
+            properties:
+              cavityNo: { type: integer }
+              active: { type: boolean }
+              reason: { oneOf: [{ $ref: '#/components/schemas/CavityReason' }, { type: 'null' }] }
+              changedAt: { type: [string, 'null'], format: date-time }
+        cyclesSinceMount: { type: integer, description: Ciclos registrados en ESTA estación desde el montaje }
+        baseCycleCount: { type: integer, description: Ciclos previos a EPS (el total real lo tendrá la base central) }

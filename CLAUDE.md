@@ -81,9 +81,12 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
   `/help/api` con Scalar. Operación de ejemplo `molding-press` (no "moulding"); área `EPS_AREA` (p. ej. COILS).
 - Alcance universal: una sola app para todas las estaciones de todas las áreas (Área → Línea → Celda → Operación,
   ver `docs/Operations Mapping.xlsx`, solo referencia). Se empieza en Coils, una línea.
-- Fase 2 (esquema de negocio): pendiente de aprobación (`docs/02-db-schema-proposal.md`, reescrito el 2026-12-01:
-  alcance BOM + Andon de producción; base local "bucket" offline-first que sube eventos a una central — PC de
-  *Coils/Operations* temporal; esquemas `master`/`event`/`local`; hostname en cada evento).
+- Fase 2 (esquema de negocio): `docs/02-db-schema-proposal.md` **aprobado el 2026-12-01** (alcance BOM + Andon de
+  producción; base local "bucket" offline-first que sube eventos a una central — PC de *Coils/Operations* temporal;
+  esquemas `master`/`event`/`local`; hostname en cada evento). Migraciones 002–005 aplicadas en desarrollo el
+  2026-12-02 (funciones probadas en transacción con ROLLBACK; up/down verificados). BOM guardado como JSON completo
+  (`payload`); líneas en tabla cuando el usuario defina su estructura. Contrato Node-RED ↔ frontend en
+  `services/nuxt-app/public/openapi/node-red.yaml` (/help/api). Monitoreo de conexiones y Nuxt ↔ TimescaleDB: después.
 - 2026-12-01: login de Node-RED, Postgres y Dockhand iguales en todas las PCs (decisión del usuario). Secretos del
   sitio cifrados en el repo (`scripts/site-secrets.ps1`); `bootstrap.ps1` los descifra al desplegar (opción B de
   primer arranque: el técnico solo completa la estación; validarla contra el catálogo queda tras las migraciones).

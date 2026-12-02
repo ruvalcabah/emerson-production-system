@@ -1,7 +1,8 @@
-# 02 · Esquema de base de datos — Fase 2 (PROPUESTA — no implementar hasta aprobación)
+# 02 · Esquema de base de datos — Fase 2 (APROBADO el 2026-12-01)
 
-Revisión del 2026-12-01. Reemplaza la propuesta anterior (centrada en Pokayoke). Nada de esto se escribe como
-migración hasta que se apruebe. La semántica de captura la definen los flujos; la base garantiza consistencia.
+Revisión del 2026-12-01. Reemplaza la propuesta anterior (centrada en Pokayoke). Aprobado con las decisiones de la
+sección 8; implementado en las migraciones 002–005. La semántica de captura la definen los flujos; la base garantiza
+consistencia.
 
 ## 0. Alcance
 
@@ -13,6 +14,8 @@ migración hasta que se apruebe. La semántica de captura la definen los flujos;
 | **BOM**: consulta vía Node-RED; copia solo al activar una orden | Pokayoke (escaneo, interlock con el PLC) |
 | **Andon de producción**: orden activa, ciclos del PLC, scrap capturado | Visualización del site con TresJS, reportes PDF |
 | Bitácora de arranque por estación (hostname) | Job de sincronización con la base central, retención y compresión |
+| | Monitoreo de conexiones: Node-RED ↔ frontend, Node-RED ↔ dispositivos, Node-RED ↔ bases (TimescaleDB, MSSQL), servidor de Nuxt ↔ TimescaleDB |
+| | Líneas del BOM en tabla (`event.bom_snapshot_line`), cuando se defina la estructura del JSON |
 
 AMPER (sistema de terceros) convive con EPS; no hay integración con él.
 
@@ -197,35 +200,26 @@ El módulo BOM **no guarda nada** al consultar: Node-RED consulta el MSSQL y lo 
 orden se activa en Andon se guarda la copia usada (inmutable), para saber qué BOM tenía la orden en ese momento y
 reutilizarla en Pokayoke.
 
+El BOM llega en JSON, más extenso que unas cuantas columnas y con estructura aún por definir. Por eso se guarda
+**completo** en `payload`; cuando se conozca la estructura, una migración nueva agrega `event.bom_snapshot_line`
+extrayendo las líneas desde `payload` (también de las copias ya guardadas).
+
 ```sql
 CREATE TABLE event.bom_snapshot (
   bom_snapshot_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   work_order      text NOT NULL,
   end_item        text NOT NULL,
-  content_hash    text NOT NULL,              -- sha256 de las líneas normalizadas
-  line_count      integer NOT NULL,
+  payload         jsonb NOT NULL,             -- BOM completo recibido
+  content_hash    text NOT NULL,              -- sha256 del payload normalizado
   fetched_at      timestamptz NOT NULL,
   station_id      text NOT NULL,
   hostname        text NOT NULL,
   recorded_at     timestamptz NOT NULL DEFAULT now(),
   UNIQUE (work_order, content_hash)           -- misma orden + mismo BOM ⇒ se reutiliza
 );
-
-CREATE TABLE event.bom_snapshot_line (
-  bom_snapshot_id uuid NOT NULL REFERENCES event.bom_snapshot ON DELETE CASCADE,
-  line_no         integer NOT NULL,
-  bom_level       smallint NOT NULL,
-  parent_item     text NOT NULL,
-  component_item  text NOT NULL,
-  qty_per         numeric(18,6),
-  uom             text,
-  attrs           jsonb,                      -- columnas extra del ERP
-  PRIMARY KEY (bom_snapshot_id, line_no)
-);
-CREATE INDEX ON event.bom_snapshot_line (bom_snapshot_id, component_item);
 ```
 
-Tablas normales (no hypertables): volumen bajo y se referencian desde `event.work_order`.
+Tabla normal (no hypertable): volumen bajo y se referencia desde `event.work_order`.
 
 ### 3.6 `local` — estado actual de la estación
 
@@ -268,9 +262,9 @@ Todas reciben `p_station`, `p_hostname` y opcionalmente `p_event_id`/`p_ts`; dev
 | Función | Efecto atómico |
 |---|---|
 | `local.log_station_boot(...)` | Inserta `event.station_boot`. Node-RED la llama al iniciar. |
-| `local.start_work_order(p_work_order, p_part_number, p_qty, p_bom jsonb, …)` | Reutiliza o crea `bom_snapshot` (+ líneas) por hash; falla si ya hay orden activa o si el molde montado no corre esa parte (`master.mold_part`); inserta `event.work_order` START; actualiza `local.station_context`. |
+| `local.start_work_order(p_work_order, p_part_number, p_qty, p_bom jsonb, …)` | Reutiliza o crea `bom_snapshot` (JSON completo) por hash; falla si ya hay orden activa o si el molde montado no corre esa parte (`master.mold_part`); inserta `event.work_order` START; actualiza `local.station_context`. |
 | `local.end_work_order(p_reason, …)` | Inserta `event.work_order` END; limpia la orden de `local.station_context`. |
-| `local.mount_mold(p_mold_id, …)` / `local.unmount_mold(p_reason, …)` | Falla si hay orden activa con otra parte o si ya hay molde montado; inserta `event.mold_mount`; actualiza el contexto. |
+| `local.mount_mold(p_mold_id, …)` / `local.unmount_mold(p_reason, …)` | Montar: falla si hay orden activa con otra parte o si ya hay molde montado. Desmontar con orden activa se permite solo con motivo (`EPS_REASON_REQUIRED`). Inserta `event.mold_mount`; actualiza el contexto. |
 | `local.set_cavity_state(p_cavity_no, p_active, p_reason, p_note, …)` | Valida `cavity_no` ≤ `cavity_count`; inserta `event.mold_cavity`; actualiza `local.mold_cavity_state`. |
 | `local.record_cycle(p_plc_counter, …)` | Falla si no hay molde montado; calcula `active_cavities`; inserta `event.mold_cycle` con orden, parte y molde del contexto (sin orden activa se registra igual, con `work_order` nulo). |
 | `local.record_scrap(p_qty, p_reason_code, p_note, …)` | Falla si no hay orden activa; inserta `event.scrap`. |
@@ -287,9 +281,9 @@ Todas reciben `p_station`, `p_hostname` y opcionalmente `p_event_id`/`p_ts`; dev
 ## 6. Carga inicial del catálogo
 
 Mientras no exista el módulo de administración ni la sincronización, `master.*` se llena con un archivo de semillas
-versionado (`services/timescaledb-dbmate/seeds/master.sql`, idempotente con `ON CONFLICT … DO UPDATE`), que corre
-`bootstrap.ps1` o un script aparte. No es migración: los datos cambian, la estructura no. Pendiente decidir si el
-contenido (nombres de líneas, moldes) puede ir en git (repo público) o se distribuye fuera de él como `site.env`.
+(idempotente con `ON CONFLICT … DO UPDATE`), que corre `bootstrap.ps1` o un script aparte. No es migración: los
+datos cambian, la estructura no. El contenido (nombres de líneas, moldes) no va en claro en el repo público: se
+versiona cifrado como `secrets/site.env.enc` (entrega aparte).
 
 ## 7. Migraciones previstas
 
@@ -303,12 +297,22 @@ contenido (nombres de líneas, moldes) puede ir en git (repo público) o se dist
 
 Cada una con `-- migrate:up` y `-- migrate:down`. Las funciones van en su propia migración si crecen.
 
-## 8. Preguntas abiertas (para aprobar)
+## 8. Decisiones (2026-12-01)
 
-1. **IDs del catálogo:** ¿códigos legibles (`COILS-RHII-M6`) como en esta propuesta, o los que ya usen en
-   `docs/Operations Mapping.xlsx`?
-2. **Scrap:** ¿hay catálogo de motivos (`reason_code`) o es texto libre por ahora?
-3. **Cavidades:** ¿se desactivan individualmente por número (1…N)? ¿Quién lo hace: operador o supervisor?
-4. **Ciclos sin orden activa** (prueba, purga): ¿se registran (propuesta) o se ignoran?
-5. **Semillas del catálogo:** ¿pueden ir en el repo público?
-6. **`process_sample`:** ¿qué periodo de muestreo y cuántos tags por estación se esperan (define el chunk)?
+1. **IDs del catálogo:** códigos legibles en mayúsculas con guiones (`COILS`, `COILS-RHII-M6`); `operation_id` en
+   minúsculas con guiones, igual que `EPS_OPERATION`.
+2. **Scrap:** `reason_code` en texto libre por ahora (sin catálogo).
+3. **Cavidades:** se desactivan individualmente por número (1…N), por operador o supervisor; desactivar exige
+   motivo (`QUALITY`/`MAINTENANCE`/`OTHER`). El estado se conserva al desmontar el molde en esa estación.
+4. **Ciclos sin orden activa:** se registran (`work_order` nulo); exigen molde montado.
+5. **Semillas del catálogo:** fuera del repo en claro; se versionarán cifradas como `secrets/site.env.enc`
+   (entrega aparte, con la carga inicial).
+6. **`process_sample`:** chunk de 1 día; se ajusta al definir periodo de muestreo y tags.
+
+Detalles de implementación:
+- Parámetros enteros de las funciones como `integer` (Node-RED manda enteros; `int4 → int2` no es implícito).
+- `record_cycle` y `record_scrap` son idempotentes con `p_event_id` + `p_ts` (devuelven `duplicate`).
+- `start_work_order` acepta `p_bom` nulo: si el ERP no responde, la orden se activa sin BOM (operación sin conexión).
+- Las horas de turno se interpretan en la zona horaria de la sesión de la base (`TZ` del contenedor al crear el volumen).
+- `master.touch_row()` sube `version`/`updated_at` en cada `UPDATE`, salvo que el `UPDATE` traiga su propia versión
+  (copia desde el central).
