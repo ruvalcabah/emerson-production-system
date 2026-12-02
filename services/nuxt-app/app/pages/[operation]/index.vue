@@ -18,14 +18,13 @@ const filteredModules = computed(() => {
 <template>
   <div>
     <!-- Encabezado: la operación ya está en la barra superior -->
-    <div class="d-flex flex-wrap align-center ga-3 mb-4">
-      <h1 class="text-headline-small font-weight-bold">
-        Módulos
-      </h1>
-      <v-chip size="small" label>
-        {{ enabledModules.length }}
-      </v-chip>
-    </div>
+    <PageHeader title="Módulos">
+      <template #meta>
+        <v-chip size="small" label>
+          {{ enabledModules.length }}
+        </v-chip>
+      </template>
+    </PageHeader>
 
     <!-- Barra: búsqueda y cambio de vista -->
     <div class="d-flex flex-wrap align-center ga-3 mb-4">

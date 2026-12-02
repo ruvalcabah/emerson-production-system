@@ -103,9 +103,7 @@ onMounted(() => {
 
 <template>
   <div>
-    <h1 class="text-headline-small font-weight-bold mb-4">
-      BOM
-    </h1>
+    <PageHeader title="BOM" />
 
     <v-card variant="flat" class="border mb-4">
       <v-card-text>

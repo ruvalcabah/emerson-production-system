@@ -13,7 +13,7 @@ useScalarColorMode(theme)
     <TheAppBar />
     <TheSidebar />
     <v-main>
-      <v-container fluid class="pa-3 pa-sm-4 pa-md-6">
+      <v-container fluid class="pa-3 pa-sm-4 pa-md-6 pt-2 pt-sm-2 pt-md-3">
         <TheBreadcrumbs />
         <slot />
       </v-container>

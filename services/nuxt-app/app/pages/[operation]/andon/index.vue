@@ -13,17 +13,17 @@ const live = computed(() => ({
 
 <template>
   <div>
-    <div class="d-flex flex-wrap align-center ga-3 mb-4">
-      <h1 class="text-headline-small font-weight-bold">
-        Andon
-      </h1>
-      <span v-if="overview?.stationName" class="text-medium-emphasis text-body-large">{{ overview.stationName }}</span>
-      <v-spacer />
-      <v-chip :color="live.color" :prepend-icon="live.icon" variant="tonal" label>
-        {{ live.text }}
-      </v-chip>
-      <v-btn icon="mdi-refresh" variant="text" title="Actualizar" :loading="loading" @click="andon.refresh()" />
-    </div>
+    <PageHeader title="Andon">
+      <template v-if="overview?.stationName" #meta>
+        <span class="text-body-large">{{ overview.stationName }}</span>
+      </template>
+      <template #actions>
+        <v-chip :color="live.color" :prepend-icon="live.icon" variant="tonal" label>
+          {{ live.text }}
+        </v-chip>
+        <v-btn icon="mdi-refresh" variant="text" title="Actualizar" :loading="loading" @click="andon.refresh()" />
+      </template>
+    </PageHeader>
 
     <EpsErrorAlert v-if="loadError" :error="loadError" class="mb-4" />
 

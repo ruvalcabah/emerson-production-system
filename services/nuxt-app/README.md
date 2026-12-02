@@ -72,6 +72,8 @@ consulta a Node-RED. No existe en el build de producción.
 
 - Colores: `app/plugins/vuetify.ts` (temas claro y oscuro). Variables SASS: `app/assets/styles/settings.scss`.
 - En las páginas usar la rejilla de Vuetify (`v-row` / `v-col cols="12" md="6"`…) para que se acomoden al ancho.
+- Encabezado de cada página: `PageHeader` (título, `#meta` y `#actions`): misma altura y posición en todas las
+  vistas. No usar `<h1>` sueltos (el navegador les pone margen y el título cambia de altura entre páginas).
 - Formularios en diálogo: `AppFormDialog` (encabezado con ícono, error en línea, acciones a la derecha). Los errores
   de una acción se muestran donde se hizo (diálogo o tarjeta) con `EpsErrorAlert`, no en ventanas emergentes.
 - SweetAlert2 (`useAlert`) solo para avisos breves (`toast`) o confirmaciones fuera de diálogos; su `z-index` está
