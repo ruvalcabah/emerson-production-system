@@ -151,9 +151,34 @@ const languages = computed(() => locales.value.map(locale => ({ title: locale.na
   font-size: 16px !important;
 }
 
-/* Switch más compacto que el de formularios */
+/* Switch esbelto (riel 36 × 20 px, botón 14 px) en lugar del inset de formularios (52 × 32 px) */
 .settings__switch :deep(.v-selection-control) {
   min-height: 28px;
+}
+
+.settings__switch :deep(.v-switch__track) {
+  height: 20px;
+  min-width: 36px;
+  width: 36px;
+  border-radius: 10px;
+}
+
+.settings__switch :deep(.v-switch__thumb) {
+  height: 14px;
+  width: 14px;
+}
+
+.settings__switch :deep(.v-switch__thumb .v-icon) {
+  font-size: 10px;
+}
+
+/* Recorrido del botón ajustado al riel más corto */
+.settings__switch :deep(.v-selection-control .v-selection-control__input) {
+  transform: translateX(-8px);
+}
+
+.settings__switch :deep(.v-selection-control--dirty .v-selection-control__input) {
+  transform: translateX(8px);
 }
 
 .settings__switch {

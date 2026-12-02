@@ -5,10 +5,12 @@ const breadcrumbs = useBreadcrumbs()
 </script>
 
 <template>
-  <nav v-if="breadcrumbs.length > 1" :aria-label="$t('nav.breadcrumbs')" class="breadcrumbs mb-2 mb-md-3">
+  <nav v-if="breadcrumbs.length > 1" :aria-label="$t('nav.breadcrumbs')" class="breadcrumbs mb-1 mb-md-2">
     <v-breadcrumbs :items="breadcrumbs" density="compact" class="pa-0">
-      <template #prepend>
-        <v-icon icon="mdi-home-outline" size="20" class="me-1 text-medium-emphasis" />
+      <!-- El ícono de inicio va dentro del enlace del primer nivel (toda la zona es clicable) -->
+      <template #title="{ item, index }">
+        <v-icon v-if="index === 0" icon="mdi-home-outline" size="20" class="breadcrumbs__home" />
+        {{ item.title }}
       </template>
       <template #divider>
         <v-icon icon="mdi-chevron-right" size="18" />
@@ -18,6 +20,15 @@ const breadcrumbs = useBreadcrumbs()
 </template>
 
 <style scoped>
+.breadcrumbs :deep(.v-breadcrumbs) {
+  margin-top: 0;
+}
+
+.breadcrumbs__home {
+  margin-inline-end: 4px;
+  vertical-align: -3px;
+}
+
 .breadcrumbs :deep(.v-breadcrumbs-item) {
   font-size: 0.9375rem;
   font-weight: 500;

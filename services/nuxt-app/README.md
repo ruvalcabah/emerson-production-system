@@ -174,6 +174,10 @@ O, en la PC de desarrollo, descomentar `COMPOSE_FILE=compose.yaml;compose.dev.ya
   primera vez pide un código de 6 dígitos que aparece en `docker compose logs -f nuxt-app` ("Authorize with code").
 - El contenedor usa su propio `node_modules` (volumen `eps_nuxt-app-node-modules`, binarios de Linux); el de
   Windows es solo para VS Code. Al cambiar `package.json` basta con reiniciar el contenedor.
+- **Página nueva (carpeta nueva en `app/pages/`):** reiniciar `nuxt-app`. La detección de cambios por sondeo (código en
+  OneDrive) a veces no ve carpetas nuevas y la ruta no se registra: el navegador muestra 404 aunque el archivo exista.
+- Tras reiniciar o cambiar dependencias, la primera carga puede tardar varios minutos (Vite compila en frío los
+  estilos SASS de cada componente de Vuetify); si la página queda en blanco, esperar y recargar.
 
 ## Producción
 

@@ -21,8 +21,17 @@ function flatten(items: ContentNavigationItem[] = [], depth = 0): FlatItem[] {
     ...flatten(item.children, depth + 1),
   ])
 }
-// La raíz /help es el propio índice: se muestran sus hijos
-const items = computed(() => flatten(navigation.value?.[0]?.children ?? navigation.value ?? []))
+// La raíz /help es el propio índice: se muestran sus hijos. Una sola entrada por ruta: la página índice de una
+// carpeta (p. ej. 2.runbook/1.index.md) comparte ruta con la carpeta, y la portada (/help) ya es la primera entrada
+// "Ayuda"; sin esto aparecían duplicadas y ambas marcadas como activas.
+const items = computed(() => {
+  const seen = new Set<string>([helpPath])
+  return flatten(navigation.value?.[0]?.children ?? navigation.value ?? []).filter((item) => {
+    if (seen.has(item.path)) return false
+    seen.add(item.path)
+    return true
+  })
+})
 </script>
 
 <template>
