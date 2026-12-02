@@ -88,8 +88,10 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
   (`payload`); líneas en tabla cuando el usuario defina su estructura. Contrato Node-RED ↔ frontend en
   `services/nuxt-app/public/openapi/node-red.yaml` (/help/api). Monitoreo de conexiones y Nuxt ↔ TimescaleDB: después.
 - 2026-12-02: catálogo de planta desde `docs/Operations Mapping.xlsx` (base que evolucionará) en `secrets/catalog.sql`
-  (cifrado `.enc`), cargado con `scripts/load-catalog.ps1`; migración 006 `master.line_operation`. Pendientes del
-  usuario: convención de `station_id` (hoy `EPS_STATION` es texto libre), moldes con partes y turnos base de Coils.
+  (cifrado `.enc`), cargado con `scripts/load-catalog.ps1`; migración 006 `master.line_operation`. `EPS_STATION`
+  = clave del catálogo `<LÍNEA>-<OPERACIÓN>-<N>` (dev: `COILS-M6-MOLDING-PRESS-1`); líneas con nombre del Mapping (`M6`).
+  Migración 007: molde sin partes registradas ⇒ sin validar molde-parte (partes requieren análisis del item master,
+  no por ahora). Pendientes del usuario: moldes y turnos base de Coils.
 - 2026-12-01: login de Node-RED, Postgres y Dockhand iguales en todas las PCs (decisión del usuario). Secretos del
   sitio cifrados en el repo (`scripts/site-secrets.ps1`); `bootstrap.ps1` los descifra al desplegar (opción B de
   primer arranque: el técnico solo completa la estación; validarla contra el catálogo queda tras las migraciones).

@@ -174,6 +174,11 @@ foreach ($key in 'NR_HTTP_HOST_PORT', 'NUXT_HOST_PORT', 'MSSQL_PORT', 'PG_HOST_P
     if ($vars[$key] -and ($vars[$key] -notmatch '^\d+$' -or [int]$vars[$key] -lt 1 -or [int]$vars[$key] -gt 65535)) { $problems.Add("$key no es un puerto válido") }
 }
 # Estación: la operación define el archivo de flujos (flows-<operación>.json)
+if (-not $vars['EPS_STATION']) {
+    $problems.Add('EPS_STATION está vacío: clave de la estación en el catálogo, p. ej. COILS-M6-MOLDING-PRESS-1')
+} elseif ($vars['EPS_STATION'] -cnotmatch '^[A-Z0-9]+(-[A-Z0-9]+)*$') {
+    $problems.Add('EPS_STATION debe ir en mayúsculas con guiones, como en el catálogo (p. ej. COILS-M6-MOLDING-PRESS-1)')
+}
 if ($vars['EPS_OPERATION'] -and $vars['EPS_OPERATION'] -notmatch '^[a-z0-9]+(-[a-z0-9]+)*$') {
     $problems.Add('EPS_OPERATION debe ir en minúsculas con guiones, p. ej. molding-press')
 }

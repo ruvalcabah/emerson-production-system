@@ -289,7 +289,11 @@ Contenido inicial (2026-12-02), generado desde `docs/Operations Mapping.xlsx` (e
   Línea sin celdas en el Mapping ⇒ una celda `<LÍNEA>-GENERAL`.
 - 14 operaciones: 12 de producción del Mapping + 2 de soporte (`mold-inventory-control`, `shifts-management`) en la
   línea `COILS-OPERATIONS`. `master.line_operation` (migración 006) guarda qué operaciones tiene cada línea y su orden.
-- **Pendientes:** estaciones (convención de `station_id`), moldes con sus partes y turnos base de Coils.
+- Estaciones: `station_id` = `EPS_STATION` = `<LÍNEA>-<OPERACIÓN>-<N>` (p. ej. `COILS-M6-MOLDING-PRESS-1`); `name` es el
+  texto para mostrar. Los nombres de línea son los del Mapping (`M6`, no `RH-II M6`).
+- **Pendientes:** demás estaciones, moldes y turnos base de Coils. Las partes por molde requieren un análisis del
+  item master (no se hará por ahora): mientras un molde no tenga partes registradas, no se valida la compatibilidad
+  molde-parte (migración 007).
 
 ## 7. Migraciones previstas
 
@@ -301,6 +305,7 @@ Contenido inicial (2026-12-02), generado desde `docs/Operations Mapping.xlsx` (e
 | `004_event_tables.sql` | Esquema `event`: hypertables, BOM copiado, índices |
 | `005_local_state.sql` | Esquema `local`: contexto, cavidades, funciones y vistas |
 | `006_master_line_operation.sql` | `master.line_operation`: operaciones de cada línea |
+| `007_mold_part_optional.sql` | `local.mold_runs_part`: sin partes registradas para un molde, no se valida molde-parte |
 
 Cada una con `-- migrate:up` y `-- migrate:down`. Las funciones van en su propia migración si crecen.
 
