@@ -168,7 +168,7 @@ async function submitCavity() {
           :color="item.active ? 'success' : 'error'"
           :variant="item.active ? 'tonal' : 'flat'"
           :disabled="busy"
-          height="64"
+          height="48"
           class="cavity"
           @click="openCavity(item)"
         >
@@ -300,28 +300,28 @@ async function submitCavity() {
 
 .facts dd {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1.3;
 }
 
 .facts__main {
-  font-size: 1.5rem !important;
+  font-size: 1.125rem !important;
 }
 
 .facts__secondary {
-  font-size: 1rem !important;
+  font-size: 0.875rem !important;
   font-weight: 500 !important;
 }
 
 .cavities {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
   gap: 8px;
 }
 
 .cavity__no {
-  font-size: 1.375rem;
+  font-size: 1.0625rem;
   font-weight: 700;
 }
 

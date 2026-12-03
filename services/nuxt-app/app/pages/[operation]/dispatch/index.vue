@@ -132,15 +132,15 @@ const pct = computed(() => (active.value?.qtyPlanned ? Math.min(100, Math.round(
         <v-card variant="flat" class="border active">
           <template v-if="active">
             <div class="active__body">
-              <v-avatar :color="active.stationStatus === 'PAUSED' ? 'warning' : 'info'" variant="tonal" size="48" rounded="lg">
-                <v-icon :icon="active.stationStatus === 'PAUSED' ? 'mdi-pause' : 'mdi-play'" size="28" />
+              <v-avatar :color="active.stationStatus === 'PAUSED' ? 'warning' : 'info'" variant="tonal" size="36" rounded="lg">
+                <v-icon :icon="active.stationStatus === 'PAUSED' ? 'mdi-pause' : 'mdi-play'" size="20" />
               </v-avatar>
               <div class="flex-grow-1 min-w-0">
-                <div class="text-caption text-medium-emphasis">
+                <div class="text-body-small text-medium-emphasis">
                   {{ t('dispatch.activeOrder') }}
                 </div>
                 <div class="d-flex align-center flex-wrap ga-2">
-                  <span class="text-h6 font-weight-bold">{{ active.workOrder }}</span>
+                  <span class="text-title-medium font-weight-bold">{{ active.workOrder }}</span>
                   <SchedulingPartChip :part-number="active.partNumber" />
                   <v-chip v-if="active.offPlan" size="x-small" color="orange" variant="tonal" label>
                     {{ t('dispatch.offPlan') }}
@@ -150,18 +150,18 @@ const pct = computed(() => (active.value?.qtyPlanned ? Math.min(100, Math.round(
                   </v-chip>
                 </div>
                 <div class="d-flex align-center ga-3 mt-2">
-                  <v-progress-linear :model-value="pct" :color="reachedPlan ? 'success' : 'info'" height="10" rounded class="flex-grow-1" />
+                  <v-progress-linear :model-value="pct" :color="reachedPlan ? 'success' : 'info'" height="6" class="flex-grow-1" />
                   <span class="active__qty">{{ activeGood.toLocaleString() }} / {{ active.qtyPlanned?.toLocaleString() ?? '—' }}</span>
                 </div>
               </div>
               <div class="active__actions">
-                <v-btn variant="tonal" :prepend-icon="active.stationStatus === 'PAUSED' ? 'mdi-play' : 'mdi-pause'" :disabled="busy" @click="togglePause">
+                <v-btn variant="tonal" size="small" :prepend-icon="active.stationStatus === 'PAUSED' ? 'mdi-play' : 'mdi-pause'" :disabled="busy" @click="togglePause">
                   {{ active.stationStatus === 'PAUSED' ? t('dispatch.resume') : t('dispatch.pause') }}
                 </v-btn>
-                <v-btn variant="tonal" color="warning" prepend-icon="mdi-circle-half-full" :disabled="busy" @click="startClose('CLOSED_PARTIAL')">
+                <v-btn variant="tonal" size="small" color="warning" prepend-icon="mdi-circle-half-full" :disabled="busy" @click="startClose('CLOSED_PARTIAL')">
                   {{ t('dispatch.partial') }}
                 </v-btn>
-                <v-btn color="primary" variant="flat" prepend-icon="mdi-check-circle-outline" :disabled="busy" @click="startClose('CLOSED')">
+                <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-check-circle-outline" :disabled="busy" @click="startClose('CLOSED')">
                   {{ t('dispatch.close') }}
                 </v-btn>
               </div>
@@ -178,8 +178,8 @@ const pct = computed(() => (active.value?.qtyPlanned ? Math.min(100, Math.round(
             <EpsErrorAlert v-if="pauseError" :error="pauseError" class="ma-3 mt-0" />
           </template>
           <div v-else class="active__body text-medium-emphasis">
-            <v-avatar color="grey" variant="tonal" size="48" rounded="lg">
-              <v-icon icon="mdi-stop" size="28" />
+            <v-avatar color="grey" variant="tonal" size="36" rounded="lg">
+              <v-icon icon="mdi-stop" size="20" />
             </v-avatar>
             <div class="flex-grow-1">
               <div class="font-weight-medium">
@@ -189,7 +189,7 @@ const pct = computed(() => (active.value?.qtyPlanned ? Math.min(100, Math.round(
                 {{ t('dispatch.nextIs', { wo: next.workOrder }) }}
               </div>
             </div>
-            <v-btn v-if="next" color="primary" variant="flat" prepend-icon="mdi-play" :disabled="busy" @click="openFromQueue(next)">
+            <v-btn v-if="next" color="primary" variant="flat" size="small" prepend-icon="mdi-play" :disabled="busy" @click="openFromQueue(next)">
               {{ t('dispatch.openNext') }}
             </v-btn>
           </div>
@@ -245,8 +245,8 @@ const pct = computed(() => (active.value?.qtyPlanned ? Math.min(100, Math.round(
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
-  padding: 16px;
+  gap: 12px;
+  padding: 10px 12px;
 }
 
 .active__qty {

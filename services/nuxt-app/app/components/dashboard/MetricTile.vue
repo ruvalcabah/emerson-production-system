@@ -42,7 +42,7 @@ defineProps<{
 
 /* Cifra principal: grande, de ancho fijo para que no salte al actualizarse */
 .metric__value {
-  font-size: 2rem;
+  font-size: 1.5rem;
   font-weight: 700;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;

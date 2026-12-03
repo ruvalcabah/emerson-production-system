@@ -25,7 +25,7 @@ const exactPaths = computed(() => ['/', ...(operation.value ? [operationPath(ope
 
 <template>
   <v-navigation-drawer v-model="open" :temporary="!isDesktop" width="256" class="sidebar">
-    <v-list nav density="comfortable" color="primary" class="pa-3">
+    <v-list nav density="compact" color="primary" class="pa-2">
       <v-list-item
         v-for="item in items"
         :key="item.to"
@@ -38,7 +38,7 @@ const exactPaths = computed(() => ['/', ...(operation.value ? [operationPath(ope
     </v-list>
 
     <template #append>
-      <v-list nav density="comfortable" color="primary" class="pa-3">
+      <v-list nav density="compact" color="primary" class="pa-2">
         <v-list-item :to="helpPath" prepend-icon="mdi-help-circle-outline" :title="$t('nav.help')" rounded="lg" />
       </v-list>
     </template>
@@ -52,11 +52,19 @@ const exactPaths = computed(() => ['/', ...(operation.value ? [operationPath(ope
 
 /* Opciones del menú: texto legible y el ícono cerca de su texto */
 .sidebar :deep(.v-list-item-title) {
-  font-size: 0.9375rem;
+  font-size: 0.8125rem;
   font-weight: 500;
 }
 
+.sidebar :deep(.v-list-item) {
+  min-height: 36px;
+}
+
+.sidebar :deep(.v-list-item__prepend .v-icon) {
+  font-size: 20px;
+}
+
 .sidebar :deep(.v-list-item__spacer) {
-  width: 14px;
+  width: 12px;
 }
 </style>

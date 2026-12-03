@@ -223,7 +223,7 @@ const database = computed(() => {
 
 <style scoped>
 .section-title {
-  font-size: 1.125rem;
+  font-size: 1rem;
   font-weight: 600;
 }
 
@@ -240,7 +240,7 @@ const database = computed(() => {
 }
 
 .station-card__name {
-  font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -274,7 +274,7 @@ const database = computed(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 1.5rem;
+  font-size: 1.125rem;
   font-weight: 700;
   line-height: 1.3;
 }

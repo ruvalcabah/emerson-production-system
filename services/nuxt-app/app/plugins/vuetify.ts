@@ -23,7 +23,31 @@ const brand = {
 export default defineNuxtPlugin({
   name: 'eps:vuetify',
   setup(nuxtApp) {
+  // Escala compacta de panel de administración para TODA la app (CLAUDE.md, "Interfaz compacta"): los componentes
+  // nuevos ya salen proporcionados sin poner density/variant en cada uno. Tamaños de texto en assets/css/main.scss.
+  const field = { density: 'compact', variant: 'outlined', color: 'primary', hideDetails: 'auto' } as const
   const vuetify = createVuetify({
+    defaults: {
+      VTextField: field,
+      VSelect: field,
+      VAutocomplete: field,
+      VCombobox: field,
+      VTextarea: { ...field, rows: 2, autoGrow: true },
+      VNumberInput: { ...field, controlVariant: 'stacked' },
+      VCheckbox: { density: 'compact', color: 'primary', hideDetails: 'auto' },
+      VCheckboxBtn: { density: 'compact', color: 'primary' },
+      VRadioGroup: { density: 'compact', color: 'primary', hideDetails: 'auto' },
+      VRadio: { density: 'compact' },
+      VSwitch: { density: 'compact', color: 'primary', hideDetails: 'auto' },
+      VBtnToggle: { density: 'compact' },
+      VList: { density: 'compact' },
+      VTabs: { density: 'compact' },
+      VTable: { density: 'compact' },
+      VDataTable: { density: 'compact' },
+      VAlert: { density: 'compact' },
+      VChip: { size: 'small' },
+      VProgressLinear: { rounded: true },
+    },
     // Textos internos de Vuetify (paginación de tablas, "sin datos"…) en el idioma de la app
     locale: { locale: 'es', fallback: 'en', messages: { es, en } },
     theme: {

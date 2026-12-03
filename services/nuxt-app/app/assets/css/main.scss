@@ -20,9 +20,101 @@ body {
   overflow-wrap: anywhere;
 }
 
-// Títulos de tarjeta con más peso que el texto (Vuetify 4 los deja en 400)
+// Títulos de tarjeta con más peso que el texto (Vuetify 4 los deja en 400); escala compacta
 .v-card-title {
   font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.v-card-subtitle {
+  font-size: 0.75rem;
+}
+
+.v-card-item {
+  padding: 10px 12px;
+}
+
+.v-card-text {
+  font-size: 0.875rem;
+  padding: 12px;
+}
+
+// ─── Interfaz compacta (panel de administración) ─────────────────────────────
+// Escala: 14 px texto de controles y listas, 12 px etiquetas flotantes, ayudas y textos secundarios, campos de 36 px.
+// Los defaults de densidad están en plugins/vuetify.ts. No subir estos tamaños en componentes sueltos.
+.v-input--density-compact {
+  --v-input-control-height: 36px;
+  --v-input-padding-top: 6px;
+}
+
+.v-field {
+  font-size: 0.875rem;
+}
+
+.v-field-label {
+  font-size: 0.875rem;
+}
+
+.v-field-label--floating {
+  font-size: 0.75rem;
+}
+
+.v-input__details,
+.v-messages {
+  font-size: 0.75rem;
+}
+
+.v-selection-control .v-label {
+  font-size: 0.875rem;
+}
+
+.v-list-item-title {
+  font-size: 0.875rem;
+}
+
+.v-list-item-subtitle {
+  font-size: 0.75rem;
+}
+
+.v-btn {
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.v-btn--size-default {
+  font-size: 0.875rem;
+}
+
+.v-btn--size-small {
+  font-size: 0.8125rem;
+}
+
+.v-btn-group--density-compact.v-btn-group {
+  height: 32px;
+}
+
+.v-btn-group .v-btn {
+  font-size: 0.8125rem;
+}
+
+.v-tab.v-btn {
+  font-size: 0.875rem;
+  min-width: 0;
+}
+
+.v-alert {
+  font-size: 0.875rem;
+}
+
+.v-table {
+  font-size: 0.875rem;
+}
+
+.v-table > .v-table__wrapper > table > thead > tr > th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 // SweetAlert2 por encima de los diálogos y overlays de Vuetify (z-index ~2400): si no, el aviso queda detrás

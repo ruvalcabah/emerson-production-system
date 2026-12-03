@@ -90,7 +90,7 @@ async function submitEnd() {
           <div class="text-medium-emphasis text-body-small">
             {{ t('andon.partNumber') }}
           </div>
-          <div class="text-title-large font-weight-bold">
+          <div class="text-title-medium font-weight-bold">
             {{ overview!.partNumber }}
           </div>
         </div>
@@ -113,7 +113,7 @@ async function submitEnd() {
         <v-progress-linear :model-value="progress" color="success" height="10" rounded />
       </div>
 
-      <v-table density="comfortable" class="production-table">
+      <v-table class="production-table">
         <thead>
           <tr>
             <th />
@@ -216,7 +216,7 @@ async function submitEnd() {
 
 <style scoped>
 .wo-number {
-  font-size: 1.75rem;
+  font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.2;
 }

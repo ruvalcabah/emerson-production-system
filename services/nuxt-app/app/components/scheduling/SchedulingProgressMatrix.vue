@@ -13,7 +13,7 @@ const pct = (good: number | null, planned: number) => (good && planned ? Math.mi
 
 <template>
   <v-card variant="flat" class="border">
-    <v-table v-if="rows.length" density="comfortable" class="matrix" fixed-header>
+    <v-table v-if="rows.length" class="matrix" fixed-header>
       <thead>
         <tr>
           <th class="matrix__seq">
@@ -29,7 +29,7 @@ const pct = (good: number | null, planned: number) => (good && planned ? Math.mi
               <v-icon v-if="station.isFinal" v-tooltip:top="t('scheduling.finalStationTip')" icon="mdi-package-variant-closed-check" size="16" color="success" />
               <span>{{ station.stationName }}</span>
             </div>
-            <div class="text-caption text-medium-emphasis">
+            <div class="text-body-small text-medium-emphasis">
               {{ slugToTitle(station.operationId) }}
             </div>
           </th>
@@ -78,11 +78,11 @@ const pct = (good: number | null, planned: number) => (good && planned ? Math.mi
                 rounded
                 class="mt-1"
               />
-              <div v-if="cell.qtyScrap" class="text-caption text-medium-emphasis">
+              <div v-if="cell.qtyScrap" class="text-body-small text-medium-emphasis">
                 {{ t('scheduling.scrapN', { n: cell.qtyScrap }) }}
               </div>
             </template>
-            <span v-else class="text-caption text-disabled">{{ t('scheduling.notStarted') }}</span>
+            <span v-else class="text-body-small text-disabled">{{ t('scheduling.notStarted') }}</span>
           </td>
         </tr>
       </tbody>
@@ -106,11 +106,12 @@ const pct = (good: number | null, planned: number) => (good && planned ? Math.mi
 }
 
 .matrix__station {
-  min-width: 160px;
+  min-width: 140px;
 }
 
 .matrix__cell {
-  min-width: 160px;
+  min-width: 140px;
+  padding-block: 6px !important;
   vertical-align: middle;
 }
 

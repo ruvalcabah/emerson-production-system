@@ -104,26 +104,21 @@ async function applySuggestion() {
           :model-value="lineId"
           :items="lineItems"
           :label="t('scheduling.line')"
-          density="compact"
-          variant="outlined"
-          hide-details
+          prepend-inner-icon="mdi-factory"
           class="scheduling__line"
           @update:model-value="setLine"
         />
-        <div class="d-flex align-center">
-          <v-btn v-tooltip:bottom="t('scheduling.prevDay')" icon="mdi-chevron-left" variant="text" size="small" :aria-label="t('scheduling.prevDay')" @click="setDate(shiftDate(date, -1))" />
+        <div class="d-flex align-center ga-1">
+          <v-btn v-tooltip:bottom="t('scheduling.prevDay')" icon="mdi-chevron-left" variant="text" density="comfortable" size="small" :aria-label="t('scheduling.prevDay')" @click="setDate(shiftDate(date, -1))" />
           <v-text-field
             :model-value="date"
             type="date"
-            density="compact"
-            variant="outlined"
-            hide-details
             class="scheduling__date"
             :aria-label="t('scheduling.date')"
             @update:model-value="setDate"
           />
-          <v-btn v-tooltip:bottom="t('scheduling.nextDay')" icon="mdi-chevron-right" variant="text" size="small" :aria-label="t('scheduling.nextDay')" @click="setDate(shiftDate(date, 1))" />
-          <v-btn v-if="!isToday" variant="text" size="small" @click="setDate(localDate())">
+          <v-btn v-tooltip:bottom="t('scheduling.nextDay')" icon="mdi-chevron-right" variant="text" density="comfortable" size="small" :aria-label="t('scheduling.nextDay')" @click="setDate(shiftDate(date, 1))" />
+          <v-btn v-if="!isToday" variant="tonal" size="small" @click="setDate(localDate())">
             {{ t('scheduling.today') }}
           </v-btn>
         </div>
@@ -229,7 +224,7 @@ async function applySuggestion() {
       <v-card v-if="canEdit && tab === 'plan' && (dirty || status === 'DRAFT' && draft.length || status === 'RELEASED')" class="action-bar" elevation="6" rounded="lg">
         <div class="action-bar__body">
           <v-icon v-if="dirty" icon="mdi-content-save-alert-outline" color="warning" />
-          <span class="text-body-medium">
+          <span>
             {{ dirty ? t('scheduling.unsaved') : status === 'RELEASED' ? t('scheduling.releasedHint') : t('scheduling.draftHint') }}
           </span>
           <v-spacer />
@@ -290,12 +285,15 @@ async function applySuggestion() {
 }
 
 .scheduling__line {
-  min-width: 200px;
-  max-width: 260px;
+  width: 190px;
 }
 
 .scheduling__date {
-  width: 160px;
+  width: 148px;
+}
+
+.scheduling__date :deep(input) {
+  font-variant-numeric: tabular-nums;
 }
 
 .action-bar {
@@ -310,7 +308,8 @@ async function applySuggestion() {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 10px 16px;
+  padding: 6px 12px;
+  font-size: 0.875rem;
 }
 
 .action-bar__error {

@@ -53,7 +53,7 @@ async function submit() {
         <v-text-field v-model="reasonCode" :label="t('common.optional', { label: t('andon.reason') })" :placeholder="t('andon.scrapReasonPlaceholder')" />
         <v-text-field v-model="note" :label="t('common.optional', { label: t('andon.note') })" />
         <EpsErrorAlert v-if="error" :error="error" :hint="t('andon.retryHint')" />
-        <v-btn type="submit" color="error" size="x-large" block prepend-icon="mdi-plus" :loading="busy" :disabled="disabled">
+        <v-btn type="submit" color="error" block prepend-icon="mdi-plus" :loading="busy" :disabled="disabled">
           {{ t('andon.registerScrap') }}
         </v-btn>
       </v-form>
@@ -63,7 +63,7 @@ async function submit() {
 
 <style scoped>
 .qty-input :deep(input) {
-  font-size: 1.5rem;
+  font-size: 1.125rem;
   font-weight: 700;
   text-align: center;
 }

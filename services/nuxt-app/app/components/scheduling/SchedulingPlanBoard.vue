@@ -95,10 +95,10 @@ async function confirmMove() {
       <v-chip size="x-small" variant="tonal" label>
         {{ orders.length }}
       </v-chip>
-      <v-chip v-tooltip:top="t('scheduling.setupsTip')" size="small" variant="tonal" color="secondary" prepend-icon="mdi-swap-horizontal" label>
+      <v-chip v-tooltip:top="t('scheduling.setupsTip')" variant="tonal" color="secondary" prepend-icon="mdi-swap-horizontal" label>
         {{ t('scheduling.setups', { n: setups }) }}
       </v-chip>
-      <v-chip size="small" variant="tonal" prepend-icon="mdi-counter" label>
+      <v-chip variant="tonal" prepend-icon="mdi-counter" label>
         {{ t('common.pieces', { n: totalQty.toLocaleString() }) }}
       </v-chip>
       <v-spacer />
@@ -161,11 +161,8 @@ async function confirmMove() {
           :model-value="order.qtyPlanned"
           type="number"
           min="1"
-          density="compact"
-          variant="outlined"
-          hide-details
           :readonly="!canEdit"
-          class="board__qty"
+          class="board__qty board__qty--slim"
           :aria-label="t('scheduling.qtyPlanned')"
           @update:model-value="setQty(order, $event)"
         />
@@ -175,7 +172,7 @@ async function confirmMove() {
             <v-btn
               v-tooltip:top="t('scheduling.priorityTip')"
               v-bind="activator"
-              size="small"
+              size="x-small"
               variant="tonal"
               :color="priorityStyle[order.priority].color"
               :prepend-icon="priorityStyle[order.priority].icon"
@@ -261,7 +258,7 @@ async function confirmMove() {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 12px 16px;
+  padding: 8px 12px;
 }
 
 .board__list {
@@ -289,7 +286,7 @@ async function confirmMove() {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px 8px 4px;
+  padding: 5px 10px 5px 2px;
   border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   background: rgb(var(--v-theme-surface));
 }
@@ -326,7 +323,12 @@ async function confirmMove() {
 }
 
 .board__qty {
-  flex: 0 0 96px;
+  flex: 0 0 84px;
+}
+
+.board__qty--slim {
+  --v-input-control-height: 30px;
+  --v-input-padding-top: 3px;
 }
 
 .board__qty :deep(input) {
@@ -335,7 +337,7 @@ async function confirmMove() {
 }
 
 .board__priority {
-  min-width: 104px;
+  min-width: 88px;
 }
 
 .drag-handle {

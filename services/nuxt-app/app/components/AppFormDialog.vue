@@ -42,8 +42,8 @@ function submit() {
     <v-card class="form-dialog" rounded="lg">
       <v-form @submit.prevent="submit">
         <div class="form-dialog__header">
-          <v-avatar v-if="icon" :color="color" variant="tonal" size="40" rounded="lg">
-            <v-icon :icon="icon" size="22" />
+          <v-avatar v-if="icon" :color="color" variant="tonal" size="32" rounded="lg">
+            <v-icon :icon="icon" size="18" />
           </v-avatar>
           <div class="flex-grow-1 min-w-0">
             <div class="form-dialog__title">
@@ -91,22 +91,23 @@ function submit() {
 .form-dialog__header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px 16px 16px 20px;
+  gap: 10px;
+  padding: 12px 12px 12px 16px;
 }
 
 .form-dialog__title {
-  font-size: 1.125rem;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 1.3;
 }
 
 .form-dialog__body {
-  padding: 20px !important;
+  padding: 16px !important;
+  font-size: 0.875rem;
 }
 
 .form-dialog__actions {
-  padding: 12px 16px;
+  padding: 8px 12px;
   gap: 8px;
 }
 </style>

@@ -77,11 +77,8 @@ useSortableList(listEl, () => ({
         v-model="search"
         :placeholder="t('scheduling.searchOrders')"
         prepend-inner-icon="mdi-magnify"
-        density="compact"
-        variant="outlined"
-        hide-details
         clearable
-        class="mt-3"
+        class="mt-2"
       />
       <div class="d-flex flex-wrap align-center ga-2 mt-2">
         <v-checkbox-btn
@@ -168,7 +165,7 @@ useSortableList(listEl, () => ({
 }
 
 .released__header {
-  padding: 12px 16px;
+  padding: 8px 12px;
 }
 
 .released__list {
@@ -181,7 +178,7 @@ useSortableList(listEl, () => ({
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px 8px 4px;
+  padding: 5px 10px 5px 2px;
   border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   background: rgb(var(--v-theme-surface));
 }

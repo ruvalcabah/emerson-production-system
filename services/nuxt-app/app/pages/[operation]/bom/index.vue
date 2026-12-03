@@ -114,13 +114,12 @@ onMounted(() => {
             :label="t('bom.workOrder')"
             prepend-inner-icon="mdi-clipboard-text-outline"
             variant="outlined"
-            density="comfortable"
             hide-details
             autofocus
             clearable
             class="wo-field"
           />
-          <v-btn type="submit" color="primary" size="large" :loading="loading" :disabled="!workOrder" prepend-icon="mdi-magnify">
+          <v-btn type="submit" color="primary" :loading="loading" :disabled="!workOrder" prepend-icon="mdi-magnify">
             {{ t('bom.query') }}
           </v-btn>
         </v-form>
@@ -131,7 +130,7 @@ onMounted(() => {
 
     <template v-if="bom">
       <div class="d-flex flex-wrap align-center ga-3 mb-3">
-        <h2 class="text-title-large font-weight-bold">
+        <h2 class="text-title-medium font-weight-bold">
           {{ bom.workOrder }}
         </h2>
         <v-chip v-if="bom.endItem" v-tooltip:bottom="t('bom.endItemTip')" label prepend-icon="mdi-cube-outline">

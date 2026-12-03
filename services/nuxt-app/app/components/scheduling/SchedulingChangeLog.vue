@@ -39,7 +39,7 @@ const groups = computed(() => {
           <v-icon :icon="changeTypeIcon[change.changeType]" size="18" class="text-medium-emphasis" />
           <div>
             <div>{{ describeChange(change, t) }}</div>
-            <div v-if="change.note" class="text-caption text-medium-emphasis">
+            <div v-if="change.note" class="text-body-small text-medium-emphasis">
               <v-icon icon="mdi-note-text-outline" size="12" /> {{ change.note }}
             </div>
           </div>

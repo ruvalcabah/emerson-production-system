@@ -22,5 +22,5 @@ const status = computed(() => props.delivery ?? deliveryOf(props.dueDate))
   >
     {{ formatPlanDate(dueDate) }}
   </v-chip>
-  <span v-else class="text-caption text-disabled">—</span>
+  <span v-else class="text-body-small text-disabled">—</span>
 </template>

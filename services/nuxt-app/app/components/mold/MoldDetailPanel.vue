@@ -55,11 +55,11 @@ const historyIcon = (entry: MoldHistoryEntry) => (entry.kind === 'RUN'
 <template>
   <div class="detail">
     <div class="detail__header">
-      <v-avatar :color="moldStatusStyle[mold.status].color" variant="tonal" rounded="lg" size="44">
-        <v-icon :icon="moldStatusStyle[mold.status].icon" />
+      <v-avatar :color="moldStatusStyle[mold.status].color" variant="tonal" rounded="lg" size="36">
+        <v-icon :icon="moldStatusStyle[mold.status].icon" size="20" />
       </v-avatar>
       <div class="flex-grow-1 min-w-0">
-        <div class="text-h6 font-weight-bold">
+        <div class="text-title-medium font-weight-bold">
           {{ mold.moldId }}
         </div>
         <div class="text-body-small text-medium-emphasis">
@@ -110,7 +110,7 @@ const historyIcon = (entry: MoldHistoryEntry) => (entry.kind === 'RUN'
             </v-chip>
           </div>
           <v-progress-linear v-if="pct !== null" :model-value="Math.min(pct, 100)" :color="pmAlertStyle[mold.pmAlert].color" height="6" rounded class="mt-1" />
-          <span v-else class="text-caption text-medium-emphasis">{{ t('molds.noPmInterval') }}</span>
+          <span v-else class="text-body-small text-medium-emphasis">{{ t('molds.noPmInterval') }}</span>
         </div>
       </div>
       <div class="detail__row">
@@ -128,7 +128,7 @@ const historyIcon = (entry: MoldHistoryEntry) => (entry.kind === 'RUN'
 
       <template v-if="canEdit">
         <v-divider class="my-3" />
-        <div class="text-overline text-medium-emphasis">
+        <div class="text-label-small text-uppercase text-medium-emphasis">
           {{ t('molds.actions') }}
         </div>
         <v-alert v-if="mold.status === 'MOUNTED'" type="info" variant="tonal" density="compact">
@@ -151,7 +151,7 @@ const historyIcon = (entry: MoldHistoryEntry) => (entry.kind === 'RUN'
       </template>
 
       <v-divider class="my-3" />
-      <div class="text-overline text-medium-emphasis">
+      <div class="text-label-small text-uppercase text-medium-emphasis">
         {{ t('molds.historyTitle') }}
       </div>
       <v-progress-linear v-if="historyLoading" indeterminate class="mb-2" />
@@ -159,7 +159,7 @@ const historyIcon = (entry: MoldHistoryEntry) => (entry.kind === 'RUN'
         <v-icon :icon="historyIcon(entry)" size="18" class="text-medium-emphasis" />
         <div class="flex-grow-1 min-w-0">
           <div>{{ historyText(entry) }}</div>
-          <div class="text-caption text-medium-emphasis">
+          <div class="text-body-small text-medium-emphasis">
             {{ fmt(entry.ts) }}
             <template v-if="entry.kind === 'RUN' && entry.data.unmountedAt"> → {{ fmt(entry.data.unmountedAt) }}</template>
             <template v-if="entry.data.note"> · {{ entry.data.note }}</template>
@@ -188,13 +188,13 @@ const historyIcon = (entry: MoldHistoryEntry) => (entry.kind === 'RUN'
 .detail__header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px;
+  gap: 10px;
+  padding: 10px 12px;
 }
 
 .detail__body {
-  padding: 16px;
-  font-size: 0.875rem;
+  padding: 12px;
+  font-size: 0.8125rem;
 }
 
 .detail__row {
@@ -206,8 +206,8 @@ const historyIcon = (entry: MoldHistoryEntry) => (entry.kind === 'RUN'
 }
 
 .detail__label {
-  width: 132px;
-  flex: 0 0 132px;
+  width: 120px;
+  flex: 0 0 120px;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -219,7 +219,7 @@ const historyIcon = (entry: MoldHistoryEntry) => (entry.kind === 'RUN'
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 0 2px 140px;
+  padding: 2px 0 2px 128px;
   font-size: 0.8125rem;
 }
 

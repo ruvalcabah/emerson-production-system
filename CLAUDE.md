@@ -112,6 +112,10 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
   usuario/hash del editor de Node-RED (servidor de Nuxt, cookie sellada con `NR_CREDENTIAL_SECRET`, 4 h de
   inactividad); permisos solo en la interfaz, sin protección extra en rutas de Node-RED (decisión del usuario).
   Barra superior: íconos de sesión y configuración (tema dentro). Selector Dev simula datos (no el ERP).
+- **Interfaz compacta** (decisión del usuario, 2026-12-02): escala de panel de administración en toda la app (texto de
+  controles y listas 14 px, etiquetas y ayudas 12 px, campos de 36 px, espaciados chicos, botones y toggles `small`).
+  Defaults en `app/plugins/vuetify.ts` y escala en `app/assets/css/main.scss`; no agrandar en componentes sueltos.
+  Revisar cada pantalla nueva con captura antes de entregarla.
 - 2026-12-02: idioma de la interfaz español/inglés (`@nuxtjs/i18n`, Configuración); **todo texto de interfaz va en
   `services/nuxt-app/i18n/locales/{es,en}.json`, nunca literal**. Tooltips en botones de ícono y datos a explicar.
 - 2026-12-01: login de Node-RED, Postgres y Dockhand iguales en todas las PCs (decisión del usuario). Secretos del

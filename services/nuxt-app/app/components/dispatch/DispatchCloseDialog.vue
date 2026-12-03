@@ -67,15 +67,15 @@ function submit() {
     max-width="520"
     @confirm="submit"
   >
-    <v-btn-toggle v-model="status" mandatory divided variant="outlined" color="primary" class="mb-4 w-100">
-      <v-btn value="CLOSED" prepend-icon="mdi-check-circle-outline" class="flex-grow-1">
+    <v-btn-toggle v-model="status" mandatory divided variant="outlined" color="primary" class="mb-2">
+      <v-btn value="CLOSED" prepend-icon="mdi-check-circle-outline" size="small">
         {{ t('dispatch.statusClosed') }}
       </v-btn>
-      <v-btn value="CLOSED_PARTIAL" prepend-icon="mdi-circle-half-full" class="flex-grow-1">
+      <v-btn value="CLOSED_PARTIAL" prepend-icon="mdi-circle-half-full" size="small">
         {{ t('dispatch.statusPartial') }}
       </v-btn>
     </v-btn-toggle>
-    <p class="text-body-small text-medium-emphasis mb-4">
+    <p class="text-body-small text-medium-emphasis mb-3">
       {{ partial ? t('dispatch.partialHint') : t('dispatch.closedHint') }}
     </p>
 
@@ -85,7 +85,6 @@ function submit() {
           v-model="qtyGood"
           :label="t('dispatch.qtyGood')"
           :min="0"
-          control-variant="split"
           :hint="counted !== null ? t('dispatch.countedRef', { n: counted }) : t('dispatch.noCounter')"
           persistent-hint
           autofocus
@@ -96,23 +95,20 @@ function submit() {
           v-model="qtyScrap"
           :label="t('dispatch.qtyScrap')"
           :min="0"
-          control-variant="split"
           :hint="qtyPlanned ? t('dispatch.plannedRef', { n: qtyPlanned }) : undefined"
           persistent-hint
         />
       </v-col>
     </v-row>
 
-    <v-alert v-if="differs" type="warning" variant="tonal" density="compact" class="mt-4" icon="mdi-alert-outline">
+    <v-alert v-if="differs" type="warning" variant="tonal" class="mt-3" icon="mdi-alert-outline">
       {{ t('dispatch.differsHint', { counted: counted }) }}
     </v-alert>
 
     <v-textarea
       v-model="note"
       :label="partial ? t('dispatch.partialReason') : t('common.optional', { label: t('dispatch.closeNote') })"
-      rows="2"
-      auto-grow
-      class="mt-4"
+      class="mt-3"
     />
   </AppFormDialog>
 </template>

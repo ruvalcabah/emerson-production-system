@@ -90,9 +90,6 @@ async function confirmMove(change: MoldStatusChange) {
           :items="molds.map(m => m.moldId)"
           :placeholder="t('molds.findMold')"
           prepend-inner-icon="mdi-magnify"
-          density="compact"
-          variant="outlined"
-          hide-details
           clearable
           class="molds__search"
         />
@@ -103,7 +100,7 @@ async function confirmMove(change: MoldStatusChange) {
     <EpsErrorAlert v-if="loadError" :error="loadError" class="mb-4" />
 
     <!-- Alertas como filtros -->
-    <div class="d-flex flex-wrap ga-2 mb-4">
+    <div class="d-flex flex-wrap ga-2 mb-3">
       <v-chip
         v-for="f in filters"
         :key="f.id"
@@ -115,7 +112,7 @@ async function confirmMove(change: MoldStatusChange) {
         @click="toggleFilter(f.id)"
       >
         {{ f.label }}
-        <strong class="ms-2">{{ f.n }}</strong>
+        <strong class="ms-1">{{ f.n }}</strong>
       </v-chip>
     </div>
 
@@ -134,13 +131,13 @@ async function confirmMove(change: MoldStatusChange) {
       <v-window-item value="racks">
         <v-row>
           <v-col cols="12" lg="9">
-            <v-card variant="flat" class="border pa-4 molds__plan">
+            <v-card variant="flat" class="border pa-3 molds__plan">
               <MoldRackPlan v-if="racks.length" :racks="racks" :occupancy="occupancy" :highlight="selectedId" @select="m => selectedId = m.moldId" />
               <div v-else class="text-center text-medium-emphasis pa-6">
                 {{ t('molds.noRacks') }}
               </div>
             </v-card>
-            <div class="d-flex flex-wrap ga-4 mt-2 text-caption text-medium-emphasis">
+            <div class="d-flex flex-wrap ga-4 mt-2 text-body-small text-medium-emphasis">
               <span><v-icon icon="mdi-square-rounded-outline" color="success" size="14" /> {{ t('molds.legendStored') }}</span>
               <span><v-icon icon="mdi-square-rounded-outline" size="14" class="legend-dashed" /> {{ t('molds.legendReserved') }}</span>
               <span><v-icon icon="mdi-map-marker-alert" color="orange" size="14" /> {{ t('molds.outOfPlace') }}</span>
@@ -177,7 +174,6 @@ async function confirmMove(change: MoldStatusChange) {
             :headers="headers"
             :items="filtered"
             item-value="moldId"
-            density="comfortable"
             :items-per-page="25"
             hover
             @click:row="(_e: unknown, row: { item: MoldInventoryItem }) => selectedId = row.item.moldId"
@@ -243,7 +239,7 @@ async function confirmMove(change: MoldStatusChange) {
 
 <style scoped>
 .molds__search {
-  min-width: 220px;
+  width: 200px;
 }
 
 .molds__plan {
