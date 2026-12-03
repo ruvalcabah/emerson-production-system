@@ -1,5 +1,11 @@
 // Estilos globales de la aplicación (se cargan en todas las páginas desde nuxt.config.ts).
-// Para cambiar Vuetify usar app/assets/styles/settings.scss, no este archivo.
+// Vuetify usa sus estilos precompilados; se ajusta con sus variables CSS (--v-*), no con variables SASS.
+
+// IBM Plex Sans (la carga @nuxt/fonts): trazo firme y legible en pantallas de planta.
+// Vuetify la toma para el texto y, por defecto, para los títulos (--v-font-heading).
+:root {
+  --v-font-body: 'IBM Plex Sans', 'Segoe UI', Roboto, sans-serif;
+}
 
 html,
 body {

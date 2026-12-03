@@ -1,13 +1,9 @@
-import { fileURLToPath } from 'node:url'
 import vuetify, { transformAssetUrls } from 'vite-plugin-vuetify'
 import packageJson from './package.json'
 
 // Node-RED al que se reenvía /nodered/** desde el servidor de Nuxt (mismo origen, sin CORS).
 // En el contenedor el Dockerfile fija http://node-red:1880; en desarrollo local, Node-RED en localhost.
 const nodeRedUrl = process.env.NODE_RED_URL ?? 'http://localhost:1880'
-
-// Variables SASS de Vuetify
-const vuetifySettings = fileURLToPath(new URL('./app/assets/styles/settings.scss', import.meta.url))
 
 // Desarrollo en contenedor: nombre de la PC y puerto publicado (compose.dev.yaml). El navegador llega por
 // http://localhost:<puerto> o http://<EPS_HOSTNAME>:<puerto>, no por el puerto interno 3000.
@@ -49,16 +45,15 @@ export default defineNuxtConfig({
     '@pinia/nuxt',
     'pinia-plugin-persistedstate/nuxt',
     '@nuxtjs/i18n', // idioma de la interfaz (español / inglés), elegido en Configuración
-    // Vuetify con importación automática de componentes y variables SASS propias
+    // Vuetify con importación automática de componentes. Estilos precompilados (vuetify/styles en el plugin): sin
+    // styles.configFile, que compilaba el SASS de cada componente (hasta 40 s por página en frío en desarrollo).
+    // Ajustes visuales con variables CSS en assets/css/main.scss (p. ej. --v-font-body)
     (_options, nuxt) => {
       nuxt.hooks.hook('vite:extendConfig', (config) => {
         // Patrón de la guía de Vuetify para Nuxt: el tipo del hook marca plugins como solo lectura
         // @ts-expect-error -- plugins se puede extender en vite:extendConfig
         config.plugins ||= []
-        config.plugins.push(vuetify({
-          autoImport: true,
-          styles: { configFile: vuetifySettings },
-        }))
+        config.plugins.push(vuetify({ autoImport: true }))
       })
     },
   ],

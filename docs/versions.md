@@ -29,7 +29,7 @@ Cada cambio de imagen o de nodo se registra aquí (regla 4). Antes de cambiar: `
 | @tresjs/nuxt / @tresjs/core / three | `5.10.0` / `5.12.0` / `0.187.0` | 2026-12-01 | Escenas 3D. |
 | nuxt-pdfmake / pdfmake | `0.1.3` / `0.3.14` | 2026-12-01 | Reportes PDF con IBM Plex Sans de @nuxt/fonts (sin CDN). |
 | @scalar/nuxt | `0.6.92` | 2026-12-01 | Referencia de la API de Node-RED en `/help/api` (`public/openapi/node-red.yaml`); sin herramientas en la nube. |
-| sass-embedded | `1.108.2` | 2026-11-30 | Compila las variables SASS de Vuetify (`app/assets/styles/settings.scss`). |
+| sass-embedded | `1.108.2` | 2026-11-30 | Compila los `.scss` propios (`app/assets/css/main.scss`). Vuetify usa sus estilos precompilados. |
 | @nuxt/eslint / eslint | `1.17.0` / `10.16.0` | 2026-11-30 | Lint del frontend (`npm run lint`) y soporte de la extensión ESLint de VS Code. |
 | @nuxtjs/i18n | `10.6.0` | 2026-12-02 | Idioma de la interfaz (español / inglés) elegido en Configuración; sin prefijo en las rutas. |
 | bcryptjs | `3.0.3` | 2026-12-02 | Verifica la contraseña de admin contra el hash bcrypt en el servidor de Nuxt (`/api/auth/login`); sin dependencias. |

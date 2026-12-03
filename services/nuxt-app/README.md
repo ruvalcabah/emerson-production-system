@@ -70,7 +70,7 @@ consulta a Node-RED. No existe en el build de producción.
 
 ## Apariencia
 
-- Colores: `app/plugins/vuetify.ts` (temas claro y oscuro). Variables SASS: `app/assets/styles/settings.scss`.
+- Colores: `app/plugins/vuetify.ts` (temas claro y oscuro). Fuente y demás ajustes de Vuetify: variables CSS `--v-*` en `app/assets/css/main.scss` (sin variables SASS: los estilos de Vuetify van precompilados).
 - En las páginas usar la rejilla de Vuetify (`v-row` / `v-col cols="12" md="6"`…) para que se acomoden al ancho.
 - **Textos de la interfaz: nunca literales.** Van en `i18n/locales/es.json` y `en.json` (mismas claves) y se usan
   con `t('clave')` / `$t('clave')`. En composables que también corren fuera de un componente (middleware), con
@@ -118,7 +118,6 @@ Todo pasa por Node-RED:
 app/
   app.vue                      raíz: layout + página
   assets/css/main.scss         estilos globales
-  assets/styles/settings.scss  variables SASS de Vuetify
   assets/images/               imágenes que pasan por el build
   components/                  TheAppBar, TheSidebar, TheFooter (auto-import)
   components/bom/, andon/       BomPayload; tarjetas de Andon (orden, scrap, molde)
@@ -176,8 +175,9 @@ O, en la PC de desarrollo, descomentar `COMPOSE_FILE=compose.yaml;compose.dev.ya
   Windows es solo para VS Code. Al cambiar `package.json` basta con reiniciar el contenedor.
 - **Página nueva (carpeta nueva en `app/pages/`):** reiniciar `nuxt-app`. La detección de cambios por sondeo (código en
   OneDrive) a veces no ve carpetas nuevas y la ruta no se registra: el navegador muestra 404 aunque el archivo exista.
-- Tras reiniciar o cambiar dependencias, la primera carga puede tardar varios minutos (Vite compila en frío los
-  estilos SASS de cada componente de Vuetify); si la página queda en blanco, esperar y recargar.
+- Tras reiniciar, el servidor tarda ~2 min en quedar listo (compila Nitro) y la primera visita a cada página unos
+  segundos (Vite la compila en frío). No usar variables SASS de Vuetify (`styles.configFile`): compilan el SASS de
+  cada componente y la primera carga pasaba de varios minutos; los ajustes van con variables CSS `--v-*`.
 
 ## Producción
 

@@ -1,7 +1,0 @@
-// Variables SASS de Vuetify. Se compilan con los estilos de Vuetify (styles.configFile en nuxt.config.ts).
-// Lista de variables: https://vuetifyjs.com/features/sass-variables/
-
-// IBM Plex Sans (la carga @nuxt/fonts): trazo firme y legible en pantallas de planta
-@use 'vuetify/settings' with (
-  $body-font-family: ('IBM Plex Sans', 'Segoe UI', Roboto, sans-serif)
-);
