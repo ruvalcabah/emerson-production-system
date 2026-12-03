@@ -23,6 +23,7 @@ Cada cambio de imagen o de nodo se registra aquí (regla 4). Antes de cambiar: `
 | @nuxt/fonts / @nuxt/icon (+ @iconify-json/mdi) / @nuxt/image | `1.2.0` / `2.6.3` (`1.2.3`) / `2.2.1` | 2026-12-01 | IBM Plex Sans / Mono locales; íconos MDI sin API externa; `<NuxtImg>`. |
 | @vueuse/nuxt / @vueuse/core | `15.0.0` / `15.0.0` | 2026-12-01 | Composables (`useNow`, `useDateFormat`, `useTimeAgo`…); cubre lo que daría dayjs. |
 | sweetalert2 | `11.26.25` | 2026-12-01 | Avisos y confirmaciones (`useAlert`). |
+| sortablejs | `1.15.7` | 2026-12-02 | Arrastrar y soltar en Production Scheduling (`useSortableList`): reordenar y pasar órdenes entre listas, con mouse o pantalla táctil. Tipos: `@types/sortablejs` `1.15.9` (dev). |
 | @formkit/auto-animate | `0.10.2` | 2026-12-01 | Directiva `v-auto-animate` (listas que cambian). |
 | nuxt-charts | `3.3.0` | 2026-12-01 | Gráficas (Unovis). |
 | nuxt-qrcode | `0.4.10` | 2026-12-01 | Generar y leer códigos QR. |
@@ -50,3 +51,4 @@ Cada cambio de imagen o de nodo se registra aquí (regla 4). Antes de cambiar: `
 | 2026-12-02 | nuxt-app | + vue-tsc 3.3.14 (dev) | Chequeo de tipos del frontend; publicada el 2026-10-29 (más de 2 semanas) |
 | 2026-12-02 | nuxt-app | + bcryptjs 3.0.3 | Inicio de sesión de admin con el hash bcrypt del editor de Node-RED; publicada el 2025-11-02 (más de 2 semanas) |
 | 2026-12-02 | nuxt-app | + @nuxtjs/i18n 10.6.0 | Selección de idioma; publicada el 2026-07-30. No 10.7.0: publicada el 2026-11-25 (menos de 2 semanas) |
+| 2026-12-02 | nuxt-app | + sortablejs 1.15.7, @types/sortablejs 1.15.9 (dev) | Arrastrar y soltar del plan de producción; publicadas el 2026-02-11 y 2025-10-24 (más de 2 semanas). Sin @vueuse/integrations: un composable propio cubre lo necesario |

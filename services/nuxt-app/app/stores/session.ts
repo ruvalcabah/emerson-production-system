@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { useDevStationStore } from '~/stores/devStation'
 
 // Sesión del usuario (no se persiste en el navegador: la fuente de verdad es la cookie sellada del servidor).
 // Sin iniciar sesión el rol es "operator"; el admin tiene permisos superiores (p. ej. editar el visor de BOM).
@@ -10,7 +11,14 @@ export const useSessionStore = defineStore('session', {
     loaded: false,
   }),
   getters: {
-    isAdmin: state => state.role === 'admin',
+    isAdmin(state): boolean {
+      // Solo en desarrollo: el simulador Dev puede mostrar la interfaz de admin (los permisos son solo de interfaz)
+      if (import.meta.dev) {
+        const devStation = useDevStationStore()
+        if (devStation.enabled && devStation.admin) return true
+      }
+      return state.role === 'admin'
+    },
   },
   actions: {
     apply(info: SessionInfo) {

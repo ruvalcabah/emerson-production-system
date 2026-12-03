@@ -9,7 +9,7 @@ const { isSimulated, operation } = useStation()
 
 const open = ref(false)
 // Borrador del formulario: se aplica al dar clic en "Simular"
-const draft = reactive({ station: '', area: '', productionLine: '', operation: '', modules: [] as string[] })
+const draft = reactive({ station: '', area: '', productionLine: '', operation: '', modules: [] as string[], admin: false })
 
 const { t } = useI18n()
 const { allModules } = useStation()
@@ -26,6 +26,7 @@ watch(open, (isOpen) => {
   draft.productionLine = String(source.productionLine || '')
   draft.operation = String(source.operation || '')
   draft.modules = devStation.enabled ? [...devStation.modules] : []
+  draft.admin = devStation.enabled && devStation.admin
 })
 
 const canApply = computed(() => slugRule(draft.operation) === true && idRule(draft.station) === true && Boolean(draft.operation))
@@ -77,6 +78,7 @@ async function reset() {
           closable-chips
           clearable
         />
+        <v-checkbox v-model="draft.admin" :label="t('dev.admin')" :hint="t('dev.adminHint')" persistent-hint density="compact" />
       </v-card-text>
       <v-card-actions>
         <v-btn v-if="isSimulated" variant="text" prepend-icon="mdi-restore" @click="reset">

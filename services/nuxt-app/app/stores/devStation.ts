@@ -12,6 +12,8 @@ export const useDevStationStore = defineStore('devStation', {
     operation: '',
     /** Módulos a mostrar; vacío = todos los registrados en moduleDefinitions */
     modules: [] as string[],
+    /** Ver la interfaz con permisos de admin sin iniciar sesión (solo la vista; ver stores/session) */
+    admin: false,
   }),
   persist: true,
 })

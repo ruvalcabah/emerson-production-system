@@ -3,9 +3,9 @@
 openapi: 3.1.0
 info:
   title: API de Node-RED (EPS)
-  version: 0.3.0
+  version: 0.4.0
   description: |
-    Contrato entre los flujos de Node-RED y el frontend (Fase 2: BOM y Andon de producción).
+    Contrato entre los flujos de Node-RED y el frontend (Fase 2: BOM, Andon, Production Scheduling y Dispatch).
     El frontend llama por su proxy `/nodered/...`; otras aplicaciones usan `http://<EPS_HOSTNAME>:1880/...`.
 
     ## Reglas para los flujos
@@ -21,9 +21,10 @@ info:
 
       | Código EPS | HTTP |
       |---|---|
-      | `EPS_INVALID_INPUT`, `EPS_INVALID_BOM`, `EPS_INVALID_CAVITY`, `EPS_INVALID_REASON`, `EPS_REASON_REQUIRED` | 400 |
-      | `EPS_UNKNOWN_STATION`, `EPS_UNKNOWN_MOLD`, `EPS_WO_NOT_FOUND` | 404 |
-      | `EPS_WO_ALREADY_ACTIVE`, `EPS_NO_ACTIVE_WO`, `EPS_MOLD_ALREADY_MOUNTED`, `EPS_NO_MOLD_MOUNTED`, `EPS_PART_NOT_IN_MOLD` | 409 |
+      | `EPS_INVALID_INPUT`, `EPS_INVALID_BOM`, `EPS_INVALID_CAVITY`, `EPS_INVALID_REASON`, `EPS_REASON_REQUIRED`, `EPS_NOTE_REQUIRED`, `EPS_CLOSE_QTY_REQUIRED` | 400 |
+      | `EPS_UNKNOWN_STATION`, `EPS_UNKNOWN_MOLD`, `EPS_WO_NOT_FOUND`, `EPS_UNKNOWN_LINE`, `EPS_UNKNOWN_PLAN`, `EPS_UNKNOWN_ORDER` | 404 |
+      | `EPS_WO_ALREADY_ACTIVE`, `EPS_NO_ACTIVE_WO`, `EPS_MOLD_ALREADY_MOUNTED`, `EPS_NO_MOLD_MOUNTED`, `EPS_PART_NOT_IN_MOLD`, `EPS_DUPLICATE_ORDER`, `EPS_PLAN_CLOSED`, `EPS_PLAN_NOT_DRAFT`, `EPS_PLAN_NOT_RELEASED`, `EPS_PLAN_NOT_CLOSED`, `EPS_PLAN_EMPTY`, `EPS_ORDER_STARTED`, `EPS_INVALID_STATE`, `EPS_WRONG_LINE` | 409 |
+      | `EPS_OPERATIONS_UNAVAILABLE` (la estación no alcanza a Operations) | 503 |
       | `EPS_ERP_UNAVAILABLE`, `EPS_DB_UNAVAILABLE` | 503 |
       | Cualquier otro error | 500 (`EPS_INTERNAL`) |
 
@@ -31,6 +32,22 @@ info:
 
     Node-RED publica el estado de la estación cada vez que cambia (ciclo del PLC, scrap, orden, molde, cavidad)
     y al conectarse un cliente. Mensaje: `{ "type": "overview", "data": <StationOverview> }`.
+    Cuando cambia la cola de Dispatch (plan nuevo o cambiado, orden abierta, pausada o cerrada) publica además
+    `{ "type": "dispatch", "data": <DispatchQueue> }`; la pantalla muestra el aviso de cambio sin recargar.
+
+    ## Production Scheduling y Dispatch (docs/04)
+
+    - **Scheduling** (`/api/scheduling/...`) corre en el Node-RED de la PC de *Operations*; funciones `master.*`.
+      `changedBy` lo manda el frontend (usuario de la sesión de admin).
+    - **Sincronización** (`/api/plan/...`, `/api/dispatch/events`): entre el Node-RED de cada estación y el de
+      Operations (`http://${EPS_OPERATIONS_HOST}:1880`). La estación sondea cada 60 s y, además, en cuanto recibe
+      `POST /api/plan/notify`. Al liberar o cambiar un plan, Operations avisa a `master.station.hostname` de cada
+      estación de la línea (si una no responde, la alcanza el sondeo).
+    - **Dispatch** (`/api/dispatch/...`) corre en el Node-RED de la estación; funciones `local.*`.
+    - **Sondeo (cada 60 s, en la estación):** 1) `GET /api/plan/{lineId}?since=<revisión local>` a Operations →
+      `local.sync_plan_queue`; si cambió, publicar `dispatch` por WebSocket. 2) `local.record_dispatch_progress`.
+      3) `local.pending_dispatch_events()` → `POST /api/dispatch/events` a Operations → si responde 200,
+      `local.advance_sync_cursor` con el último `recorded_at` de cada lista.
     El frontend se conecta directo con `useNodeRedSocket('/ws/andon')`.
 
     ## Señales del PLC (no son endpoints)
@@ -49,6 +66,12 @@ tags:
     description: Orden activa, molde montado, cavidades y captura de scrap de la estación.
   - name: Estación
     description: Estado de la estación para el dashboard de inicio.
+  - name: Scheduling
+    description: Plan del día por línea (Node-RED de Operations). Solo el admin edita.
+  - name: Sincronización
+    description: Plan hacia las estaciones y eventos de despacho hacia Operations (entre Node-RED).
+  - name: Dispatch
+    description: Cola de órdenes de la estación, abrir / pausar / cerrar y avisos de cambio (Node-RED de la estación).
 paths:
   /api/bom/{workOrder}:
     get:
@@ -295,8 +318,429 @@ paths:
         '400': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
 
+  /api/scheduling/lines:
+    get:
+      tags: [Scheduling]
+      summary: Líneas con sus planner codes
+      description: |
+        `SELECT l.line_id, l.name, l.area_id, l.count_tolerance_pct, coalesce(array_agg(pc.planner_code ORDER BY
+        pc.planner_code) FILTER (WHERE pc.planner_code IS NOT NULL), '{}') AS planner_codes FROM master.line l
+        LEFT JOIN master.planner_code pc USING (line_id) WHERE l.enabled GROUP BY l.line_id ORDER BY l.line_id`
+      responses:
+        '200':
+          description: Líneas habilitadas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PlanLine' }
+  /api/scheduling/released-orders:
+    get:
+      tags: [Scheduling]
+      summary: Órdenes liberadas en el ERP para una línea
+      description: |
+        El flujo consulta el MSSQL (consulta que define el usuario) filtrando por los planner codes de la línea y
+        agrega de la base local `scheduledOn`: la fecha del plan más reciente donde está la orden
+        (`SELECT max(p.plan_date) FROM master.plan_order o JOIN master.production_plan p USING (plan_id)
+        WHERE o.work_order = $1 AND NOT o.removed`). Campos del ERP provisionales (docs/04 §8.1).
+      parameters:
+        - { name: lineId, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Órdenes liberadas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ReleasedOrder' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/scheduling/plan:
+    get:
+      tags: [Scheduling]
+      summary: Plan de un día y una línea
+      description: '`SELECT master.plan_json(plan_id) FROM master.production_plan WHERE plan_date = $1 AND line_id = $2`. Sin plan: `null`.'
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+        - { name: lineId, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Plan, o `null`
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Plan'
+                  - type: 'null'
+    put:
+      tags: [Scheduling]
+      summary: Guardar el plan (lista completa en orden)
+      description: |
+        `SELECT master.save_plan(p_plan_date, p_line_id, p_orders, p_hostname, p_changed_by, p_note)` con `p_orders`
+        = `orders` en snake_case. El orden del arreglo es la secuencia (lo que deja el arrastrar y soltar).
+        En DRAFT reemplaza la lista; en RELEASED registra cada cambio en la bitácora, sube `revision` y el flujo
+        avisa a las estaciones (`POST /api/plan/notify`) si `changes > 0`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [planDate, lineId, orders]
+              properties:
+                planDate: { type: string, format: date }
+                lineId: { type: string }
+                orders:
+                  type: array
+                  items: { $ref: '#/components/schemas/PlanOrderInput' }
+                note: { type: string, description: Nota del cambio (va a la bitácora) }
+                changedBy: { type: string }
+      responses:
+        '200':
+          description: Plan guardado; `changes` = cambios registrados
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Plan'
+                  - type: object
+                    properties:
+                      changes: { type: integer }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/scheduling/plan/{planId}/release:
+    post:
+      tags: [Scheduling]
+      summary: Liberar el plan
+      description: '`master.release_plan(p_plan_id, p_hostname, p_changed_by, p_note)`; después, aviso a las estaciones.'
+      parameters: [{ $ref: '#/components/parameters/PlanId' }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string }
+                changedBy: { type: string }
+      responses:
+        '200':
+          description: Plan liberado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Plan' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/scheduling/plan/{planId}/move:
+    post:
+      tags: [Scheduling]
+      summary: Mover una orden no iniciada a otra línea (nota obligatoria)
+      description: '`master.move_plan_order(p_plan_id, p_work_order, p_to_line, p_note, p_hostname, p_changed_by)`; aviso a las estaciones de ambas líneas.'
+      parameters: [{ $ref: '#/components/parameters/PlanId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workOrder, toLineId, note]
+              properties:
+                workOrder: { type: string }
+                toLineId: { type: string }
+                note: { type: string }
+                changedBy: { type: string }
+      responses:
+        '200':
+          description: Planes de origen y destino
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  source: { $ref: '#/components/schemas/Plan' }
+                  target: { $ref: '#/components/schemas/Plan' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/scheduling/plan/{planId}/close:
+    post:
+      tags: [Scheduling]
+      summary: Cerrar el plan del día (lo no completado queda para arrastre)
+      description: '`master.close_plan(p_plan_id, p_hostname, p_changed_by)`'
+      parameters: [{ $ref: '#/components/parameters/PlanId' }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                changedBy: { type: string }
+      responses:
+        '200':
+          description: Plan cerrado y órdenes arrastradas
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Plan'
+                  - type: object
+                    properties:
+                      carriedOver: { type: array, items: { type: string } }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/scheduling/plan/{planId}/suggest:
+    get:
+      tags: [Scheduling]
+      summary: Secuencia sugerida (reservado)
+      description: '`master.suggest_sequence(p_plan_id)`. Hoy devuelve la secuencia actual: el algoritmo de reglas se define después.'
+      parameters: [{ $ref: '#/components/parameters/PlanId' }]
+      responses:
+        '200':
+          description: Órdenes en la secuencia sugerida
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PlanOrderInput' }
+  /api/scheduling/plan/{planId}/changes:
+    get:
+      tags: [Scheduling]
+      summary: Bitácora de cambios del plan
+      description: '`SELECT * FROM event.plan_change WHERE plan_id = $1 ORDER BY ts DESC`'
+      parameters: [{ $ref: '#/components/parameters/PlanId' }]
+      responses:
+        '200':
+          description: Cambios, del más reciente al más antiguo
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PlanChange' }
+  /api/scheduling/progress:
+    get:
+      tags: [Scheduling]
+      summary: Avance orden × estación
+      description: '`SELECT * FROM master.v_plan_progress WHERE plan_date = $1 AND line_id = $2 ORDER BY sequence`'
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+        - { name: lineId, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Una fila por orden del plan
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PlanProgress' }
+  /api/scheduling/carry-over:
+    get:
+      tags: [Scheduling]
+      summary: Órdenes arrastradas pendientes de reprogramar
+      description: |
+        Órdenes `CARRIED_OVER` de planes cerrados anteriores a `date` que todavía no están en un plan posterior:
+        `SELECT * FROM master.v_plan_progress v WHERE v.line_id = $2 AND v.plan_date < $1 AND v.order_status =
+        'CARRIED_OVER' AND NOT EXISTS (SELECT 1 FROM master.plan_order o JOIN master.production_plan p USING (plan_id)
+        WHERE o.work_order = v.work_order AND NOT o.removed AND p.plan_date > v.plan_date) ORDER BY v.plan_date, v.sequence`
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+        - { name: lineId, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Órdenes para continuar o reajustar (se muestran como urgentes)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PlanProgress' }
+    post:
+      tags: [Scheduling]
+      summary: Agregar órdenes arrastradas al plan de un día
+      description: '`master.carry_over(p_from_plan, p_to_date, p_hostname, p_changed_by, p_work_orders)`; quedan al inicio como `URGENT`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fromPlanId, toDate]
+              properties:
+                fromPlanId: { type: string, format: uuid }
+                toDate: { type: string, format: date }
+                workOrders: { type: array, items: { type: string }, description: 'Vacío o ausente: todas' }
+                changedBy: { type: string }
+      responses:
+        '200':
+          description: Plan destino
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Plan' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /api/plan/{lineId}:
+    get:
+      tags: [Sincronización]
+      summary: Plan vigente de una línea (la estación lo pide a Operations)
+      description: |
+        Plan de hoy de la línea (fecha local de Operations), liberado o cerrado; `null` si no hay. Si `since` es
+        menor que `revision`, agrega `changes` con los eventos de `event.plan_change` posteriores a `since`.
+        La estación lo guarda con `local.sync_plan_queue(p_station, p_plan)` (snake_case).
+      parameters:
+        - { name: lineId, in: path, required: true, schema: { type: string } }
+        - { name: since, in: query, schema: { type: integer }, description: Revisión que ya tiene la estación }
+      responses:
+        '200':
+          description: Plan con cambios, o `null`
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - allOf:
+                      - $ref: '#/components/schemas/Plan'
+                      - type: object
+                        properties:
+                          changes: { type: array, items: { $ref: '#/components/schemas/PlanChange' } }
+                  - type: 'null'
+  /api/plan/notify:
+    post:
+      tags: [Sincronización]
+      summary: Aviso de plan liberado o cambiado (Operations → estación)
+      description: 'La estación responde 202 de inmediato y ejecuta el sondeo (no espera a los 60 s).'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lineId: { type: string }
+                revision: { type: integer }
+      responses:
+        '202': { description: Aviso recibido }
+  /api/dispatch/events:
+    post:
+      tags: [Sincronización]
+      summary: Eventos de despacho de una estación (estación → Operations)
+      description: |
+        Cuerpo = `local.pending_dispatch_events()` de la estación (filas completas en snake_case, sin traducir).
+        Operations: `master.ingest_dispatch_events(p_status, p_progress)`; idempotente.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: array, items: { type: object, additionalProperties: true } }
+                progress: { type: array, items: { type: object, additionalProperties: true } }
+      responses:
+        '200':
+          description: Insertados (los repetidos se ignoran)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusInserted: { type: integer }
+                  progressInserted: { type: integer }
+
+  /api/dispatch/queue:
+    get:
+      tags: [Dispatch]
+      summary: Cola de la estación
+      description: |
+        `SELECT * FROM local.v_dispatch_queue WHERE station_id = ${EPS_STATION} ORDER BY off_plan, sequence`, los
+        avisos sin confirmar (`SELECT * FROM local.plan_notice WHERE acknowledged_at IS NULL ORDER BY received_at`)
+        y el estado del envío (cuántos eventos devuelve `local.pending_dispatch_events()`; `local.sync_cursor`).
+      responses:
+        '200':
+          description: Cola, avisos y sincronización
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DispatchQueue' }
+  /api/dispatch/open:
+    post:
+      tags: [Dispatch]
+      summary: Abrir una orden en la estación (del plan o fuera de plan)
+      description: |
+        Como `/api/andon/work-order/start` (consulta el BOM en el ERP), pero con
+        `local.open_dispatch(p_station, p_hostname, p_work_order, p_part_number, p_qty, p_bom, p_bom_fetched_at,
+        p_prev_qty_good, p_prev_qty_scrap, p_prev_status, p_prev_note)`. Con otra orden activa, `previous` es
+        obligatorio (`EPS_CLOSE_QTY_REQUIRED`): se cierra en la misma transacción.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workOrder, partNumber]
+              properties:
+                workOrder: { type: string }
+                partNumber: { type: string }
+                qty: { type: integer, minimum: 1, description: 'Si falta, la cantidad planeada' }
+                previous: { $ref: '#/components/schemas/CloseReport' }
+      responses:
+        '200':
+          description: Orden abierta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  eventId: { type: string, format: uuid }
+                  workOrder: { type: string }
+                  offPlan: { type: boolean }
+                  planId: { type: [string, 'null'], format: uuid }
+                  bomAvailable: { type: boolean }
+                  previous: { oneOf: [{ $ref: '#/components/schemas/CloseResult' }, { type: 'null' }] }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/dispatch/close:
+    post:
+      tags: [Dispatch]
+      summary: Cerrar la orden activa (o cierre parcial)
+      description: '`local.close_dispatch(p_station, p_hostname, p_status, p_qty_good, p_qty_scrap, p_note)`. `countMismatch` true = aviso de discrepancia (no bloquea).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CloseReport' }
+      responses:
+        '200':
+          description: Orden cerrada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CloseResult' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/dispatch/pause:
+    post:
+      tags: [Dispatch]
+      summary: Pausar o reanudar la orden activa
+      description: '`local.pause_dispatch(p_station, p_hostname, p_paused, p_note)`'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paused]
+              properties:
+                paused: { type: boolean }
+                note: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/EventOk' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/dispatch/notices/{noticeId}/ack:
+    post:
+      tags: [Dispatch]
+      summary: Confirmar un aviso de cambio del plan
+      description: '`local.ack_plan_notice(p_notice_id)`'
+      parameters:
+        - { name: noticeId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Aviso confirmado }
+
 components:
   parameters:
+    PlanId:
+      name: planId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     EndItem:
       name: endItem
       in: path
@@ -434,3 +878,162 @@ components:
               changedAt: { type: [string, 'null'], format: date-time }
         cyclesSinceMount: { type: integer, description: Ciclos registrados en ESTA estación desde el montaje }
         baseCycleCount: { type: integer, description: Ciclos previos a EPS (el total real lo tendrá la base central) }
+    Priority:
+      type: string
+      enum: [NORMAL, HIGH, URGENT]
+    PlanLine:
+      type: object
+      properties:
+        lineId: { type: string }
+        name: { type: string }
+        areaId: { type: string }
+        countTolerancePct: { type: number }
+        plannerCodes: { type: array, items: { type: string } }
+    ReleasedOrder:
+      type: object
+      description: Orden liberada en el ERP (campos provisionales; docs/04 §8.1)
+      required: [workOrder, partNumber]
+      properties:
+        workOrder: { type: string }
+        partNumber: { type: string, description: Item number }
+        plannerCode: { type: string }
+        qtyOrdered: { type: integer }
+        qtyOpen: { type: integer }
+        dueDate: { type: [string, 'null'], format: date }
+        scheduledOn: { type: [string, 'null'], format: date, description: Fecha del plan donde ya está }
+    PlanOrderInput:
+      type: object
+      required: [workOrder, partNumber, qtyPlanned]
+      properties:
+        workOrder: { type: string }
+        partNumber: { type: string }
+        qtyPlanned: { type: integer, minimum: 1 }
+        priority: { $ref: '#/components/schemas/Priority' }
+        dueDate: { type: [string, 'null'], format: date }
+        note: { type: [string, 'null'] }
+        carriedFrom: { type: [string, 'null'], format: uuid }
+    PlanOrder:
+      allOf:
+        - $ref: '#/components/schemas/PlanOrderInput'
+        - type: object
+          properties:
+            sequence: { type: integer }
+            removed: { type: boolean }
+            movedTo: { type: [string, 'null'] }
+    Plan:
+      type: object
+      properties:
+        planId: { type: string, format: uuid }
+        planDate: { type: string, format: date }
+        lineId: { type: string }
+        status: { type: string, enum: [DRAFT, RELEASED, CLOSED] }
+        revision: { type: integer }
+        releasedAt: { type: [string, 'null'], format: date-time }
+        closedAt: { type: [string, 'null'], format: date-time }
+        note: { type: [string, 'null'] }
+        updatedAt: { type: string, format: date-time }
+        orders: { type: array, items: { $ref: '#/components/schemas/PlanOrder' } }
+    PlanChange:
+      type: object
+      properties:
+        eventId: { type: string, format: uuid }
+        ts: { type: string, format: date-time }
+        planId: { type: string, format: uuid }
+        lineId: { type: string }
+        revision: { type: integer }
+        changeType: { type: string, enum: [RELEASE, REORDER, ADD, REMOVE, MOVE_LINE, EDIT, CARRY_OVER] }
+        workOrder: { type: [string, 'null'] }
+        detail: { type: [object, 'null'], additionalProperties: true, example: { from: 4, to: 1 } }
+        note: { type: [string, 'null'] }
+        hostname: { type: string }
+        changedBy: { type: [string, 'null'] }
+    StationStatus:
+      type: [string, 'null']
+      enum: [IN_PROGRESS, PAUSED, CLOSED, CLOSED_PARTIAL, null]
+    PlanProgress:
+      type: object
+      properties:
+        planId: { type: string, format: uuid }
+        planDate: { type: string, format: date }
+        lineId: { type: string }
+        planStatus: { type: string }
+        revision: { type: integer }
+        workOrder: { type: string }
+        partNumber: { type: string }
+        sequence: { type: integer }
+        qtyPlanned: { type: integer }
+        priority: { $ref: '#/components/schemas/Priority' }
+        dueDate: { type: [string, 'null'], format: date }
+        carriedFrom: { type: [string, 'null'], format: uuid }
+        note: { type: [string, 'null'] }
+        orderStatus: { type: string, enum: [PENDING, IN_PROGRESS, COMPLETED, CARRIED_OVER] }
+        delivery: { type: [string, 'null'], enum: [ON_TIME, AT_RISK, PAST_DUE, null] }
+        stations:
+          type: array
+          items:
+            type: object
+            properties:
+              stationId: { type: string }
+              stationName: { type: string }
+              operationId: { type: string }
+              isFinal: { type: boolean, description: Empaque final (completa la orden) }
+              status: { $ref: '#/components/schemas/StationStatus' }
+              offPlan: { type: [boolean, 'null'] }
+              countMismatch: { type: boolean }
+              qtyGood: { type: [integer, 'null'] }
+              qtyScrap: { type: [integer, 'null'] }
+              updatedAt: { type: [string, 'null'], format: date-time }
+    CloseReport:
+      type: object
+      required: [qtyGood]
+      properties:
+        status: { type: string, enum: [CLOSED, CLOSED_PARTIAL], default: CLOSED }
+        qtyGood: { type: integer, minimum: 0 }
+        qtyScrap: { type: integer, minimum: 0 }
+        note: { type: string, description: Obligatoria en CLOSED_PARTIAL (motivo) }
+    CloseResult:
+      type: object
+      properties:
+        eventId: { type: string, format: uuid }
+        workOrder: { type: string }
+        status: { type: string }
+        qtyGood: { type: integer }
+        qtyCounted: { type: [integer, 'null'], description: Contadas por Andon; null si la estación no cuenta }
+        countMismatch: { type: boolean }
+    DispatchQueueOrder:
+      type: object
+      properties:
+        workOrder: { type: string }
+        partNumber: { type: string }
+        sequence: { type: [integer, 'null'] }
+        qtyPlanned: { type: [integer, 'null'] }
+        priority: { $ref: '#/components/schemas/Priority' }
+        dueDate: { type: [string, 'null'], format: date }
+        carriedFrom: { type: [string, 'null'], format: uuid }
+        note: { type: [string, 'null'] }
+        offPlan: { type: boolean }
+        stationStatus: { $ref: '#/components/schemas/StationStatus' }
+        qtyGood: { type: [integer, 'null'] }
+        qtyScrap: { type: [integer, 'null'] }
+        countMismatch: { type: [boolean, 'null'] }
+        active: { type: boolean }
+    PlanNotice:
+      type: object
+      properties:
+        noticeId: { type: string, format: uuid }
+        planId: { type: string, format: uuid }
+        revision: { type: integer }
+        receivedAt: { type: string, format: date-time }
+        changes: { type: array, items: { $ref: '#/components/schemas/PlanChange' } }
+    DispatchQueue:
+      type: object
+      properties:
+        planId: { type: [string, 'null'], format: uuid }
+        planDate: { type: [string, 'null'], format: date }
+        planStatus: { type: [string, 'null'] }
+        revision: { type: [integer, 'null'] }
+        syncedAt: { type: [string, 'null'], format: date-time, description: Última vez que llegó el plan }
+        pendingEvents: { type: integer, description: Eventos aún no enviados a Operations }
+        lastSentAt: { type: [string, 'null'], format: date-time }
+        orders: { type: array, items: { $ref: '#/components/schemas/DispatchQueueOrder' } }
+        notices: { type: array, items: { $ref: '#/components/schemas/PlanNotice' } }

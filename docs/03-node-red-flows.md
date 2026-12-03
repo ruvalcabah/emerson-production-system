@@ -18,6 +18,10 @@ Claude Web), los importa y hace las pruebas funcionales. El contrato HTTP comple
 | 8 | Publicador en vivo | WebSocket `/ws/andon` | Pendiente |
 | 9 | Ciclos del PLC | Lectura del PLC | Pendiente |
 | 10 | Datalogging | Lectura periódica | Pendiente |
+| 11 | Scheduling (Operations) | `/api/scheduling/*` | Especificado (§6) |
+| 12 | Aviso a estaciones (Operations) | Al liberar o cambiar el plan | Especificado (§6) |
+| 13 | Plan y eventos entre PCs (Operations) | `GET /api/plan/:lineId`, `POST /api/dispatch/events` | Especificado (§6) |
+| 14 | Dispatch y sondeo (estación) | `/api/dispatch/*`, cada 60 s, `POST /api/plan/notify` | Especificado (§6) |
 
 ## 0. Convenciones
 
@@ -285,7 +289,35 @@ msg.payload = row ? {
 return msg
 ```
 
-## 6. Pendiente
+## 6. Flujos 11–14 — Production Scheduling y Dispatch (docs/04)
+
+Endpoints, cuerpos y consultas exactas en el contrato (`/help/api`, etiquetas *Scheduling*, *Sincronización* y
+*Dispatch*). Valores de la base en inglés; la API en camelCase (subflujo `to-camel`), salvo los eventos que viajan entre
+Node-RED (`/api/dispatch/events`, snake_case tal cual).
+
+| # | Dónde | Qué hace |
+|---|---|---|
+| 11 | Operations | `/api/scheduling/*`: líneas, órdenes liberadas del ERP, plan (GET/PUT), liberar, mover, cerrar, arrastre, avance y bitácora. Funciones `master.*` |
+| 12 | Operations | Aviso a las estaciones: después de liberar o publicar cambios (`changes > 0`), `POST http://<hostname>:1880/api/plan/notify` a cada `master.station.hostname` de la línea (de ambas líneas al mover). Sin respuesta: se ignora (la alcanza el sondeo) |
+| 13 | Operations | `GET /api/plan/:lineId?since=n` (plan de hoy + cambios desde `n`) y `POST /api/dispatch/events` (`master.ingest_dispatch_events`) |
+| 14 | Estación | Sondeo cada 60 s y al recibir `POST /api/plan/notify` (ver abajo); `/api/dispatch/*` con funciones `local.*`; publicar `{ type: "dispatch", data: <cola> }` en `/ws/andon` cuando cambie la cola |
+
+**Sondeo de la estación (flujo 14)** — un solo `inject` de 60 s más el endpoint de aviso, en serie (no en paralelo):
+
+1. `GET http://${EPS_OPERATIONS_HOST}:1880/api/plan/<línea de la estación>?since=<max(revision) de local.plan_queue>`.
+   Si responde un plan con `revision` mayor: `SELECT local.sync_plan_queue($1, $2::jsonb)` con `$1 = ${EPS_STATION}`
+   y `$2` = la respuesta en snake_case. Si `changed`: publicar la cola por WebSocket.
+   Sin respuesta (Operations fuera de línea): seguir con la copia local; no es error para el operador.
+2. `SELECT local.record_dispatch_progress($1, $2)` (estación, hostname).
+3. `SELECT local.pending_dispatch_events()` → si trae filas, `POST http://${EPS_OPERATIONS_HOST}:1880/api/dispatch/events`.
+   Con 200: `SELECT local.advance_sync_cursor('dispatch_status', <max recorded_at de status>)` y lo mismo para
+   `dispatch_progress`. Con error: no avanzar el cursor (se reenvía en el siguiente ciclo; la inserción es idempotente).
+
+La línea de la estación sale del catálogo: `SELECT local.station_line(${EPS_STATION})`.
+Variable nueva en `.env` de las estaciones: `EPS_OPERATIONS_HOST` (pendiente de agregar a `.env.example` y a
+`bootstrap.ps1` cuando se construya el flujo).
+
+## 7. Pendiente
 
 Flujos 4–10: se especifican en la siguiente entrega, junto con el rediseño del módulo BOM (componentes relevantes
 por operación y visor consolidado).

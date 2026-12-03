@@ -1,6 +1,10 @@
-# 04 · Production Scheduling y Production Dispatch (PROPUESTA — no implementar hasta aprobación)
+# 04 · Production Scheduling y Production Dispatch (APROBADA el 2026-12-02)
 
-Revisión 3 del 2026-12-02: respuestas del usuario a la revisión 1 (§7) y a los supuestos de la revisión 2 (§8). Lo que falta del usuario está en §10 y no bloquea el arranque. Dos módulos:
+Revisión 3 del 2026-12-02: respuestas del usuario a la revisión 1 (§7) y a los supuestos de la revisión 2 (§8). Lo que falta del usuario está en §10 y no bloquea el arranque.
+
+**Implementación:** migraciones 009 (catálogo), 010 (plan, bitácora y eventos) y 011 (estación); contrato en
+`/help/api`; flujos 11–14 en `docs/03` §6; pantallas `scheduling` y `dispatch` (simuladas con el selector *Dev*).
+Al reordenar, solo se registran como movidas las órdenes que cambian de lugar relativo (`master.moved_items`). Dos módulos:
 
 | Módulo | Dónde | Quién | Qué hace |
 |---|---|---|---|

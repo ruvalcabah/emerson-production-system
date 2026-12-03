@@ -58,6 +58,10 @@ Solo aparecen los módulos de `EPS_MODULES`; un módulo no activo o una ruta de 
 (`useDevSimulation`: un ciclo cada 45 s, orden, molde, cavidades y scrap editables, con las mismas reglas y errores
 `EPS_*` que la base); al recargar la página empieza de nuevo. El BOM **no** se simula (sin mocks del ERP): siempre
 consulta a Node-RED. No existe en el build de producción.
+Scheduling y Dispatch también se simulan (`useDevPlanningSimulation`): dos líneas con planner codes y órdenes
+liberadas de ejemplo (mockup acordado en `docs/04` §9); liberar o cambiar el plan llega al instante a Dispatch de la
+estación simulada y las demás estaciones avanzan solas. *Simular admin* muestra la interfaz con permisos de admin sin
+iniciar sesión (los permisos son solo de interfaz).
 
 **Agregar un módulo:** su definición (id, título, ícono, descripción) en `moduleDefinitions` de
 `app/utils/navigation.ts`, sus páginas en `app/pages/[operation]/<id>/` y su id en `EPS_MODULES` de cada PC.

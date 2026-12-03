@@ -4,6 +4,8 @@
 //   const overview = await api.getOverview()
 //   try { await api.recordScrap({ qty: 2 }) } catch (error) { const { message } = toEpsError(error) }
 
+import { useSessionStore } from '~/stores/session'
+
 /** Error normalizado para mostrar al operador */
 export interface EpsError {
   /** EPS_* de la base/flujo, o uno del frontend: EPS_ENDPOINT_MISSING, EPS_NODE_RED_UNAVAILABLE, EPS_INTERNAL */
@@ -64,15 +66,21 @@ export function useEpsApi() {
   const { nodeRedFetch } = useNodeRed()
   const timeout = 10_000
 
-  const get = <T>(path: string) => nodeRedFetch<T>(path, { timeout })
-  const post = <T>(path: string, body?: Record<string, unknown>) =>
+  const get = <T>(path: string, query?: Record<string, string>) =>
+    nodeRedFetch<T>(query ? `${path}?${new URLSearchParams(query)}` : path, { timeout })
+  const post = <T>(path: string, body?: object) =>
     nodeRedFetch<T>(path, { method: 'POST', body: body ?? {}, timeout })
+  const put = <T>(path: string, body: object) => nodeRedFetch<T>(path, { method: 'PUT', body, timeout })
 
   // Solo en desarrollo: con el selector "Dev" simulando una estación, todo menos el BOM lo contesta la estación
   // simulada (useDevSimulation). Se decide en cada llamada: activar o quitar la simulación no requiere recargar.
   const { isSimulated } = useStation()
   const sim = import.meta.dev ? useDevSimulation() : null
+  const planSim = import.meta.dev ? useDevPlanningSimulation() : null
   const simulated = () => Boolean(sim && isSimulated.value)
+  const session = useSessionStore()
+  /** Usuario de la sesión para la bitácora del plan */
+  const by = () => session.user ?? undefined
 
   return {
     /** BOM: siempre de Node-RED/ERP (sin simulación del ERP) */
@@ -101,5 +109,45 @@ export function useEpsApi() {
 
     recordScrap: (body: { qty: number, reasonCode?: string, note?: string, eventId?: string }) =>
       (simulated() ? sim!.recordScrap(body) : post<EventOk>('/api/andon/scrap', body)),
+
+    // ─── Production Scheduling (Node-RED de Operations) ─────────────────────────
+    getPlanLines: () => (simulated() ? planSim!.getPlanLines() : get<PlanLine[]>('/api/scheduling/lines')),
+    getReleasedOrders: (lineId: string) =>
+      (simulated() ? planSim!.getReleasedOrders(lineId) : get<ReleasedOrder[]>('/api/scheduling/released-orders', { lineId })),
+    getPlan: (date: string, lineId: string) =>
+      (simulated() ? planSim!.getPlan(date, lineId) : get<Plan | null>('/api/scheduling/plan', { date, lineId })),
+    /** Guarda la lista completa en el orden de la secuencia */
+    savePlan: (body: { planDate: string, lineId: string, orders: PlanOrderInput[], note?: string }) =>
+      (simulated() ? planSim!.savePlan(body) : put<Plan>('/api/scheduling/plan', { ...body, changedBy: by() })),
+    releasePlan: (planId: string, note?: string) =>
+      (simulated() ? planSim!.releasePlan(planId, { note }) : post<Plan>(`/api/scheduling/plan/${planId}/release`, { note, changedBy: by() })),
+    movePlanOrder: (planId: string, body: { workOrder: string, toLineId: string, note: string }) =>
+      (simulated()
+        ? planSim!.movePlanOrder(planId, body)
+        : post<{ source: Plan, target: Plan }>(`/api/scheduling/plan/${planId}/move`, { ...body, changedBy: by() })),
+    closePlan: (planId: string) =>
+      (simulated() ? planSim!.closePlan(planId) : post<Plan>(`/api/scheduling/plan/${planId}/close`, { changedBy: by() })),
+    suggestSequence: (planId: string) =>
+      (simulated() ? planSim!.suggestSequence(planId) : get<PlanOrderInput[]>(`/api/scheduling/plan/${planId}/suggest`)),
+    getPlanChanges: (planId: string) =>
+      (simulated() ? planSim!.getPlanChanges(planId) : get<PlanChange[]>(`/api/scheduling/plan/${planId}/changes`)),
+    getPlanProgress: (date: string, lineId: string) =>
+      (simulated() ? planSim!.getPlanProgress(date, lineId) : get<PlanProgress[]>('/api/scheduling/progress', { date, lineId })),
+    getCarryOver: (date: string, lineId: string) =>
+      (simulated() ? planSim!.getCarryOver(date, lineId) : get<PlanProgress[]>('/api/scheduling/carry-over', { date, lineId })),
+    carryOver: (body: { fromPlanId: string, toDate: string, workOrders?: string[] }) =>
+      (simulated() ? planSim!.carryOver(body) : post<Plan>('/api/scheduling/carry-over', { ...body, changedBy: by() })),
+
+    // ─── Production Dispatch (Node-RED de la estación) ──────────────────────────
+    getDispatchQueue: () => (simulated() ? planSim!.getDispatchQueue() : get<DispatchQueue>('/api/dispatch/queue')),
+    /** Con otra orden activa, previous (piezas de la anterior) es obligatorio */
+    openDispatch: (body: { workOrder: string, partNumber: string, qty?: number, previous?: CloseReport }) =>
+      (simulated() ? planSim!.openDispatch(body) : post<OpenDispatchResult>('/api/dispatch/open', body)),
+    closeDispatch: (report: CloseReport) =>
+      (simulated() ? planSim!.closeDispatch(report) : post<CloseResult>('/api/dispatch/close', report)),
+    pauseDispatch: (paused: boolean, note?: string) =>
+      (simulated() ? planSim!.pauseDispatch({ paused }) : post<EventOk>('/api/dispatch/pause', { paused, note })),
+    ackPlanNotice: (noticeId: string) =>
+      (simulated() ? planSim!.ackNotice(noticeId) : post<unknown>(`/api/dispatch/notices/${noticeId}/ack`)),
   }
 }

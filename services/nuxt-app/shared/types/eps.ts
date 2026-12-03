@@ -124,8 +124,194 @@ export interface StartWorkOrderResult extends EventOk {
   bomAvailable: boolean
 }
 
-/** Mensaje del WebSocket /ws/andon */
-export interface AndonSocketMessage {
-  type: 'overview'
-  data: StationOverview
+/** Mensaje del WebSocket /ws/andon: estado de la estación o cola de Dispatch */
+export type AndonSocketMessage =
+  | { type: 'overview', data: StationOverview }
+  | { type: 'dispatch', data: DispatchQueue }
+
+// ─── Production Scheduling / Dispatch (docs/04) ──────────────────────────────
+export type Priority = 'NORMAL' | 'HIGH' | 'URGENT'
+export type PlanStatus = 'DRAFT' | 'RELEASED' | 'CLOSED'
+/** Estatus de una orden en UNA estación (null = aún no la abre) */
+export type StationOrderStatus = 'IN_PROGRESS' | 'PAUSED' | 'CLOSED' | 'CLOSED_PARTIAL'
+/** Estatus de una orden en el plan (derivado de sus estaciones) */
+export type PlanOrderStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'CARRIED_OVER'
+export type Delivery = 'ON_TIME' | 'AT_RISK' | 'PAST_DUE'
+export type PlanChangeType = 'RELEASE' | 'REORDER' | 'ADD' | 'REMOVE' | 'MOVE_LINE' | 'EDIT' | 'CARRY_OVER'
+export type CloseStatus = 'CLOSED' | 'CLOSED_PARTIAL'
+
+/** GET /api/scheduling/lines */
+export interface PlanLine {
+  lineId: string
+  name: string
+  areaId: string
+  countTolerancePct: number
+  plannerCodes: string[]
+}
+
+/** GET /api/scheduling/released-orders: orden liberada en el ERP (campos provisionales, docs/04 §8.1) */
+export interface ReleasedOrder {
+  workOrder: string
+  partNumber: string
+  plannerCode: string
+  qtyOrdered: number
+  qtyOpen: number
+  dueDate: string | null
+  /** Fecha del plan donde ya está programada */
+  scheduledOn: string | null
+}
+
+/** Orden del plan tal como se guarda (el orden del arreglo es la secuencia) */
+export interface PlanOrderInput {
+  workOrder: string
+  partNumber: string
+  qtyPlanned: number
+  priority: Priority
+  dueDate: string | null
+  note: string | null
+  carriedFrom: string | null
+}
+
+export interface PlanOrder extends PlanOrderInput {
+  sequence: number
+  removed: boolean
+  movedTo: string | null
+}
+
+/** Plan del día de una línea */
+export interface Plan {
+  planId: string
+  planDate: string
+  lineId: string
+  status: PlanStatus
+  revision: number
+  releasedAt: string | null
+  closedAt: string | null
+  note: string | null
+  updatedAt: string
+  orders: PlanOrder[]
+  /** PUT /api/scheduling/plan: cambios registrados en la bitácora */
+  changes?: number
+  /** POST .../close: órdenes que quedaron para arrastre */
+  carriedOver?: string[]
+}
+
+/** Bitácora de cambios del plan (event.plan_change) */
+export interface PlanChange {
+  eventId: string
+  ts: string
+  planId: string
+  lineId: string
+  revision: number
+  changeType: PlanChangeType
+  workOrder: string | null
+  detail: Record<string, unknown> | null
+  note: string | null
+  hostname: string
+  changedBy: string | null
+}
+
+export interface PlanProgressStation {
+  stationId: string
+  stationName: string
+  operationId: string
+  /** Empaque final: su cierre completa la orden */
+  isFinal: boolean
+  status: StationOrderStatus | null
+  offPlan: boolean | null
+  countMismatch: boolean
+  qtyGood: number | null
+  qtyScrap: number | null
+  updatedAt: string | null
+}
+
+/** GET /api/scheduling/progress y /carry-over (vista master.v_plan_progress) */
+export interface PlanProgress {
+  planId: string
+  planDate: string
+  lineId: string
+  planStatus: PlanStatus
+  revision: number
+  workOrder: string
+  partNumber: string
+  sequence: number
+  qtyPlanned: number
+  priority: Priority
+  dueDate: string | null
+  carriedFrom: string | null
+  note: string | null
+  orderStatus: PlanOrderStatus
+  delivery: Delivery | null
+  stations: PlanProgressStation[]
+}
+
+/** Reporte de piezas al cerrar una orden en la estación */
+export interface CloseReport {
+  status: CloseStatus
+  qtyGood: number
+  qtyScrap: number
+  /** Obligatoria en CLOSED_PARTIAL (motivo) */
+  note?: string
+}
+
+export interface CloseResult {
+  eventId: string
+  workOrder: string
+  status: CloseStatus
+  qtyGood: number
+  /** Contadas por Andon; null si la estación no cuenta */
+  qtyCounted: number | null
+  /** Aviso de discrepancia (no bloquea) */
+  countMismatch: boolean
+}
+
+export interface OpenDispatchResult {
+  eventId: string
+  workOrder: string
+  offPlan: boolean
+  planId: string | null
+  bomAvailable: boolean
+  previous: CloseResult | null
+}
+
+export interface DispatchQueueOrder {
+  workOrder: string
+  partNumber: string
+  sequence: number | null
+  qtyPlanned: number | null
+  priority: Priority
+  dueDate: string | null
+  carriedFrom: string | null
+  note: string | null
+  offPlan: boolean
+  stationStatus: StationOrderStatus | null
+  qtyGood: number | null
+  qtyScrap: number | null
+  countMismatch: boolean | null
+  /** Es la orden activa de la estación */
+  active: boolean
+}
+
+/** Aviso de cambio del plan (visible hasta que el operador lo confirma) */
+export interface PlanNotice {
+  noticeId: string
+  planId: string
+  revision: number
+  receivedAt: string
+  changes: PlanChange[]
+}
+
+/** GET /api/dispatch/queue */
+export interface DispatchQueue {
+  planId: string | null
+  planDate: string | null
+  planStatus: PlanStatus | null
+  revision: number | null
+  /** Última vez que llegó el plan desde Operations */
+  syncedAt: string | null
+  /** Eventos aún no enviados a Operations */
+  pendingEvents: number
+  lastSentAt: string | null
+  orders: DispatchQueueOrder[]
+  notices: PlanNotice[]
 }

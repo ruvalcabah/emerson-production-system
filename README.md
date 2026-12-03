@@ -129,7 +129,7 @@ lo más sencillo posible y no duplicar lo que ya resuelve el ERP.
 | Andon de producción: orden activa, ciclos, scrap, molde y cavidades | Frontend y esquema listos; flujos en desarrollo |
 | Sesión: operador por defecto, admin con permisos superiores | Listo |
 | Interfaz en español e inglés (Configuración) | Listo |
-| **Production Scheduling** (Operations) y **Production Dispatch** (estaciones): plan y órdenes del supervisor a las estaciones, estatus de vuelta | Propuesta en revisión (`docs/04`); páginas provisionales |
+| **Production Scheduling** (Operations) y **Production Dispatch** (estaciones): plan del día por línea, arrastrar y soltar, avance orden × estación, bitácora y arrastre | Esquema, contrato y pantallas listos (`docs/04`, simulados con *Dev*); flujos de Node-RED pendientes (`docs/03` §6) |
 | **Mapa del sitio**: layout interactivo del estado de producción | Página provisional; pendiente del plano del sitio |
 
 ### Por evaluar
@@ -167,6 +167,6 @@ terceros) convive con EPS; no se integra ni se reemplaza.
 - [docs/01-architecture.md](docs/01-architecture.md) — arquitectura y decisiones
 - [docs/02-db-schema-proposal.md](docs/02-db-schema-proposal.md) — esquema de base de datos (Fase 2)
 - [docs/03-node-red-flows.md](docs/03-node-red-flows.md) — especificación de los flujos de Node-RED
-- [docs/04-production-dispatch-proposal.md](docs/04-production-dispatch-proposal.md) — Production Scheduling / Dispatch (propuesta)
+- [docs/04-production-dispatch-proposal.md](docs/04-production-dispatch-proposal.md) — Production Scheduling / Dispatch (aprobada)
 - [docs/versions.md](docs/versions.md) — versiones de imágenes y nodos
 - `services/*/README.md` — detalle por servicio

@@ -58,7 +58,7 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
 - `docs/01-architecture.md` — arquitectura, servicios y estructura del repo.
 - `docs/02-db-schema-proposal.md` — esquema de Fase 2 (aprobado el 2026-12-01).
 - `docs/03-node-red-flows.md` — especificación de los flujos de Node-RED (el usuario los construye).
-- `docs/04-production-dispatch-proposal.md` — Production Scheduling / Dispatch (propuesta pendiente de aprobación).
+- `docs/04-production-dispatch-proposal.md` — Production Scheduling / Dispatch (aprobada el 2026-12-02).
 
 ## Entorno de destino
 - Desarrollo: solo en la carpeta del repo donde se abrió la sesión. No crear copias en otras rutas.
@@ -116,4 +116,8 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
   primer arranque: el técnico solo completa la estación; validarla contra el catálogo queda tras las migraciones).
 - Fase 2 también: primer arranque de una estación que pide Área, Línea y Operación y se reconfigura (decisión del
   usuario: se desarrolla más adelante; hoy Node-RED elige `flows-<operación>.json` desde `.env` al arrancar).
+- 2026-12-02: Production Scheduling / Dispatch (`docs/04` aprobado): migraciones 009–011 aplicadas en desarrollo
+  (probadas con ROLLBACK; up/down verificados), contrato en `/help/api`, flujos 11–14 en `docs/03` §6, pantallas con
+  arrastrar y soltar (sortablejs) simuladas con *Dev* (planner codes y órdenes liberadas de ejemplo, docs/04 §9).
+  *Dev* también puede simular admin (solo desarrollo). Pendientes del usuario en `docs/04` §10.
 - Fase 3 (runbook): completar las páginas *pendiente* de `services/nuxt-app/content/2.runbook/`.
