@@ -1,6 +1,7 @@
 # 05 · Mold Inventory Control — andon de moldes (PROPUESTA — no implementar hasta aprobación)
 
-Revisión 3 del 2026-12-02, con las respuestas del usuario a la revisión 1 (§8) y la aclaración del totalizador.
+Revisión 4 del 2026-12-02, con las respuestas del usuario a la revisión 1 (§8), la aclaración del totalizador y la
+ubicación de los moldes.
 
 Módulo **`mold-inventory`** (*Mold Inventory Control*) en la estación de supervisión de Coils/Operations
 (`COILS-OPERATIONS-SUPERVISION-1`, operación `supervision`), la misma donde corre Production Scheduling.
@@ -53,11 +54,15 @@ flowchart LR
    oficiales siguen siendo los registrados por EPS (`docs/02`).
 4. **Ciclos totales** del molde = `base_cycle_count` + ciclos de todos sus montajes (los abiertos, con el último
    acumulado recibido).
-5. **Movimientos de inventario** (respuesta 3): desde el mismo módulo: mandar a rack (posición), a mantenimiento o
+5. **Movimientos de inventario** (respuesta 3): desde el mismo módulo: almacenar en rack, mandar a mantenimiento o
    reparación, regresar a servicio (con tipo de mantenimiento y si reinicia el contador) y dar de baja.
-6. **Cavidades** (respuesta 5): al montar, la prensa consulta a Supervisión qué cavidades venían desactivadas (con
-   motivo, prensa y fecha) y lo muestra como **aviso**; el operador decide cuáles desactivar. Sin respuesta de
-   Supervisión, monta igual sin aviso.
+6. **Ubicación** (revisión 3): cada molde tiene su **lugar habitual** (rack, nivel, posición). Al **almacenar**, ese
+   lugar viene propuesto; si por una situación específica va a otro, se elige otra posición libre y se anota el
+   motivo, y el molde queda marcado **fuera de su lugar** hasta que regrese al suyo. Al **retirar para montar**, se
+   muestra dónde está: en Supervisión, resaltado en el plano; en la prensa, en el diálogo de montar.
+7. **Al montar en la prensa** (respuesta 5): la prensa consulta a Supervisión la **ubicación** del molde y qué
+   cavidades venían desactivadas (con motivo, prensa y fecha), y lo muestra como **aviso**; el operador decide cuáles
+   desactivar. Sin respuesta de Supervisión, monta igual sin aviso.
 
 ## 3. Valores (en inglés, regla del proyecto)
 
@@ -145,21 +150,26 @@ Vistas:
 | `master.v_mold_runs` | Un renglón por montaje: prensa, inicio/fin, totalizador al montar/desmontar, ciclos registrados, conciliación |
 | `master.v_mold_inventory` | Un renglón por molde: estatus, prensa o rack/nivel/posición, ciclos totales y desde el último mantenimiento, alerta, cavidades activas, última actividad, montajes con `CYCLE_MISMATCH` |
 
-Funciones: `master.set_mold_status(...)` (un movimiento = una transacción; valida que la posición del rack exista y
-esté libre), `master.mold_cavity_notice(mold_id)` (lo que consulta la prensa al montar).
+Funciones: `master.set_mold_status(...)` (un movimiento = una transacción; al almacenar propone el lugar habitual,
+valida que la posición exista y esté libre, y exige nota si no es el habitual), `master.mold_mount_notice(mold_id)`
+(lo que consulta la prensa al montar: ubicación y cavidades desactivadas). `master.v_mold_inventory` agrega
+`out_of_place` (almacenado fuera de su lugar habitual).
 
 ## 5. Pantallas
 
 - **Racks** (vista principal): plano 2D del almacén con cada rack como cuadrícula de niveles × posiciones; cada
-  posición muestra el molde y su color de estatus/alerta. Clic en un molde abre su detalle; arrastrar un molde a otra
-  posición registra el movimiento. La versión 3D (TresJS) se hace junto con el mapa del sitio, sobre el mismo
+  posición muestra el molde y su color de estatus/alerta; las posiciones habituales vacías (molde montado o en
+  mantenimiento) se ven reservadas y los moldes fuera de su lugar, señalados. Buscar un molde lo resalta en el plano.
+  Clic en un molde abre su detalle. La versión 3D (TresJS) se hace junto con el mapa del sitio, sobre el mismo
   catálogo de racks.
+- **Almacenar** (diálogo): molde, lugar habitual propuesto y resaltado; para otro lugar, elegir una posición libre en
+  el plano o en las listas (rack, nivel, posición) y anotar el motivo.
 - **Tablero**: alertas arriba (mantenimiento vencido y por vencer, conciliaciones con diferencia); lista de moldes
   con filtros por estatus, alerta y prensa: dónde está, ciclos totales, barra al próximo mantenimiento, cavidades
   activas.
 - **Detalle del molde** (panel lateral): montajes (con su conciliación), mantenimientos, cavidades, ciclos por día;
   acciones de inventario.
-- **En la prensa** (Andon): aviso de cavidades al montar (el operador elige cuáles desactivar). El totalizador lo
+- **En la prensa** (Andon): al montar, ubicación del molde y aviso de cavidades (el operador elige cuáles desactivar). El totalizador lo
   pone Node-RED al montar/desmontar; el operador no captura nada.
 
 ## 6. Comunicación (además de la de `docs/04` §5)
@@ -167,7 +177,7 @@ esté libre), `master.mold_cavity_notice(mold_id)` (lo que consulta la prensa al
 | Dirección | Mecanismo |
 |---|---|
 | Prensa → Supervisión | Eventos `mold_mount`, `mold_cavity`, `mold_counter` en el mismo `POST` de 60 s (`/api/dispatch/events` pasa a `/api/events`, con un arreglo por flujo) |
-| Prensa → Supervisión (al montar) | `GET http://${EPS_OPERATIONS_HOST}:1880/api/molds/{moldId}/cavity-notice` (tiempo de espera corto; sin respuesta, sin aviso) |
+| Prensa → Supervisión (al montar) | `GET http://${EPS_OPERATIONS_HOST}:1880/api/molds/{moldId}/mount-notice` (ubicación y cavidades; tiempo de espera corto; sin respuesta, sin aviso) |
 
 ## 7. Pendientes del usuario (no bloquean el arranque)
 
@@ -188,12 +198,10 @@ esté libre), `master.mold_cavity_notice(mold_id)` (lo que consulta la prensa al
 | 6 | Lista de moldes | La da el usuario más adelante |
 | 7 | Ciclos | Acumulado sobre el totalizador; la diferencia inicio–fin debe coincidir con los ciclos de la prensa. Aclaración: el PLC da una señal de ciclo completado (on/off) y Node-RED lleva el totalizador |
 
-## 9. Preguntas para aprobar
+## 9. Revisión 3: respuesta
 
-1. **Mover un molde de posición en el plano de racks.** Dos formas posibles:
-   - **a) Arrastrar:** en el plano se toma el molde de su posición (p. ej. rack R01, nivel 2, posición 3) y se suelta en
-     otra posición libre; al soltar se pide confirmación y queda registrado el movimiento.
-   - **b) Desde el detalle:** se hace clic en el molde, se abre su panel y ahí se elige "Mover a…" con listas de rack,
-     nivel y posición.
+| Pregunta | Respuesta |
+|---|---|
+| Mover moldes en el plano (arrastrar o desde el detalle) | Cada molde tiene su ubicación definida; debe poder ir a otra en una situación específica. Al almacenar o retirar para montar debe mostrarse dónde está. Se resuelve con el diálogo de almacenar (lugar habitual propuesto) y sin arrastrar en el plano |
 
-   Propuesta: las dos (arrastrar para lo rápido; el detalle para quien no use mouse o pantalla táctil). ¿O solo una?
+Sin preguntas abiertas: lista para aprobar.
