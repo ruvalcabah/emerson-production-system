@@ -43,8 +43,8 @@ export function useDevPlanningSimulation() {
   const stationId = () => devStation.station || 'SIM-STATION-1'
   const stationLine = () => devStation.productionLine || 'SIM-L1'
   const lines = (): PlanLine[] => [
-    { lineId: stationLine(), name: `${stationLine()} (sim)`, areaId: devStation.area || 'SIM', countTolerancePct: 2, plannerCodes: [`PC-${stationLine()}-A`, `PC-${stationLine()}-B`] },
-    { lineId: 'SIM-L2', name: 'SIM-L2 (sim)', areaId: devStation.area || 'SIM', countTolerancePct: 2, plannerCodes: ['PC-SIM-L2-A'] },
+    { lineId: stationLine(), name: `${stationLine()} (sim)`, areaId: devStation.area || 'SIM', countTolerancePct: 2, plannerCodes: [`PC-${stationLine()}-A`, `PC-${stationLine()}-B`], production: true },
+    { lineId: 'SIM-L2', name: 'SIM-L2 (sim)', areaId: devStation.area || 'SIM', countTolerancePct: 2, plannerCodes: ['PC-SIM-L2-A'], production: true },
   ]
   /** Estaciones de una línea en orden de proceso; la última es empaque final */
   const lineStations = (lineId: string) => [

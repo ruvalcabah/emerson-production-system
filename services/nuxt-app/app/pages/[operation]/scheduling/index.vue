@@ -8,19 +8,30 @@ import { useSessionStore } from '~/stores/session'
 const scheduling = useScheduling()
 const {
   lines, lineId, date, plan, draft, released, progress, changes, carryOverRows,
-  loading, busy, loadError, releasedError, status, canEdit, isToday, dirty, inPlan, setups, totalQty,
+  loading, busy, loadError, releasedError, status, canEdit, dirty, inPlan, setups, totalQty,
 } = scheduling
 
 const session = useSessionStore()
 const { t } = useI18n()
 const { confirm, toast } = useAlert()
 
+const { area } = useStation()
+/** Líneas que se planean desde esta estación: las de producción de su área (todas si el área no tiene ninguna) */
+const areaLines = computed(() => {
+  const production = lines.value.filter(l => l.production)
+  const own = production.filter(l => l.areaId === area.value)
+  return own.length ? own : production
+})
+// Sin línea en la URL (o una de otra área): la primera del área
+watch(areaLines, (list) => {
+  if (list.length && !list.some(l => l.lineId === lineId.value)) lineId.value = list[0]!.lineId
+}, { immediate: true })
+
 const tab = ref<'plan' | 'progress' | 'log'>('plan')
 // Al abrir Avance o Bitácora se traen los datos al momento (además del refresco cada 30 s)
 watch(tab, (value) => {
   if (value !== 'plan') scheduling.loadLive().catch(() => {})
 })
-const lineItems = computed(() => lines.value.map(l => ({ title: l.name, value: l.lineId, subtitle: l.plannerCodes.join(', ') })))
 const stationCount = computed(() => progress.value[0]?.stations.length ?? 0)
 
 // Cambiar de línea o fecha con cambios sin guardar: confirmar
@@ -100,31 +111,24 @@ async function applySuggestion() {
         </span>
       </template>
       <template #actions>
-        <v-select
-          :model-value="lineId"
-          :items="lineItems"
-          :label="t('scheduling.line')"
-          prepend-inner-icon="mdi-factory"
-          class="scheduling__line"
-          @update:model-value="setLine"
-        />
-        <div class="d-flex align-center ga-1">
-          <v-btn v-tooltip:bottom="t('scheduling.prevDay')" icon="mdi-chevron-left" variant="text" density="comfortable" size="small" :aria-label="t('scheduling.prevDay')" @click="setDate(shiftDate(date, -1))" />
-          <v-text-field
-            :model-value="date"
-            type="date"
-            class="scheduling__date"
-            :aria-label="t('scheduling.date')"
-            @update:model-value="setDate"
-          />
-          <v-btn v-tooltip:bottom="t('scheduling.nextDay')" icon="mdi-chevron-right" variant="text" density="comfortable" size="small" :aria-label="t('scheduling.nextDay')" @click="setDate(shiftDate(date, 1))" />
-          <v-btn v-if="!isToday" variant="tonal" size="small" @click="setDate(localDate())">
-            {{ t('scheduling.today') }}
+        <!-- Vista: plan, avance (orden × estación) o bitácora -->
+        <v-btn-toggle v-model="tab" mandatory divided variant="outlined" color="primary">
+          <v-btn value="plan" prepend-icon="mdi-format-list-numbered" size="small">
+            {{ t('scheduling.tabPlan') }}
           </v-btn>
-        </div>
+          <v-btn value="progress" prepend-icon="mdi-table-clock" size="small" :disabled="!plan || status === 'DRAFT'">
+            {{ t('scheduling.tabProgress') }}
+          </v-btn>
+          <v-btn value="log" prepend-icon="mdi-history" size="small" :disabled="!plan">
+            {{ t('scheduling.tabLog') }}
+            <span v-if="changes.length" class="scheduling__count">{{ changes.length }}</span>
+          </v-btn>
+        </v-btn-toggle>
         <v-btn v-tooltip:bottom="t('common.refresh')" icon="mdi-refresh" variant="text" :aria-label="t('common.refresh')" :loading="loading" @click="scheduling.load()" />
       </template>
     </PageHeader>
+
+    <SchedulingContextBar :lines="areaLines" :line-id="lineId" :date="date" class="mb-3" @update:line-id="setLine" @update:date="setDate" />
 
     <EpsErrorAlert v-if="loadError" :error="loadError" class="mb-4" />
 
@@ -159,20 +163,6 @@ async function applySuggestion() {
       </div>
     </v-alert>
 
-    <v-tabs v-model="tab" density="compact" class="mb-3" color="primary">
-      <v-tab value="plan" prepend-icon="mdi-format-list-numbered">
-        {{ t('scheduling.tabPlan') }}
-      </v-tab>
-      <v-tab value="progress" prepend-icon="mdi-table-clock" :disabled="!plan || status === 'DRAFT'">
-        {{ t('scheduling.tabProgress') }}
-      </v-tab>
-      <v-tab value="log" prepend-icon="mdi-history" :disabled="!plan">
-        {{ t('scheduling.tabLog') }}
-        <v-chip v-if="changes.length" size="x-small" class="ms-2" label>
-          {{ changes.length }}
-        </v-chip>
-      </v-tab>
-    </v-tabs>
 
     <v-skeleton-loader v-if="loading && !lines.length" type="table" />
 
@@ -284,16 +274,13 @@ async function applySuggestion() {
   padding-bottom: 72px;
 }
 
-.scheduling__line {
-  width: 190px;
-}
-
-.scheduling__date {
-  width: 148px;
-}
-
-.scheduling__date :deep(input) {
-  font-variant-numeric: tabular-nums;
+.scheduling__count {
+  margin-inline-start: 6px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 0.6875rem;
+  line-height: 16px;
+  background: rgba(var(--v-theme-on-surface), 0.08);
 }
 
 .action-bar {

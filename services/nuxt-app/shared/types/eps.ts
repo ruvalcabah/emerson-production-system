@@ -147,6 +147,8 @@ export interface PlanLine {
   areaId: string
   countTolerancePct: number
   plannerCodes: string[]
+  /** Tiene operaciones de producción (las de soporte, como la supervisión, no se planean) */
+  production: boolean
 }
 
 /** GET /api/scheduling/released-orders: orden liberada en el ERP (campos provisionales, docs/04 §8.1) */

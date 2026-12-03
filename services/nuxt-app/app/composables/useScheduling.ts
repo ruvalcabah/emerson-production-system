@@ -49,7 +49,6 @@ export function useScheduling() {
 
   const status = computed<PlanStatus>(() => plan.value?.status ?? 'DRAFT')
   const canEdit = computed(() => session.isAdmin && status.value !== 'CLOSED')
-  const isToday = computed(() => date.value === localDate())
 
   // Borrador vs. lo guardado: cambios sin guardar
   const savedSnapshot = ref('[]')
@@ -215,7 +214,7 @@ export function useScheduling() {
 
   return {
     lines, lineId, date, plan, draft, released, progress, changes, carryOverRows,
-    loading, busy, loadError, releasedError, status, canEdit, isToday, dirty, inPlan, setups, totalQty,
+    loading, busy, loadError, releasedError, status, canEdit, dirty, inPlan, setups, totalQty,
     load, loadLive, addOrders, updateOrder, removeOrder, moveOrder, groupByPart, sortByDueDate, discard,
 
     save: (note?: string) => {

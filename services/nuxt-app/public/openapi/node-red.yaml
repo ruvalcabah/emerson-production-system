@@ -353,7 +353,9 @@ paths:
       summary: Líneas con sus planner codes
       description: |
         `SELECT l.line_id, l.name, l.area_id, l.count_tolerance_pct, coalesce(array_agg(pc.planner_code ORDER BY
-        pc.planner_code) FILTER (WHERE pc.planner_code IS NOT NULL), '{}') AS planner_codes FROM master.line l
+        pc.planner_code) FILTER (WHERE pc.planner_code IS NOT NULL), '{}') AS planner_codes,
+        EXISTS (SELECT 1 FROM master.line_operation lo JOIN master.operation o USING (operation_id)
+        WHERE lo.line_id = l.line_id AND o.operation_type = 'PRODUCTION') AS production FROM master.line l
         LEFT JOIN master.planner_code pc USING (line_id) WHERE l.enabled GROUP BY l.line_id ORDER BY l.line_id`
       responses:
         '200':
@@ -1010,6 +1012,7 @@ components:
         areaId: { type: string }
         countTolerancePct: { type: number }
         plannerCodes: { type: array, items: { type: string } }
+        production: { type: boolean, description: 'Tiene operaciones de producción (las de soporte no se planean)' }
     ReleasedOrder:
       type: object
       description: Orden liberada en el ERP (campos provisionales; docs/04 §8.1)
