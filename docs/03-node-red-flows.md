@@ -314,8 +314,8 @@ Node-RED (`/api/dispatch/events`, snake_case tal cual).
    `dispatch_progress`. Con error: no avanzar el cursor (se reenvía en el siguiente ciclo; la inserción es idempotente).
 
 La línea de la estación sale del catálogo: `SELECT local.station_line(${EPS_STATION})`.
-Variable nueva en `.env` de las estaciones: `EPS_OPERATIONS_HOST` (pendiente de agregar a `.env.example` y a
-`bootstrap.ps1` cuando se construya el flujo).
+Variable de `.env`: `EPS_OPERATIONS_HOST` (nombre de la PC de Operations; `bootstrap.ps1` la exige si `EPS_MODULES`
+incluye `dispatch`). En los flujos: `${EPS_OPERATIONS_HOST}`.
 
 ## 7. Pendiente
 

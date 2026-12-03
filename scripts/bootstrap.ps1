@@ -185,6 +185,12 @@ if ($vars['EPS_OPERATION'] -and $vars['EPS_OPERATION'] -notmatch '^[a-z0-9]+(-[a
 if ($vars['EPS_MODULES'] -and $vars['EPS_MODULES'] -notmatch '^[a-z0-9-]+(,[a-z0-9-]+)*$') {
     $problems.Add('EPS_MODULES: lista separada por comas, sin espacios, p. ej. pokayoke,andon')
 }
+# Production Dispatch: la estación baja el plan de la PC de Operations y le sube los estatus
+if ($vars['EPS_OPERATIONS_HOST'] -and $vars['EPS_OPERATIONS_HOST'] -notmatch '^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*$') {
+    $problems.Add('EPS_OPERATIONS_HOST: solo el nombre de la PC o FQDN, sin http:// ni puerto (p. ej. mex-eng-039)')
+} elseif (-not $vars['EPS_OPERATIONS_HOST'] -and ",$($vars['EPS_MODULES'])," -like '*,dispatch,*') {
+    $problems.Add('EPS_OPERATIONS_HOST está vacío y EPS_MODULES incluye dispatch: nombre de la PC de Coils/Operations (agregue la línea si su .env es anterior; ver .env.example)')
+}
 # Dispositivos: cada <NOMBRE>_PORT definido debe ser un puerto válido
 foreach ($key in @($vars.Keys | Where-Object { $_ -match '_PORT$' -and $vars[$_] })) {
     if ($vars[$key] -notmatch '^\d+$' -or [int]$vars[$key] -lt 1 -or [int]$vars[$key] -gt 65535) { $problems.Add("$key no es un puerto válido") }

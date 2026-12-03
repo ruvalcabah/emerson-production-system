@@ -41,6 +41,7 @@ Node-RED, Postgres, Dockhand, proxy). La primera vez marca como faltantes los da
 - Estación: `EPS_AREA` (área, p. ej. COILS), `EPS_PRODUCTION_LINE` (línea), `EPS_OPERATION` (operación, define los flujos de Node-RED),
   `EPS_MODULES` (módulos del frontend) y `EPS_STATION` (clave de la estación en el catálogo, `<LÍNEA>-<OPERACIÓN>-<N>`,
   p. ej. `COILS-M6-MOLDING-PRESS-1`; obligatoria). `EPS_PRODUCTION_LINE` como en el catálogo (p. ej. `M6`).
+- Con el módulo `dispatch`: `EPS_OPERATIONS_HOST`, nombre de la PC de *Coils/Operations* (de ahí baja el plan).
 - Dispositivos: `<NOMBRE>_HOST` y `<NOMBRE>_PORT` de cada uno, p. ej. `SCANNER_HOST` / `SCANNER_PORT=5100` (ver `.env.example`).
 
 **4. Validación**
