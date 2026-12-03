@@ -97,6 +97,14 @@ module.exports = {
 
     exportGlobalContextKeys: false,
 
+    // Contexto: en memoria por defecto; "persistent" en archivo (/data/context) para lo que debe sobrevivir a un
+    // reinicio, p. ej. el totalizador de ciclos de la prensa: flow.get('totalizer', 'persistent') (docs/05).
+    // Se escribe a disco cada 30 s y al detener Node-RED; backup.ps1 respalda la carpeta.
+    contextStorage: {
+        default: { module: 'memory' },
+        persistent: { module: 'localfilesystem', config: { flushInterval: 30 } }
+    },
+
     externalModules: {
     },
 

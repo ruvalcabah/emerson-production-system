@@ -72,6 +72,8 @@ export function useAndon() {
 
   return {
     overview, mold, loadError, loading, busy, socketStatus: socket.status, refresh,
+    /** Aviso del molde al montar (Supervisión); null si no responde */
+    getMoldNotice: (moldId: string) => api.getMoldNotice(moldId).catch(() => null),
 
     startWorkOrder: (body: { workOrder: string, partNumber: string, qty?: number }) =>
       run(async () => {

@@ -22,6 +22,9 @@ Claude Web), los importa y hace las pruebas funcionales. El contrato HTTP comple
 | 12 | Aviso a estaciones (Operations) | Al liberar o cambiar el plan | Especificado (§6) |
 | 13 | Plan y eventos entre PCs (Operations) | `GET /api/plan/:lineId`, `POST /api/dispatch/events` | Especificado (§6) |
 | 14 | Dispatch y sondeo (estación) | `/api/dispatch/*`, cada 60 s, `POST /api/plan/notify` | Especificado (§6) |
+| 15 | Mold Inventory Control (Supervisión) | `/api/molds/*` | Especificado (§7) |
+| 16 | Totalizador de ciclos (prensa) | Señal de ciclo completado del PLC | Especificado (§7) |
+| 17 | Aviso al montar (prensa) | `GET /api/andon/mold/notice/:moldId` | Especificado (§7) |
 
 ## 0. Convenciones
 
@@ -299,7 +302,7 @@ Node-RED (`/api/dispatch/events`, snake_case tal cual).
 |---|---|---|
 | 11 | Operations | `/api/scheduling/*`: líneas, órdenes liberadas del ERP, plan (GET/PUT), liberar, mover, cerrar, arrastre, avance y bitácora. Funciones `master.*` |
 | 12 | Operations | Aviso a las estaciones: después de liberar o publicar cambios (`changes > 0`), `POST http://<hostname>:1880/api/plan/notify` a cada `master.station.hostname` de la línea (de ambas líneas al mover). Sin respuesta: se ignora (la alcanza el sondeo) |
-| 13 | Operations | `GET /api/plan/:lineId?since=n` (plan de hoy + cambios desde `n`) y `POST /api/dispatch/events` (`master.ingest_dispatch_events`) |
+| 13 | Operations | `GET /api/plan/:lineId?since=n` (plan de hoy + cambios desde `n`) y `POST /api/events` (`master.ingest_events`, todos los flujos de eventos) |
 | 14 | Estación | Sondeo cada 60 s y al recibir `POST /api/plan/notify` (ver abajo); `/api/dispatch/*` con funciones `local.*`; publicar `{ type: "dispatch", data: <cola> }` en `/ws/andon` cuando cambie la cola |
 
 **Sondeo de la estación (flujo 14)** — un solo `inject` de 60 s más el endpoint de aviso, en serie (no en paralelo):
@@ -309,15 +312,29 @@ Node-RED (`/api/dispatch/events`, snake_case tal cual).
    y `$2` = la respuesta en snake_case. Si `changed`: publicar la cola por WebSocket.
    Sin respuesta (Operations fuera de línea): seguir con la copia local; no es error para el operador.
 2. `SELECT local.record_dispatch_progress($1, $2)` (estación, hostname).
-3. `SELECT local.pending_dispatch_events()` → si trae filas, `POST http://${EPS_OPERATIONS_HOST}:1880/api/dispatch/events`.
-   Con 200: `SELECT local.advance_sync_cursor('dispatch_status', <max recorded_at de status>)` y lo mismo para
-   `dispatch_progress`. Con error: no avanzar el cursor (se reenvía en el siguiente ciclo; la inserción es idempotente).
+3. `SELECT local.pending_events()` → si algún flujo trae filas, `POST http://${EPS_OPERATIONS_HOST}:1880/api/events`.
+   Con 200: por cada flujo con filas, `SELECT local.advance_sync_cursor('<flujo>', <max recorded_at de ese flujo>)`.
+   Flujos: `dispatch_status`, `dispatch_progress`, `mold_mount`, `mold_cavity`, `mold_counter`. Con error: no avanzar
+   el cursor (se reenvía en el siguiente ciclo; la inserción es idempotente).
+4. Con molde montado: `SELECT local.record_mold_counter($1, $2, $3)` (estación, hostname, totalizador; flujo 16).
 
 La línea de la estación sale del catálogo: `SELECT local.station_line(${EPS_STATION})`.
 Variable de `.env`: `EPS_OPERATIONS_HOST` (nombre de la PC de Operations; `bootstrap.ps1` la exige si `EPS_MODULES`
 incluye `dispatch`). En los flujos: `${EPS_OPERATIONS_HOST}`.
 
-## 7. Pendiente
+## 7. Flujos 15–17 — Mold Inventory Control (docs/05)
+
+| # | Dónde | Qué hace |
+|---|---|---|
+| 15 | Supervisión | `GET /api/molds/inventory` (`master.v_mold_inventory`), `GET /api/molds/racks`, `GET /api/molds/:moldId/history` (`master.mold_history`), `POST /api/molds/:moldId/status` (`master.set_mold_status`), `GET /api/molds/:moldId/mount-notice` (`master.mold_mount_notice`) |
+| 16 | Prensa | Totalizador: el PLC da la señal de **ciclo completado** (on/off). En el flanco de subida: `totalizer = (flow.get('totalizer', 'persistent') ?? 0) + 1`, `flow.set('totalizer', totalizer, 'persistent')` y `SELECT local.record_cycle($1, $2, $3)` con `$3 = totalizer`. Al montar/desmontar (`/api/andon/mold/mount`, `/unmount`) pasar `p_plc_counter => flow.get('totalizer', 'persistent')` |
+| 17 | Prensa | `GET /api/andon/mold/notice/:moldId`: pedir `GET http://${EPS_OPERATIONS_HOST}:1880/api/molds/:moldId/mount-notice` con tiempo de espera de 3 s; responder lo recibido (camelCase) o `null` si no responde o da 404 |
+
+El contexto `persistent` (archivo en `/data/context`, `settings.js`) sobrevive reinicios y lo respalda `backup.ps1`.
+Si el totalizador se pierde o se reinicia, la conciliación del montaje en curso saldrá con diferencia
+(`CYCLE_MISMATCH`), que es lo esperado.
+
+## 8. Pendiente
 
 Flujos 4–10: se especifican en la siguiente entrega, junto con el rediseño del módulo BOM (componentes relevantes
 por operación y visor consolidado).

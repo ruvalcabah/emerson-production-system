@@ -18,6 +18,8 @@ services/node-red/data/.config.*.json
 # Sesiones activas del editor (tokens de acceso)
 services/node-red/data/.sessions.json
 services/node-red/data/.*.backup
+# Contexto persistente de Node-RED (totalizadores de ciclos; se respalda con backup.ps1)
+services/node-red/data/context/
 services/node-red/data/*.backup
 services/node-red/data/context/
 services/node-red/data/.npm/

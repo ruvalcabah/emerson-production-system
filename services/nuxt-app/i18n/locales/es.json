@@ -48,6 +48,10 @@
     "site-map": {
       "title": "Mapa del sitio",
       "description": "Layout interactivo con el estado de producción de áreas, líneas, celdas y estaciones."
+    },
+    "mold-inventory": {
+      "title": "Mold Inventory Control",
+      "description": "Moldes en racks, prensas, ciclos y mantenimiento"
     }
   },
   "settings": {
@@ -132,6 +136,10 @@
     "EPS_INVALID_STATE": "La orden ya está en ese estado.",
     "EPS_WRONG_LINE": "El plan recibido no es de la línea de esta estación.",
     "EPS_OPERATIONS_UNAVAILABLE": "No hay conexión con Operations; se usa el último plan recibido.",
+    "EPS_MOLD_MOUNTED": "El molde está montado; desmóntelo primero en su prensa.",
+    "EPS_POSITION_TAKEN": "Esa posición ya está ocupada.",
+    "EPS_LOCATION_REQUIRED": "Indique rack, nivel y posición.",
+    "EPS_INVALID_LOCATION": "Esa posición no existe en el rack.",
     "copyCode": "Código para soporte"
   },
   "states": {
@@ -326,7 +334,13 @@
     "bomSubtitle": "Visor de BOM consolidado",
     "bomNoOrder": "Sin orden activa.",
     "bomNoSnapshot": "La orden se activó sin copia del BOM (el ERP no respondió).",
-    "bomNoLines": "La copia del BOM no trae líneas normalizadas; el visor las necesita."
+    "bomNoLines": "La copia del BOM no trae líneas normalizadas; el visor las necesita.",
+    "noticeWhere": "Ubicación",
+    "noticeMountedAt": "montado en {station}",
+    "noticeMountedWarning": "Supervisión lo tiene montado en otra prensa. Verifique que sea el molde correcto.",
+    "noticeCavities": "Cavidades desactivadas en otra prensa",
+    "noticeCavitiesHint": "Marque las que también quiere desactivar aquí.",
+    "noticeNote": "Desactivada antes en {station}"
   },
   "pokayoke": {
     "subtitle": "Verificación de material por escaneo",
@@ -526,6 +540,100 @@
     "closeNote": "Nota",
     "mismatchTitle": "Discrepancia de piezas",
     "mismatchText": "{wo}: se reportaron {reported} y Andon contó {counted}. Quedó registrada para el supervisor."
+  },
+  "molds": {
+    "countMolds": "{n} moldes",
+    "findMold": "Buscar molde",
+    "tabRacks": "Racks",
+    "tabList": "Lista",
+    "filter": {
+      "overdue": "Mantenimiento vencido",
+      "dueSoon": "Por vencer",
+      "mismatch": "Diferencia de ciclos",
+      "outOfPlace": "Fuera de lugar",
+      "unmounted": "Desmontados sin guardar",
+      "mounted": "Montados"
+    },
+    "status": {
+      "IN_STORAGE": "En rack",
+      "MOUNTED": "Montado",
+      "UNMOUNTED": "Desmontado (sin guardar)",
+      "IN_MAINTENANCE": "En mantenimiento",
+      "IN_REPAIR": "En reparación",
+      "OUT_OF_SERVICE": "Fuera de servicio"
+    },
+    "pm": {
+      "OK": "Mantenimiento al día",
+      "DUE_SOON": "Mantenimiento por vencer",
+      "OVERDUE": "Mantenimiento vencido"
+    },
+    "reconciliation": {
+      "OPEN": "En curso",
+      "OK": "Cuadra",
+      "CYCLE_MISMATCH": "Diferencia",
+      "NO_COUNTER": "Sin totalizador",
+      "OPENTip": "El molde sigue montado",
+      "OKTip": "El totalizador coincide con los ciclos registrados",
+      "CYCLE_MISMATCHTip": "El totalizador no coincide con los ciclos registrados: revisar",
+      "NO_COUNTERTip": "El montaje no tiene lectura del totalizador"
+    },
+    "maintenanceType": {
+      "PREVENTIVE": "Preventivo",
+      "CORRECTIVE": "Correctivo"
+    },
+    "action": {
+      "store": "Almacenar",
+      "relocate": "Cambiar de lugar",
+      "maintenance": "Mandar a mantenimiento",
+      "repair": "Mandar a reparación",
+      "outOfService": "Dar de baja"
+    },
+    "moved": {
+      "IN_STORAGE": "{mold} almacenado",
+      "IN_MAINTENANCE": "{mold} en mantenimiento",
+      "IN_REPAIR": "{mold} en reparación",
+      "OUT_OF_SERVICE": "{mold} dado de baja"
+    },
+    "mold": "Molde",
+    "statusLabel": "Estatus",
+    "where": "Dónde está",
+    "whereMounted": "Montado en {station}",
+    "noLocation": "Sin ubicación",
+    "homePlace": "Lugar habitual",
+    "noHome": "sin lugar habitual",
+    "otherPlace": "Otra posición",
+    "otherPlaceReason": "Motivo de la otra posición (obligatorio)",
+    "outOfPlace": "Fuera de su lugar",
+    "rack": "Rack",
+    "level": "Nivel",
+    "position": "Posición",
+    "pickHint": "O elija una posición libre en el plano:",
+    "slotTaken": "Esa posición la ocupa el molde {mold}.",
+    "reservedFor": "Lugar de {mold} ({status})",
+    "resetsPm": "Reinicia el contador de mantenimiento",
+    "resetsPmHint": "Desde ahora cuenta para el próximo mantenimiento preventivo",
+    "note": "Nota",
+    "totalCycles": "Ciclos totales",
+    "sincePm": "Desde mantenimiento",
+    "noPmInterval": "Sin intervalo de mantenimiento",
+    "cavities": "Cavidades",
+    "activeOf": "{active} de {total} activas",
+    "cavityDisabled": "Cavidad {n}: {reason} ({station})",
+    "mismatchRuns": "{n} montaje(s) con diferencia entre el totalizador y los ciclos registrados",
+    "actions": "Acciones",
+    "mountedNoActions": "Montado en {station}: se desmonta en la prensa antes de moverlo.",
+    "historyTitle": "Historial",
+    "noHistory": "Sin movimientos registrados.",
+    "history": {
+      "run": "Montado en {station}: {cycles} ciclos",
+      "storedAt": "Almacenado en {slot}",
+      "cavityOn": "Cavidad {n} activada en {station}",
+      "cavityOff": "Cavidad {n} desactivada en {station}"
+    },
+    "offRack": "Fuera de rack ({n})",
+    "noRacks": "No hay racks en el catálogo.",
+    "legendStored": "Molde en su posición",
+    "legendReserved": "Lugar reservado (molde fuera del rack)"
   },
   "placeholders": {
     "inDesign": "En diseño",

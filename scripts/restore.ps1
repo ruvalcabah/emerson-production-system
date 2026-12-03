@@ -121,6 +121,16 @@ if ($doNodeRed) {
         if (Test-Path $src) { Copy-Item -LiteralPath $src -Destination $dataDir -Force; Write-Ok $file }
         else { Write-Warn "$file no está en el respaldo (se conserva el actual)" }
     }
+    # Contexto persistente (totalizadores de ciclos): se restaura con node-red detenido para que no lo sobrescriba
+    $contextSrc = Join-Path $source 'node-red\context'
+    if (Test-Path $contextSrc) {
+        Invoke-Compose -Arguments @('stop', 'node-red')
+        $contextDst = Join-Path $dataDir 'context'
+        if (Test-Path $contextDst) { Remove-Item -LiteralPath $contextDst -Recurse -Force }
+        Copy-Item -LiteralPath $contextSrc -Destination $dataDir -Recurse
+        Write-Ok 'context/'
+        $Restart = $true
+    }
 
     if ($pkgChanged) {
         # Los nodos se instalan al construir la imagen desde package.json

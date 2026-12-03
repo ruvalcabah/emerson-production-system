@@ -63,6 +63,13 @@ foreach ($file in ($flowFiles + @('package.json', 'package-lock.json', 'settings
         Write-Warn "$file no existe (no se respalda)"
     }
 }
+# Contexto persistente (totalizadores de ciclos de las prensas, docs/05)
+$contextDir = Join-Path $dataDir 'context'
+if (Test-Path $contextDir) {
+    Copy-Item -LiteralPath $contextDir -Destination $nrTarget -Recurse
+    $manifest.files['node-red/context'] = 'directory'
+    Write-Ok 'context/'
+}
 
 # ─── TimescaleDB ─────────────────────────────────────────────────────────────
 if ($SkipDb) {

@@ -53,6 +53,7 @@ const live = computed(() => ({
           :on-mount="andon.mountMold"
           :on-unmount="andon.unmountMold"
           :on-set-cavity="andon.setCavity"
+          :on-notice="andon.getMoldNotice"
         />
       </v-col>
     </v-row>

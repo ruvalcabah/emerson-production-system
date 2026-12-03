@@ -26,8 +26,9 @@ export const moduleDefinitions: ModuleDefinition[] = [
   { id: 'pokayoke', icon: 'mdi-barcode-scan' },
   // Estaciones de operación: órdenes asignadas por el supervisor
   { id: 'dispatch', icon: 'mdi-clipboard-list-outline' },
-  // Operations: plan de producción y visualización del site
+  // Supervisión de Operations: plan de producción, inventario de moldes y visualización del site
   { id: 'scheduling', icon: 'mdi-calendar-clock-outline' },
+  { id: 'mold-inventory', icon: 'mdi-warehouse' },
   { id: 'site-map', icon: 'mdi-floor-plan' },
 ]
 

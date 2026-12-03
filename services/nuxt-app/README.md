@@ -62,6 +62,8 @@ Scheduling y Dispatch también se simulan (`useDevPlanningSimulation`): dos lín
 liberadas de ejemplo (mockup acordado en `docs/04` §9); liberar o cambiar el plan llega al instante a Dispatch de la
 estación simulada y las demás estaciones avanzan solas. *Simular admin* muestra la interfaz con permisos de admin sin
 iniciar sesión (los permisos son solo de interfaz).
+Mold Inventory Control también (`useDevMoldSimulation`): 3 racks y 16 moldes de ejemplo; el molde montado en la
+estación simulada aparece montado y, al desmontarlo en Andon, como desmontado sin guardar.
 
 **Agregar un módulo:** su definición (id, título, ícono, descripción) en `moduleDefinitions` de
 `app/utils/navigation.ts`, sus páginas en `app/pages/[operation]/<id>/` y su id en `EPS_MODULES` de cada PC.

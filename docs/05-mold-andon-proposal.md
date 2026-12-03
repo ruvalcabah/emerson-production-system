@@ -1,7 +1,12 @@
-# 05 · Mold Inventory Control — andon de moldes (PROPUESTA — no implementar hasta aprobación)
+# 05 · Mold Inventory Control — andon de moldes (APROBADA el 2026-12-02)
 
 Revisión 4 del 2026-12-02, con las respuestas del usuario a la revisión 1 (§8), la aclaración del totalizador y la
 ubicación de los moldes.
+
+**Implementación:** migración 012; contrato en `/help/api` (etiqueta *Mold Inventory*); flujos 15–17 en `docs/03` §7;
+contexto persistente de Node-RED en `settings.js` (respaldado por `backup.ps1`); módulo `mold-inventory` y aviso al
+montar en Andon (simulados con el selector *Dev*). Además de `MOUNTED`, se deriva `UNMOUNTED` (desmontado en la
+prensa y aún sin almacenar); la conciliación agrega `NO_COUNTER` (montaje sin lectura del totalizador).
 
 Módulo **`mold-inventory`** (*Mold Inventory Control*) en la estación de supervisión de Coils/Operations
 (`COILS-OPERATIONS-SUPERVISION-1`, operación `supervision`), la misma donde corre Production Scheduling.

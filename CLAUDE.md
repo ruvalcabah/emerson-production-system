@@ -59,7 +59,7 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
 - `docs/02-db-schema-proposal.md` — esquema de Fase 2 (aprobado el 2026-12-01).
 - `docs/03-node-red-flows.md` — especificación de los flujos de Node-RED (el usuario los construye).
 - `docs/04-production-dispatch-proposal.md` — Production Scheduling / Dispatch (aprobada el 2026-12-02).
-- `docs/05-mold-andon-proposal.md` — Mold Inventory Control / andon de moldes (propuesta pendiente de aprobación).
+- `docs/05-mold-andon-proposal.md` — Mold Inventory Control / andon de moldes (aprobada el 2026-12-02).
 - Coils/Operations: una estación de supervisión (`COILS-OPERATIONS-SUPERVISION-1`, operación `supervision`) con los
   módulos Scheduling, Mold Inventory Control y Shifts Management (no son operaciones).
 
@@ -123,4 +123,8 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
   (probadas con ROLLBACK; up/down verificados), contrato en `/help/api`, flujos 11–14 en `docs/03` §6, pantallas con
   arrastrar y soltar (sortablejs) simuladas con *Dev* (planner codes y órdenes liberadas de ejemplo, docs/04 §9).
   *Dev* también puede simular admin (solo desarrollo). Pendientes del usuario en `docs/04` §10.
+- 2026-12-02: Mold Inventory Control (`docs/05` aprobado): migración 012 aplicada en desarrollo (probada con ROLLBACK;
+  up/down verificados), flujos 15–17 en `docs/03` §7, contexto `persistent` de Node-RED (totalizador de ciclos) en
+  `settings.js` y respaldado por `backup.ps1`/`restore.ps1`. Pendientes del usuario: moldes, racks, señal de ciclo por
+  prensa y volver a cifrar `secrets/catalog.sql` (estación de supervisión).
 - Fase 3 (runbook): completar las páginas *pendiente* de `services/nuxt-app/content/2.runbook/`.

@@ -3,9 +3,9 @@
 openapi: 3.1.0
 info:
   title: API de Node-RED (EPS)
-  version: 0.4.0
+  version: 0.5.0
   description: |
-    Contrato entre los flujos de Node-RED y el frontend (Fase 2: BOM, Andon, Production Scheduling y Dispatch).
+    Contrato entre los flujos de Node-RED y el frontend (Fase 2: BOM, Andon, Production Scheduling, Dispatch y Mold Inventory Control).
     El frontend llama por su proxy `/nodered/...`; otras aplicaciones usan `http://<EPS_HOSTNAME>:1880/...`.
 
     ## Reglas para los flujos
@@ -22,8 +22,9 @@ info:
       | Código EPS | HTTP |
       |---|---|
       | `EPS_INVALID_INPUT`, `EPS_INVALID_BOM`, `EPS_INVALID_CAVITY`, `EPS_INVALID_REASON`, `EPS_REASON_REQUIRED`, `EPS_NOTE_REQUIRED`, `EPS_CLOSE_QTY_REQUIRED` | 400 |
+      | `EPS_LOCATION_REQUIRED`, `EPS_INVALID_LOCATION` | 400 |
       | `EPS_UNKNOWN_STATION`, `EPS_UNKNOWN_MOLD`, `EPS_WO_NOT_FOUND`, `EPS_UNKNOWN_LINE`, `EPS_UNKNOWN_PLAN`, `EPS_UNKNOWN_ORDER` | 404 |
-      | `EPS_WO_ALREADY_ACTIVE`, `EPS_NO_ACTIVE_WO`, `EPS_MOLD_ALREADY_MOUNTED`, `EPS_NO_MOLD_MOUNTED`, `EPS_PART_NOT_IN_MOLD`, `EPS_DUPLICATE_ORDER`, `EPS_PLAN_CLOSED`, `EPS_PLAN_NOT_DRAFT`, `EPS_PLAN_NOT_RELEASED`, `EPS_PLAN_NOT_CLOSED`, `EPS_PLAN_EMPTY`, `EPS_ORDER_STARTED`, `EPS_INVALID_STATE`, `EPS_WRONG_LINE` | 409 |
+      | `EPS_WO_ALREADY_ACTIVE`, `EPS_NO_ACTIVE_WO`, `EPS_MOLD_ALREADY_MOUNTED`, `EPS_NO_MOLD_MOUNTED`, `EPS_PART_NOT_IN_MOLD`, `EPS_DUPLICATE_ORDER`, `EPS_PLAN_CLOSED`, `EPS_PLAN_NOT_DRAFT`, `EPS_PLAN_NOT_RELEASED`, `EPS_PLAN_NOT_CLOSED`, `EPS_PLAN_EMPTY`, `EPS_ORDER_STARTED`, `EPS_INVALID_STATE`, `EPS_WRONG_LINE`, `EPS_MOLD_MOUNTED`, `EPS_POSITION_TAKEN` | 409 |
       | `EPS_OPERATIONS_UNAVAILABLE` (la estación no alcanza a Operations) | 503 |
       | `EPS_ERP_UNAVAILABLE`, `EPS_DB_UNAVAILABLE` | 503 |
       | Cualquier otro error | 500 (`EPS_INTERNAL`) |
@@ -46,8 +47,16 @@ info:
     - **Dispatch** (`/api/dispatch/...`) corre en el Node-RED de la estación; funciones `local.*`.
     - **Sondeo (cada 60 s, en la estación):** 1) `GET /api/plan/{lineId}?since=<revisión local>` a Operations →
       `local.sync_plan_queue`; si cambió, publicar `dispatch` por WebSocket. 2) `local.record_dispatch_progress`.
-      3) `local.pending_dispatch_events()` → `POST /api/dispatch/events` a Operations → si responde 200,
-      `local.advance_sync_cursor` con el último `recorded_at` de cada lista.
+      3) `local.pending_events()` → `POST /api/events` a Operations → si responde 200,
+      `local.advance_sync_cursor` con el último `recorded_at` de cada lista. 4) Con molde montado,
+      `local.record_mold_counter(p_station, p_hostname, p_plc_counter)` (totalizador de Node-RED).
+
+    ## Totalizador de ciclos (docs/05)
+
+    El PLC da la señal de ciclo completado (on/off). Node-RED detecta el flanco de subida, suma 1 al totalizador de la
+    prensa en el contexto persistente (`flow.get('totalizer', 'persistent')`) y llama `local.record_cycle(..., p_plc_counter
+    => <totalizador>)`. Al montar y desmontar manda el totalizador en `p_plc_counter` (`local.mount_mold` /
+    `local.unmount_mold`); el frontend no lo envía.
     El frontend se conecta directo con `useNodeRedSocket('/ws/andon')`.
 
     ## Señales del PLC (no son endpoints)
@@ -72,6 +81,8 @@ tags:
     description: Plan hacia las estaciones y eventos de despacho hacia Operations (entre Node-RED).
   - name: Dispatch
     description: Cola de órdenes de la estación, abrir / pausar / cerrar y avisos de cambio (Node-RED de la estación).
+  - name: Mold Inventory
+    description: Inventario de moldes en racks, montajes, ciclos y mantenimiento (Node-RED de la estación de supervisión).
 paths:
   /api/bom/{workOrder}:
     get:
@@ -233,11 +244,29 @@ paths:
                 oneOf:
                   - $ref: '#/components/schemas/MoldStatus'
                   - type: 'null'
+  /api/andon/mold/notice/{moldId}:
+    get:
+      tags: [Andon]
+      summary: Aviso al montar (ubicación y cavidades desactivadas en otra prensa)
+      description: |
+        El flujo de la prensa lo pide a Operations (`GET http://${EPS_OPERATIONS_HOST}:1880/api/molds/{moldId}/mount-notice`,
+        tiempo de espera de 3 s). Sin respuesta: `null` (se monta sin aviso).
+      parameters:
+        - $ref: '#/components/parameters/MoldId'
+      responses:
+        '200':
+          description: Aviso, o `null`
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/MoldMountNotice'
+                  - type: 'null'
   /api/andon/mold/mount:
     post:
       tags: [Andon]
       summary: Montar un molde
-      description: '`local.mount_mold(p_station, p_hostname, p_mold_id, p_reason)`'
+      description: '`local.mount_mold(p_station, p_hostname, p_mold_id, p_reason, p_plc_counter => <totalizador>)`'
       requestBody:
         required: true
         content:
@@ -256,7 +285,7 @@ paths:
     post:
       tags: [Andon]
       summary: Desmontar el molde
-      description: '`local.unmount_mold(p_station, p_hostname, p_reason)`. Con una orden activa, `reason` es obligatorio (si falta: `EPS_REASON_REQUIRED`).'
+      description: '`local.unmount_mold(p_station, p_hostname, p_reason, p_plc_counter => <totalizador>)`. Con una orden activa, `reason` es obligatorio (si falta: `EPS_REASON_REQUIRED`).'
       requestBody:
         content:
           application/json:
@@ -610,32 +639,29 @@ paths:
                 revision: { type: integer }
       responses:
         '202': { description: Aviso recibido }
-  /api/dispatch/events:
+  /api/events:
     post:
       tags: [Sincronización]
-      summary: Eventos de despacho de una estación (estación → Operations)
+      summary: Eventos de una estación (estación → Operations)
       description: |
-        Cuerpo = `local.pending_dispatch_events()` de la estación (filas completas en snake_case, sin traducir).
-        Operations: `master.ingest_dispatch_events(p_status, p_progress)`; idempotente.
+        Cuerpo = `local.pending_events()` de la estación: un arreglo por flujo (`dispatch_status`, `dispatch_progress`,
+        `mold_mount`, `mold_cavity`, `mold_counter`) con filas completas en snake_case, sin traducir.
+        Operations: `master.ingest_events(p_events)`; idempotente. Responde cuántas filas nuevas insertó por flujo.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              properties:
-                status: { type: array, items: { type: object, additionalProperties: true } }
-                progress: { type: array, items: { type: object, additionalProperties: true } }
+              additionalProperties: { type: array, items: { type: object, additionalProperties: true } }
       responses:
         '200':
-          description: Insertados (los repetidos se ignoran)
+          description: Filas nuevas por flujo (las repetidas se ignoran)
           content:
             application/json:
               schema:
                 type: object
-                properties:
-                  statusInserted: { type: integer }
-                  progressInserted: { type: integer }
+                additionalProperties: { type: integer }
 
   /api/dispatch/queue:
     get:
@@ -734,8 +760,103 @@ paths:
       responses:
         '200': { description: Aviso confirmado }
 
+  /api/molds/inventory:
+    get:
+      tags: [Mold Inventory]
+      summary: Inventario de moldes
+      description: '`SELECT * FROM master.v_mold_inventory WHERE enabled ORDER BY mold_id`'
+      responses:
+        '200':
+          description: Un renglón por molde
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/MoldInventoryItem' }
+  /api/molds/racks:
+    get:
+      tags: [Mold Inventory]
+      summary: Racks del almacén (para el plano)
+      description: '`SELECT * FROM master.mold_rack WHERE enabled ORDER BY rack_id`'
+      responses:
+        '200':
+          description: Racks
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/MoldRack' }
+  /api/molds/{moldId}/history:
+    get:
+      tags: [Mold Inventory]
+      summary: Historial del molde (montajes, movimientos, cavidades)
+      description: '`SELECT master.mold_history($1)`'
+      parameters:
+        - $ref: '#/components/parameters/MoldId'
+      responses:
+        '200':
+          description: Del más reciente al más antiguo
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/MoldHistoryEntry' }
+  /api/molds/{moldId}/status:
+    post:
+      tags: [Mold Inventory]
+      summary: Movimiento de inventario (almacenar, mantenimiento, reparación, baja)
+      description: |
+        `master.set_mold_status(p_mold_id, p_status, p_hostname, p_rack_id, p_level, p_position, p_maintenance,
+        p_resets_pm, p_note, p_changed_by)`. IN_STORAGE sin posición = lugar habitual; otra posición exige `note`.
+      parameters:
+        - $ref: '#/components/parameters/MoldId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [IN_STORAGE, IN_MAINTENANCE, IN_REPAIR, OUT_OF_SERVICE] }
+                rackId: { type: string }
+                level: { type: integer }
+                position: { type: integer }
+                maintenance: { type: string, enum: [PREVENTIVE, CORRECTIVE] }
+                resetsPm: { type: boolean }
+                note: { type: string }
+                changedBy: { type: string }
+      responses:
+        '200':
+          description: Inventario actualizado del molde
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MoldInventoryItem' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/molds/{moldId}/mount-notice:
+    get:
+      tags: [Mold Inventory]
+      summary: Aviso para la prensa al montar (lo pide el Node-RED de la prensa)
+      description: '`SELECT master.mold_mount_notice($1)`; sin molde: 404 `EPS_UNKNOWN_MOLD`.'
+      parameters:
+        - $ref: '#/components/parameters/MoldId'
+      responses:
+        '200':
+          description: Ubicación y cavidades desactivadas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MoldMountNotice' }
+        '404': { $ref: '#/components/responses/Error' }
+
 components:
   parameters:
+    MoldId:
+      name: moldId
+      in: path
+      required: true
+      schema: { type: string }
     PlanId:
       name: planId
       in: path
@@ -1037,3 +1158,82 @@ components:
         lastSentAt: { type: [string, 'null'], format: date-time }
         orders: { type: array, items: { $ref: '#/components/schemas/DispatchQueueOrder' } }
         notices: { type: array, items: { $ref: '#/components/schemas/PlanNotice' } }
+    MoldStatusValue:
+      type: string
+      enum: [IN_STORAGE, MOUNTED, UNMOUNTED, IN_MAINTENANCE, IN_REPAIR, OUT_OF_SERVICE]
+      description: MOUNTED y UNMOUNTED (desmontado, sin almacenar) se derivan de las prensas
+    PmAlert:
+      type: string
+      enum: [OK, DUE_SOON, OVERDUE]
+    DisabledCavity:
+      type: object
+      properties:
+        cavityNo: { type: integer }
+        active: { type: boolean }
+        reason: { oneOf: [{ $ref: '#/components/schemas/CavityReason' }, { type: 'null' }] }
+        note: { type: [string, 'null'] }
+        stationId: { type: string }
+        changedAt: { type: string, format: date-time }
+    MoldInventoryItem:
+      type: object
+      properties:
+        moldId: { type: string }
+        description: { type: [string, 'null'] }
+        cavityCount: { type: integer }
+        enabled: { type: boolean }
+        status: { $ref: '#/components/schemas/MoldStatusValue' }
+        stationId: { type: [string, 'null'], description: Prensa donde está montado }
+        mountedAt: { type: [string, 'null'], format: date-time }
+        rackId: { type: [string, 'null'] }
+        level: { type: [integer, 'null'] }
+        position: { type: [integer, 'null'] }
+        homeRack: { type: [string, 'null'] }
+        homeLevel: { type: [integer, 'null'] }
+        homePosition: { type: [integer, 'null'] }
+        outOfPlace: { type: boolean, description: Almacenado fuera de su lugar habitual }
+        totalCycles: { type: integer }
+        cyclesSincePm: { type: integer }
+        pmIntervalCycles: { type: [integer, 'null'] }
+        pmAlert: { $ref: '#/components/schemas/PmAlert' }
+        activeCavities: { type: integer }
+        disabledCavities: { type: array, items: { $ref: '#/components/schemas/DisabledCavity' } }
+        mismatches: { type: integer, description: Montajes con CYCLE_MISMATCH }
+        lastActivity: { type: [string, 'null'], format: date-time }
+        statusNote: { type: [string, 'null'] }
+        statusAt: { type: [string, 'null'], format: date-time }
+        statusBy: { type: [string, 'null'] }
+    MoldRack:
+      type: object
+      properties:
+        rackId: { type: string }
+        name: { type: string }
+        levels: { type: integer }
+        positions: { type: integer }
+        x: { type: [number, 'null'] }
+        y: { type: [number, 'null'] }
+        rotation: { type: number }
+    MoldHistoryEntry:
+      type: object
+      properties:
+        kind: { type: string, enum: [RUN, STATUS, CAVITY] }
+        ts: { type: string, format: date-time }
+        data:
+          type: object
+          additionalProperties: true
+          description: 'RUN: stationId, mountedAt, unmountedAt, counterStart, counterEnd, cycles, reconciliation (OPEN | OK | CYCLE_MISMATCH | NO_COUNTER). STATUS: status, rackId, level, position, maintenance, resetsPm, note, changedBy. CAVITY: stationId, cavityNo, active, reason, note'
+    MoldMountNotice:
+      type: object
+      properties:
+        moldId: { type: string }
+        status: { $ref: '#/components/schemas/MoldStatusValue' }
+        stationId: { type: [string, 'null'] }
+        rackId: { type: [string, 'null'] }
+        level: { type: [integer, 'null'] }
+        position: { type: [integer, 'null'] }
+        outOfPlace: { type: boolean }
+        homeRack: { type: [string, 'null'] }
+        homeLevel: { type: [integer, 'null'] }
+        homePosition: { type: [integer, 'null'] }
+        totalCycles: { type: integer }
+        pmAlert: { $ref: '#/components/schemas/PmAlert' }
+        disabledCavities: { type: array, items: { $ref: '#/components/schemas/DisabledCavity' } }

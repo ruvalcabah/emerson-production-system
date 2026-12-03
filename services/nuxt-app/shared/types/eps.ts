@@ -315,3 +315,97 @@ export interface DispatchQueue {
   orders: DispatchQueueOrder[]
   notices: PlanNotice[]
 }
+
+// ─── Mold Inventory Control (docs/05) ────────────────────────────────────────
+/** MOUNTED y UNMOUNTED (desmontado, sin almacenar) se derivan de las prensas; los demás, de los movimientos */
+export type MoldStatusValue = 'IN_STORAGE' | 'MOUNTED' | 'UNMOUNTED' | 'IN_MAINTENANCE' | 'IN_REPAIR' | 'OUT_OF_SERVICE'
+/** Movimientos que se registran en Mold Inventory Control */
+export type MoldMovement = 'IN_STORAGE' | 'IN_MAINTENANCE' | 'IN_REPAIR' | 'OUT_OF_SERVICE'
+export type PmAlert = 'OK' | 'DUE_SOON' | 'OVERDUE'
+export type MaintenanceType = 'PREVENTIVE' | 'CORRECTIVE'
+export type RunReconciliation = 'OPEN' | 'OK' | 'CYCLE_MISMATCH' | 'NO_COUNTER'
+
+export interface DisabledCavity {
+  cavityNo: number
+  active: boolean
+  reason: CavityReason | null
+  note: string | null
+  stationId: string
+  changedAt: string
+}
+
+/** GET /api/molds/inventory (vista master.v_mold_inventory) */
+export interface MoldInventoryItem {
+  moldId: string
+  description: string | null
+  cavityCount: number
+  enabled: boolean
+  status: MoldStatusValue
+  stationId: string | null
+  mountedAt: string | null
+  rackId: string | null
+  level: number | null
+  position: number | null
+  homeRack: string | null
+  homeLevel: number | null
+  homePosition: number | null
+  /** Almacenado fuera de su lugar habitual */
+  outOfPlace: boolean
+  totalCycles: number
+  cyclesSincePm: number
+  pmIntervalCycles: number | null
+  pmAlert: PmAlert
+  activeCavities: number
+  disabledCavities: DisabledCavity[]
+  /** Montajes con diferencia entre totalizador y ciclos registrados */
+  mismatches: number
+  lastActivity: string | null
+  statusNote: string | null
+  statusAt: string | null
+  statusBy: string | null
+}
+
+/** GET /api/molds/racks */
+export interface MoldRack {
+  rackId: string
+  name: string
+  levels: number
+  positions: number
+  x: number | null
+  y: number | null
+  rotation: number
+}
+
+export interface MoldHistoryEntry {
+  kind: 'RUN' | 'STATUS' | 'CAVITY'
+  ts: string
+  data: Record<string, unknown>
+}
+
+/** POST /api/molds/{moldId}/status */
+export interface MoldStatusChange {
+  status: MoldMovement
+  rackId?: string
+  level?: number
+  position?: number
+  maintenance?: MaintenanceType
+  resetsPm?: boolean
+  note?: string
+}
+
+/** Aviso al montar en la prensa: ubicación y cavidades desactivadas en otra prensa */
+export interface MoldMountNotice {
+  moldId: string
+  status: MoldStatusValue
+  stationId: string | null
+  rackId: string | null
+  level: number | null
+  position: number | null
+  outOfPlace: boolean
+  homeRack: string | null
+  homeLevel: number | null
+  homePosition: number | null
+  totalCycles: number
+  pmAlert: PmAlert
+  disabledCavities: DisabledCavity[]
+}

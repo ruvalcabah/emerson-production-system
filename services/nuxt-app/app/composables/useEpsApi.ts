@@ -77,6 +77,7 @@ export function useEpsApi() {
   const { isSimulated } = useStation()
   const sim = import.meta.dev ? useDevSimulation() : null
   const planSim = import.meta.dev ? useDevPlanningSimulation() : null
+  const moldSim = import.meta.dev ? useDevMoldSimulation() : null
   const simulated = () => Boolean(sim && isSimulated.value)
   const session = useSessionStore()
   /** Usuario de la sesión para la bitácora del plan */
@@ -149,5 +150,18 @@ export function useEpsApi() {
       (simulated() ? planSim!.pauseDispatch({ paused }) : post<EventOk>('/api/dispatch/pause', { paused, note })),
     ackPlanNotice: (noticeId: string) =>
       (simulated() ? planSim!.ackNotice(noticeId) : post<unknown>(`/api/dispatch/notices/${noticeId}/ack`)),
+
+    // ─── Mold Inventory Control (Node-RED de la estación de supervisión) ─────────
+    getMoldInventory: () => (simulated() ? moldSim!.getMoldInventory() : get<MoldInventoryItem[]>('/api/molds/inventory')),
+    getMoldRacks: () => (simulated() ? moldSim!.getMoldRacks() : get<MoldRack[]>('/api/molds/racks')),
+    getMoldHistory: (moldId: string) =>
+      (simulated() ? moldSim!.getMoldHistory(moldId) : get<MoldHistoryEntry[]>(`/api/molds/${encodeURIComponent(moldId)}/history`)),
+    setMoldStatus: (moldId: string, change: MoldStatusChange) =>
+      (simulated()
+        ? moldSim!.setMoldStatus(moldId, change)
+        : post<MoldInventoryItem>(`/api/molds/${encodeURIComponent(moldId)}/status`, { ...change, changedBy: by() })),
+    /** Aviso al montar en la prensa (Node-RED lo pide a Supervisión; null si no responde) */
+    getMoldNotice: (moldId: string) =>
+      (simulated() ? moldSim!.getMoldNotice(moldId) : get<MoldMountNotice | null>(`/api/andon/mold/notice/${encodeURIComponent(moldId)}`)),
   }
 }

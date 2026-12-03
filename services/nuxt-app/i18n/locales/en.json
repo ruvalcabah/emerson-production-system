@@ -48,6 +48,10 @@
     "site-map": {
       "title": "Site map",
       "description": "Interactive layout with the production status of areas, lines, cells and stations."
+    },
+    "mold-inventory": {
+      "title": "Mold Inventory Control",
+      "description": "Molds in racks, presses, cycles and maintenance"
     }
   },
   "settings": {
@@ -132,6 +136,10 @@
     "EPS_INVALID_STATE": "The order is already in that state.",
     "EPS_WRONG_LINE": "The received plan isn't for this station's line.",
     "EPS_OPERATIONS_UNAVAILABLE": "No connection to Operations; using the last plan received.",
+    "EPS_MOLD_MOUNTED": "The mold is mounted; unmount it at its press first.",
+    "EPS_POSITION_TAKEN": "That position is already taken.",
+    "EPS_LOCATION_REQUIRED": "Enter rack, level and position.",
+    "EPS_INVALID_LOCATION": "That position doesn't exist in the rack.",
     "copyCode": "Support code"
   },
   "states": {
@@ -326,7 +334,13 @@
     "bomSubtitle": "Consolidated BOM viewer",
     "bomNoOrder": "No active order.",
     "bomNoSnapshot": "The order was activated without a BOM copy (the ERP did not respond).",
-    "bomNoLines": "The BOM copy has no normalized lines; the viewer needs them."
+    "bomNoLines": "The BOM copy has no normalized lines; the viewer needs them.",
+    "noticeWhere": "Location",
+    "noticeMountedAt": "mounted at {station}",
+    "noticeMountedWarning": "Supervision shows it mounted at another press. Check that it is the right mold.",
+    "noticeCavities": "Cavities disabled at another press",
+    "noticeCavitiesHint": "Check the ones you also want to disable here.",
+    "noticeNote": "Previously disabled at {station}"
   },
   "pokayoke": {
     "subtitle": "Material verification by scanning",
@@ -526,6 +540,100 @@
     "closeNote": "Note",
     "mismatchTitle": "Piece count discrepancy",
     "mismatchText": "{wo}: {reported} reported and Andon counted {counted}. It was logged for the supervisor."
+  },
+  "molds": {
+    "countMolds": "{n} molds",
+    "findMold": "Find mold",
+    "tabRacks": "Racks",
+    "tabList": "List",
+    "filter": {
+      "overdue": "Maintenance overdue",
+      "dueSoon": "Due soon",
+      "mismatch": "Cycle mismatch",
+      "outOfPlace": "Out of place",
+      "unmounted": "Unmounted, not stored",
+      "mounted": "Mounted"
+    },
+    "status": {
+      "IN_STORAGE": "In rack",
+      "MOUNTED": "Mounted",
+      "UNMOUNTED": "Unmounted (not stored)",
+      "IN_MAINTENANCE": "In maintenance",
+      "IN_REPAIR": "In repair",
+      "OUT_OF_SERVICE": "Out of service"
+    },
+    "pm": {
+      "OK": "Maintenance up to date",
+      "DUE_SOON": "Maintenance due soon",
+      "OVERDUE": "Maintenance overdue"
+    },
+    "reconciliation": {
+      "OPEN": "Running",
+      "OK": "Matches",
+      "CYCLE_MISMATCH": "Mismatch",
+      "NO_COUNTER": "No counter",
+      "OPENTip": "The mold is still mounted",
+      "OKTip": "The counter matches the recorded cycles",
+      "CYCLE_MISMATCHTip": "The counter doesn't match the recorded cycles: review",
+      "NO_COUNTERTip": "The run has no counter reading"
+    },
+    "maintenanceType": {
+      "PREVENTIVE": "Preventive",
+      "CORRECTIVE": "Corrective"
+    },
+    "action": {
+      "store": "Store",
+      "relocate": "Change location",
+      "maintenance": "Send to maintenance",
+      "repair": "Send to repair",
+      "outOfService": "Take out of service"
+    },
+    "moved": {
+      "IN_STORAGE": "{mold} stored",
+      "IN_MAINTENANCE": "{mold} in maintenance",
+      "IN_REPAIR": "{mold} in repair",
+      "OUT_OF_SERVICE": "{mold} out of service"
+    },
+    "mold": "Mold",
+    "statusLabel": "Status",
+    "where": "Location",
+    "whereMounted": "Mounted at {station}",
+    "noLocation": "No location",
+    "homePlace": "Home location",
+    "noHome": "no home location",
+    "otherPlace": "Another position",
+    "otherPlaceReason": "Reason for another position (required)",
+    "outOfPlace": "Out of place",
+    "rack": "Rack",
+    "level": "Level",
+    "position": "Position",
+    "pickHint": "Or pick a free position on the plan:",
+    "slotTaken": "That position is taken by mold {mold}.",
+    "reservedFor": "Home of {mold} ({status})",
+    "resetsPm": "Resets the maintenance counter",
+    "resetsPmHint": "Counts toward the next preventive maintenance from now",
+    "note": "Note",
+    "totalCycles": "Total cycles",
+    "sincePm": "Since maintenance",
+    "noPmInterval": "No maintenance interval",
+    "cavities": "Cavities",
+    "activeOf": "{active} of {total} active",
+    "cavityDisabled": "Cavity {n}: {reason} ({station})",
+    "mismatchRuns": "{n} run(s) where the counter doesn't match the recorded cycles",
+    "actions": "Actions",
+    "mountedNoActions": "Mounted at {station}: unmount it at the press before moving it.",
+    "historyTitle": "History",
+    "noHistory": "No movements logged.",
+    "history": {
+      "run": "Mounted at {station}: {cycles} cycles",
+      "storedAt": "Stored at {slot}",
+      "cavityOn": "Cavity {n} enabled at {station}",
+      "cavityOff": "Cavity {n} disabled at {station}"
+    },
+    "offRack": "Off rack ({n})",
+    "noRacks": "No racks in the catalog.",
+    "legendStored": "Mold in its position",
+    "legendReserved": "Reserved slot (mold off rack)"
   },
   "placeholders": {
     "inDesign": "In design",

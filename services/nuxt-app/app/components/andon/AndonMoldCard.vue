@@ -1,7 +1,11 @@
 <!-- Andon: molde montado y sus cavidades (activar/desactivar con motivo), montar y desmontar.
+     Al montar se consulta a Supervisión el aviso del molde (docs/05): dónde estaba, alerta de mantenimiento y cavidades
+     desactivadas en otra prensa; el operador elige cuáles desactivar también aquí.
      Desmontar con una orden activa exige motivo (circunstancia especial; la base lo valida: EPS_REASON_REQUIRED).
      Los errores se muestran dentro del diálogo de la acción. -->
 <script setup lang="ts">
+import { useDebounceFn } from '@vueuse/core'
+
 type ActionResult = Promise<EpsError | null>
 
 const props = defineProps<{
@@ -11,6 +15,8 @@ const props = defineProps<{
   onMount: (moldId: string) => ActionResult
   onUnmount: (reason?: string) => ActionResult
   onSetCavity: (cavityNo: number, body: { active: boolean, reason?: CavityReason, note?: string }) => ActionResult
+  /** Aviso del molde desde Supervisión; null si no responde (se monta sin aviso) */
+  onNotice?: (moldId: string) => Promise<MoldMountNotice | null>
 }>()
 
 const { t } = useI18n()
@@ -25,14 +31,48 @@ const reasonTitle = (reason: CavityReason | null) => reasons.value.find(item => 
 const mountOpen = ref(false)
 const moldId = ref('')
 const mountError = ref<EpsError | null>(null)
+const notice = ref<MoldMountNotice | null>(null)
+const noticeLoading = ref(false)
+/** Cavidades del aviso que el operador decide desactivar también aquí */
+const applyCavities = ref<number[]>([])
 function openMount() {
   moldId.value = ''
   mountError.value = null
+  notice.value = null
+  applyCavities.value = []
   mountOpen.value = true
 }
+const fetchNotice = useDebounceFn(async (id: string) => {
+  if (!props.onNotice || !id) return
+  noticeLoading.value = true
+  const result = await props.onNotice(id).catch(() => null)
+  // Solo si sigue siendo el molde capturado
+  if (moldId.value.trim() === id) {
+    notice.value = result
+    applyCavities.value = []
+  }
+  noticeLoading.value = false
+}, 500)
+watch(moldId, (id) => {
+  notice.value = null
+  fetchNotice(id.trim())
+})
+const noticeWhere = computed(() => {
+  const n = notice.value
+  if (!n) return null
+  if (n.status === 'MOUNTED') return t('andon.noticeMountedAt', { station: n.stationId ?? '—' })
+  if (n.status === 'IN_STORAGE') return formatSlot(n.rackId, n.level, n.position)
+  return t(`molds.status.${n.status}`)
+})
 async function submitMount() {
   mountError.value = await props.onMount(moldId.value.trim())
-  if (!mountError.value) mountOpen.value = false
+  if (mountError.value) return
+  // Cavidades del aviso que el operador eligió desactivar (mismo motivo y nota)
+  for (const cavityNo of applyCavities.value) {
+    const source = notice.value?.disabledCavities.find(c => c.cavityNo === cavityNo)
+    await props.onSetCavity(cavityNo, { active: false, reason: source?.reason ?? 'OTHER', note: source?.note ?? t('andon.noticeNote', { station: source?.stationId ?? '' }) })
+  }
+  mountOpen.value = false
 }
 
 // Desmontar
@@ -165,6 +205,36 @@ async function submitCavity() {
         autofocus
         @update:model-value="mountError = null"
       />
+      <v-progress-linear v-if="noticeLoading" indeterminate class="mt-3" />
+      <v-card v-if="notice" variant="tonal" color="info" class="mt-4 pa-3 notice">
+        <div class="d-flex align-center flex-wrap ga-2">
+          <v-icon icon="mdi-map-marker-outline" size="18" />
+          <span>{{ t('andon.noticeWhere') }}: <strong>{{ noticeWhere }}</strong></span>
+          <v-chip v-if="notice.pmAlert !== 'OK'" size="x-small" :color="pmAlertStyle[notice.pmAlert].color" variant="flat" :prepend-icon="pmAlertStyle[notice.pmAlert].icon" label>
+            {{ t(`molds.pm.${notice.pmAlert}`) }}
+          </v-chip>
+        </div>
+        <v-alert v-if="notice.status === 'MOUNTED'" type="warning" variant="tonal" density="compact" class="mt-2">
+          {{ t('andon.noticeMountedWarning') }}
+        </v-alert>
+        <template v-if="notice.disabledCavities.length">
+          <div class="text-body-medium font-weight-medium mt-3">
+            {{ t('andon.noticeCavities') }}
+          </div>
+          <div class="text-body-small mb-1">
+            {{ t('andon.noticeCavitiesHint') }}
+          </div>
+          <v-checkbox
+            v-for="prior in notice.disabledCavities"
+            :key="prior.cavityNo"
+            v-model="applyCavities"
+            :value="prior.cavityNo"
+            density="compact"
+            hide-details
+            :label="t('molds.cavityDisabled', { n: prior.cavityNo, reason: prior.reason ? reasonTitle(prior.reason) : '—', station: prior.stationId }) + (prior.note ? ` — ${prior.note}` : '')"
+          />
+        </template>
+      </v-card>
     </AppFormDialog>
 
     <AppFormDialog
