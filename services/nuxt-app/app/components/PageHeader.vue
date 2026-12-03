@@ -30,7 +30,7 @@ defineProps<{ title: string }>()
   column-gap: 12px;
   row-gap: 8px;
   min-height: 40px;
-  margin-bottom: 16px;
+  margin-bottom: var(--eps-header-gap);
 }
 
 .page-header__title {

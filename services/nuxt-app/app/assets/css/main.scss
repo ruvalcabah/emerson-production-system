@@ -5,6 +5,8 @@
 // Vuetify la toma para el texto y, por defecto, para los títulos (--v-font-heading).
 :root {
   --v-font-body: 'IBM Plex Sans', 'Segoe UI', Roboto, sans-serif;
+  // Espacio estándar breadcrumb → título y título → contenido (TheBreadcrumbs, PageHeader)
+  --eps-header-gap: 8px;
 }
 
 html,
