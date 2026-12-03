@@ -63,7 +63,8 @@ export default defineNuxtPlugin({
             ...brand,
             // Azul de marca aclarado: el navy no contrasta sobre gris oscuro (opción activa, enlaces)
             primary: '#5C9BE0',
-            header: '#0D2744',
+            // Dos tonos más claro que el navy de marca: se distingue del fondo oscuro sin deslumbrar
+            header: '#173A5E',
             // Pie oscuro con texto claro: una franja gris claro deslumbra sobre el tema oscuro
             'footer': '#3A3D40',
             'on-footer': '#FFFFFF',
