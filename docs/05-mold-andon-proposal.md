@@ -3,6 +3,9 @@
 Revisión 4 del 2026-12-02, con las respuestas del usuario a la revisión 1 (§8), la aclaración del totalizador y la
 ubicación de los moldes.
 
+En la interfaz el totalizador se llama **Mold Counter** (decisión del usuario). Andon muestra su estado del montaje en
+curso (migración 014: al montar → actual, y si cuadra con los ciclos registrados) y elige el molde del catálogo.
+
 **Implementación:** migración 012; contrato en `/help/api` (etiqueta *Mold Inventory*); flujos 15–17 en `docs/03` §7;
 contexto persistente de Node-RED en `settings.js` (respaldado por `backup.ps1`); módulo `mold-inventory` y aviso al
 montar en Andon (simulados con el selector *Dev*). Además de `MOUNTED`, se deriva `UNMOUNTED` (desmontado en la

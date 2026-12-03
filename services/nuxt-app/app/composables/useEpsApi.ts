@@ -95,6 +95,8 @@ export function useEpsApi() {
     getActiveBom: () => (simulated() ? Promise.resolve(null) : get<ActiveBom | null>('/api/andon/bom')),
     getOverview: () => (simulated() ? sim!.getOverview() : get<StationOverview>('/api/station/overview')),
     getMold: () => (simulated() ? sim!.getMold() : get<MoldStatus | null>('/api/andon/mold')),
+    /** Catálogo de moldes para montar (catálogo local de la estación) */
+    getMoldCatalog: () => (simulated() ? moldSim!.getMoldCatalog() : get<MoldCatalogItem[]>('/api/andon/molds')),
 
     startWorkOrder: (body: { workOrder: string, partNumber: string, qty?: number }) =>
       (simulated() ? sim!.startWorkOrder(body) : post<StartWorkOrderResult>('/api/andon/work-order/start', body)),
@@ -108,8 +110,10 @@ export function useEpsApi() {
     setCavity: (cavityNo: number, body: { active: boolean, reason?: CavityReason, note?: string }) =>
       (simulated() ? sim!.setCavity(cavityNo, body) : post<EventOk>(`/api/andon/mold/cavities/${cavityNo}`, body)),
 
-    recordScrap: (body: { qty: number, reasonCode?: string, note?: string, eventId?: string }) =>
-      (simulated() ? sim!.recordScrap(body) : post<EventOk>('/api/andon/scrap', body)),
+    recordScrap: (body: ScrapInput) =>
+      (simulated() ? sim!.recordScrap(body) : post<EventOk & { oracleReference: string | null }>('/api/andon/scrap', body)),
+    /** Códigos de scrap (ICC-8.7-03) y datos de la línea de la estación */
+    getScrapContext: () => (simulated() ? sim!.getScrapContext() : get<ScrapContext | null>('/api/andon/scrap-codes')),
 
     // ─── Production Scheduling (Node-RED de Operations) ─────────────────────────
     getPlanLines: () => (simulated() ? planSim!.getPlanLines() : get<PlanLine[]>('/api/scheduling/lines')),

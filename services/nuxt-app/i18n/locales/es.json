@@ -140,6 +140,8 @@
     "EPS_POSITION_TAKEN": "Esa posición ya está ocupada.",
     "EPS_LOCATION_REQUIRED": "Indique rack, nivel y posición.",
     "EPS_INVALID_LOCATION": "Esa posición no existe en el rack.",
+    "EPS_INVALID_SCRAP_CODE": "El código de scrap no existe en el catálogo de la línea.",
+    "EPS_NO_SCRAP_CATALOG": "La línea de la estación no tiene catálogo de scrap asignado.",
     "copyCode": "Código para soporte"
   },
   "states": {
@@ -251,7 +253,15 @@
     "payloadLines": "Líneas ({n})",
     "payloadFrom": "Tomadas de {path}",
     "payloadNoTable": "El BOM no contiene una lista de líneas reconocible; revise el JSON completo.",
-    "payloadRaw": "JSON completo"
+    "payloadRaw": "JSON completo",
+    "colType": "Tipo",
+    "colOperation": "Op.",
+    "onlyConsumed": "Solo lo que se consume",
+    "skip": {
+      "ZERO_QTY": "Cantidad 0 en el BOM",
+      "ZERO_PARENT": "Su padre tiene cantidad 0 (p. ej. kit de referencia)",
+      "NOT_EXPLODED": "Estructura de un artículo comprado o documento: llega terminado, no se consume en piso"
+    }
   },
   "andon": {
     "liveOpen": "En vivo",
@@ -340,7 +350,50 @@
     "noticeMountedWarning": "Supervisión lo tiene montado en otra prensa. Verifique que sea el molde correcto.",
     "noticeCavities": "Cavidades desactivadas en otra prensa",
     "noticeCavitiesHint": "Marque las que también quiere desactivar aquí.",
-    "noticeNote": "Desactivada antes en {station}"
+    "noticeNote": "Desactivada antes en {station}",
+    "cavitiesN": "{n} cavidades",
+    "counter": {
+      "OK": "Cuadra",
+      "CYCLE_MISMATCH": "Diferencia",
+      "NO_COUNTER": "Sin Mold Counter",
+      "OKTip": "Mold Counter: diferencia {diff} = {cycles} ciclos registrados",
+      "CYCLE_MISMATCHTip": "Mold Counter: diferencia {diff} ≠ {cycles} ciclos registrados; avise al supervisor",
+      "NO_COUNTERTip": "Node-RED no ha enviado lectura del Mold Counter para este montaje"
+    },
+    "moldCounter": "Mold Counter",
+    "moldCounterTip": "Mold Counter: contador de Node-RED con la señal de ciclo completado del PLC (al montar → actual). Su diferencia debe ser igual a los ciclos registrados.",
+    "scrapCategory": {
+      "COILS_ASSEMBLY": "Ensamble",
+      "COILS_MOLDING": "Moldeo",
+      "COILS_FINALS": "Finales",
+      "ADDITIONAL": "Adicionales",
+      "NUMATICS_ASSEMBLY": "Numatics ensamble",
+      "NUMATICS_MOLDING": "Numatics moldeo",
+      "NUMATICS_FINALS": "Numatics finales",
+      "RHNG_ASSEMBLY": "RHNG ensamble",
+      "RHNG_MOLDING": "RHNG moldeo",
+      "RHNG_FINALS": "RHNG finales",
+      "GENERAL": "Fabricación",
+      "SLEEVES": "Sleeves",
+      "SPOOLS": "Spools",
+      "CROSSHOLES": "Crossholes",
+      "HEAT_TREATMENT": "Tratamiento térmico",
+      "SETUP": "Generales"
+    },
+    "scrapSuggested": "De esta estación",
+    "scrapAll": "Todos",
+    "scrapCode": "Código de falla",
+    "scrapNoCode": "Sin códigos en esta categoría",
+    "scrapFolio": "Folio tarjeta azul",
+    "scrapCause": "Código de causa",
+    "scrapRef": "Referencia Oracle",
+    "scrapLastRef": "Última referencia",
+    "scrapOp": "op. {op}",
+    "scrapLine": "línea {letter}",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "scrapProcedureTip": "Códigos de la instrucción ICC-8.7-03 para el área y la línea de esta estación",
+    "scrapNoCatalog": "La línea de esta estación no tiene catálogo de códigos asignado"
   },
   "pokayoke": {
     "subtitle": "Verificación de material por escaneo",

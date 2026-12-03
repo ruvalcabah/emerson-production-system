@@ -140,6 +140,8 @@
     "EPS_POSITION_TAKEN": "That position is already taken.",
     "EPS_LOCATION_REQUIRED": "Enter rack, level and position.",
     "EPS_INVALID_LOCATION": "That position doesn't exist in the rack.",
+    "EPS_INVALID_SCRAP_CODE": "The scrap code doesn't exist in the line's catalog.",
+    "EPS_NO_SCRAP_CATALOG": "The station's line has no scrap catalog assigned.",
     "copyCode": "Support code"
   },
   "states": {
@@ -251,7 +253,15 @@
     "payloadLines": "Lines ({n})",
     "payloadFrom": "Taken from {path}",
     "payloadNoTable": "The BOM has no recognizable list of lines; check the full JSON.",
-    "payloadRaw": "Full JSON"
+    "payloadRaw": "Full JSON",
+    "colType": "Type",
+    "colOperation": "Op.",
+    "onlyConsumed": "Consumed only",
+    "skip": {
+      "ZERO_QTY": "Quantity 0 in the BOM",
+      "ZERO_PARENT": "Its parent has quantity 0 (e.g. reference kit)",
+      "NOT_EXPLODED": "Structure of a purchased item or document: arrives finished, not consumed on the floor"
+    }
   },
   "andon": {
     "liveOpen": "Live",
@@ -340,7 +350,50 @@
     "noticeMountedWarning": "Supervision shows it mounted at another press. Check that it is the right mold.",
     "noticeCavities": "Cavities disabled at another press",
     "noticeCavitiesHint": "Check the ones you also want to disable here.",
-    "noticeNote": "Previously disabled at {station}"
+    "noticeNote": "Previously disabled at {station}",
+    "cavitiesN": "{n} cavities",
+    "counter": {
+      "OK": "Matches",
+      "CYCLE_MISMATCH": "Mismatch",
+      "NO_COUNTER": "No Mold Counter",
+      "OKTip": "Mold Counter: difference {diff} = {cycles} recorded cycles",
+      "CYCLE_MISMATCHTip": "Mold Counter: difference {diff} ≠ {cycles} recorded cycles; notify the supervisor",
+      "NO_COUNTERTip": "Node-RED has not sent a Mold Counter reading for this mount"
+    },
+    "moldCounter": "Mold Counter",
+    "moldCounterTip": "Mold Counter: Node-RED counter of the PLC cycle-complete signal (at mount → current). Its difference must equal the recorded cycles.",
+    "scrapCategory": {
+      "COILS_ASSEMBLY": "Assembly",
+      "COILS_MOLDING": "Molding",
+      "COILS_FINALS": "Finals",
+      "ADDITIONAL": "Additional",
+      "NUMATICS_ASSEMBLY": "Numatics assembly",
+      "NUMATICS_MOLDING": "Numatics molding",
+      "NUMATICS_FINALS": "Numatics finals",
+      "RHNG_ASSEMBLY": "RHNG assembly",
+      "RHNG_MOLDING": "RHNG molding",
+      "RHNG_FINALS": "RHNG finals",
+      "GENERAL": "Fabrication",
+      "SLEEVES": "Sleeves",
+      "SPOOLS": "Spools",
+      "CROSSHOLES": "Crossholes",
+      "HEAT_TREATMENT": "Heat treatment",
+      "SETUP": "General"
+    },
+    "scrapSuggested": "This station",
+    "scrapAll": "All",
+    "scrapCode": "Failure code",
+    "scrapNoCode": "No codes in this category",
+    "scrapFolio": "Blue tag folio",
+    "scrapCause": "Cause code",
+    "scrapRef": "Oracle reference",
+    "scrapLastRef": "Last reference",
+    "scrapOp": "op. {op}",
+    "scrapLine": "line {letter}",
+    "copy": "Copy",
+    "copied": "Copied",
+    "scrapProcedureTip": "Codes from instruction ICC-8.7-03 for this station's area and line",
+    "scrapNoCatalog": "This station's line has no code catalog assigned"
   },
   "pokayoke": {
     "subtitle": "Material verification by scanning",

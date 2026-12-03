@@ -147,6 +147,7 @@ export function useDevMoldSimulation() {
       return delay(sim.molds.map(item))
     },
     getMoldRacks: () => delay(racks),
+    getMoldCatalog: () => delay(sim.molds.map(m => ({ moldId: m.moldId, description: m.description, cavityCount: m.cavityCount }))),
     getMoldHistory: (moldId: string) => delay(find(moldId).history),
     setMoldStatus: (moldId: string, change: MoldStatusChange) => delay(setStatus(moldId, change)),
     async getMoldNotice(moldId: string): Promise<MoldMountNotice | null> {

@@ -17,6 +17,8 @@ const props = defineProps<{
   onSetCavity: (cavityNo: number, body: { active: boolean, reason?: CavityReason, note?: string }) => ActionResult
   /** Aviso del molde desde Supervisión; null si no responde (se monta sin aviso) */
   onNotice?: (moldId: string) => Promise<MoldMountNotice | null>
+  /** Catálogo de moldes para elegir al montar */
+  onCatalog?: () => Promise<MoldCatalogItem[]>
 }>()
 
 const { t } = useI18n()
@@ -26,16 +28,28 @@ const reasons = computed<{ title: string, value: CavityReason, icon: string }[]>
   { title: t('andon.reasons.OTHER'), value: 'OTHER', icon: 'mdi-dots-horizontal-circle-outline' },
 ])
 const reasonTitle = (reason: CavityReason | null) => reasons.value.find(item => item.value === reason)?.title ?? ''
+const counterStyle: Record<MoldStatus['counterStatus'], { color: string, icon: string }> = {
+  OK: { color: 'success', icon: 'mdi-check-circle-outline' },
+  CYCLE_MISMATCH: { color: 'error', icon: 'mdi-alert-outline' },
+  NO_COUNTER: { color: 'grey', icon: 'mdi-counter' },
+}
 
 // Montar
 const mountOpen = ref(false)
-const moldId = ref('')
+const moldId = ref<string | null>('')
 const mountError = ref<EpsError | null>(null)
 const notice = ref<MoldMountNotice | null>(null)
 const noticeLoading = ref(false)
 /** Cavidades del aviso que el operador decide desactivar también aquí */
 const applyCavities = ref<number[]>([])
+const catalog = ref<MoldCatalogItem[]>([])
+const catalogItems = computed(() => catalog.value.map(m => ({
+  title: m.moldId,
+  value: m.moldId,
+  subtitle: [m.description, t('andon.cavitiesN', { n: m.cavityCount })].filter(Boolean).join(' · '),
+})))
 function openMount() {
+  if (props.onCatalog) props.onCatalog().then((list) => { catalog.value = list })
   moldId.value = ''
   mountError.value = null
   notice.value = null
@@ -47,7 +61,7 @@ const fetchNotice = useDebounceFn(async (id: string) => {
   noticeLoading.value = true
   const result = await props.onNotice(id).catch(() => null)
   // Solo si sigue siendo el molde capturado
-  if (moldId.value.trim() === id) {
+  if ((moldId.value ?? '').trim() === id) {
     notice.value = result
     applyCavities.value = []
   }
@@ -55,7 +69,7 @@ const fetchNotice = useDebounceFn(async (id: string) => {
 }, 500)
 watch(moldId, (id) => {
   notice.value = null
-  fetchNotice(id.trim())
+  fetchNotice((id ?? '').trim())
 })
 const noticeWhere = computed(() => {
   const n = notice.value
@@ -65,7 +79,7 @@ const noticeWhere = computed(() => {
   return t(`molds.status.${n.status}`)
 })
 async function submitMount() {
-  mountError.value = await props.onMount(moldId.value.trim())
+  mountError.value = await props.onMount((moldId.value ?? '').trim())
   if (mountError.value) return
   // Cavidades del aviso que el operador eligió desactivar (mismo motivo y nota)
   for (const cavityNo of applyCavities.value) {
@@ -150,6 +164,27 @@ async function submitCavity() {
           <dd>{{ mold.cyclesSinceMount }}</dd>
         </div>
         <div>
+          <dt>
+            {{ t('andon.moldCounter') }}
+            <v-icon v-tooltip:top="t('andon.moldCounterTip')" icon="mdi-information-outline" size="14" :aria-label="t('andon.moldCounterTip')" />
+          </dt>
+          <dd class="facts__secondary d-flex align-center ga-2">
+            <template v-if="mold.counterStatus !== 'NO_COUNTER'">
+              <span class="facts__num">{{ mold.counterStart?.toLocaleString() }} → {{ mold.counterNow?.toLocaleString() }}</span>
+            </template>
+            <v-chip
+              v-tooltip:top="t(`andon.counter.${mold.counterStatus}Tip`, { diff: (mold.counterNow ?? 0) - (mold.counterStart ?? 0), cycles: mold.cyclesSinceMount })"
+              size="x-small"
+              variant="tonal"
+              :color="counterStyle[mold.counterStatus].color"
+              :prepend-icon="counterStyle[mold.counterStatus].icon"
+              label
+            >
+              {{ t(`andon.counter.${mold.counterStatus}`) }}
+            </v-chip>
+          </dd>
+        </div>
+        <div>
           <dt>{{ t('andon.mounted') }}</dt>
           <dd class="facts__secondary">
             {{ formatDateTime(new Date(mold.moldMountedAt)) }}
@@ -189,20 +224,23 @@ async function submitCavity() {
       :subtitle="t('andon.mountSubtitle')"
       icon="mdi-download"
       :confirm-text="t('andon.mountButton')"
-      :confirm-disabled="!moldId.trim()"
+      :confirm-disabled="!(moldId ?? '').trim()"
       :loading="busy"
       :error="mountError"
       @confirm="submitMount"
     >
-      <v-text-field
+      <!-- Del catálogo de moldes; también se puede escribir o escanear el número -->
+      <v-combobox
         v-model="moldId"
+        :items="catalogItems"
+        :return-object="false"
         :label="t('andon.mold')"
         :placeholder="t('andon.moldPlaceholder')"
         prepend-inner-icon="mdi-cube-outline"
-        variant="outlined"
         :hint="t('andon.moldHint')"
         persistent-hint
         autofocus
+        item-props
         @update:model-value="mountError = null"
       />
       <v-progress-linear v-if="noticeLoading" indeterminate class="mt-3" />
@@ -307,6 +345,10 @@ async function submitCavity() {
 
 .facts__main {
   font-size: 1.125rem !important;
+}
+
+.facts__num {
+  font-variant-numeric: tabular-nums;
 }
 
 .facts__secondary {

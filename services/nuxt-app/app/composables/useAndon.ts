@@ -13,6 +13,9 @@ export function useAndon() {
   const t = $i18n.t
 
   const overview = ref<StationOverview | null>(null)
+  /** Códigos de scrap de la estación (se cargan una vez; sin respuesta: motivo libre) */
+  const scrapContext = ref<ScrapContext | null>(null)
+  onMounted(() => api.getScrapContext().then((ctx) => { scrapContext.value = ctx }).catch(() => {}))
   const mold = ref<MoldStatus | null>(null)
   const loadError = ref<EpsError | null>(null)
   const loading = ref(true)
@@ -71,9 +74,11 @@ export function useAndon() {
   }
 
   return {
-    overview, mold, loadError, loading, busy, socketStatus: socket.status, refresh,
+    overview, mold, scrapContext, loadError, loading, busy, socketStatus: socket.status, refresh,
     /** Aviso del molde al montar (Supervisión); null si no responde */
     getMoldNotice: (moldId: string) => api.getMoldNotice(moldId).catch(() => null),
+    /** Catálogo de moldes para elegir al montar; vacío si no responde (se puede escribir el número) */
+    getMoldCatalog: () => api.getMoldCatalog().catch(() => [] as MoldCatalogItem[]),
 
     startWorkOrder: (body: { workOrder: string, partNumber: string, qty?: number }) =>
       run(async () => {
@@ -86,8 +91,13 @@ export function useAndon() {
     unmountMold: (reason?: string) => run(() => api.unmountMold(reason), t('andon.moldUnmounted')),
     setCavity: (cavityNo: number, body: { active: boolean, reason?: CavityReason, note?: string }) =>
       run(() => api.setCavity(cavityNo, body), t(body.active ? 'andon.cavityOn' : 'andon.cavityOff', { n: cavityNo })),
-    /** eventId: el mismo en un reintento para no duplicar */
-    recordScrap: (body: { qty: number, reasonCode?: string, note?: string, eventId: string }) =>
-      run(() => api.recordScrap(body), t('andon.scrapSaved', { qty: body.qty })),
+    /** eventId: el mismo en un reintento para no duplicar. Devuelve la referencia de Oracle armada por la base */
+    recordScrap: async (body: ScrapInput) => {
+      let oracleReference: string | null = null
+      const error = await run(async () => {
+        oracleReference = (await api.recordScrap(body)).oracleReference ?? null
+      }, t('andon.scrapSaved', { qty: body.qty }))
+      return { error, oracleReference }
+    },
   }
 }

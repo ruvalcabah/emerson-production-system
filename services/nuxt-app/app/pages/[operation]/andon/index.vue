@@ -2,7 +2,7 @@
      Datos de Node-RED (contrato en /help/api); en vivo por el WebSocket /ws/andon. -->
 <script setup lang="ts">
 const andon = useAndon()
-const { overview, mold, loadError, loading, busy, socketStatus } = andon
+const { overview, mold, scrapContext, loadError, loading, busy, socketStatus } = andon
 
 const { t } = useI18n()
 const live = computed(() => ({
@@ -40,7 +40,7 @@ const live = computed(() => ({
         />
       </v-col>
       <v-col cols="12" lg="4">
-        <AndonScrapCard :disabled="!overview?.workOrder" :busy="busy" :on-record="andon.recordScrap" />
+        <AndonScrapCard :disabled="!overview?.workOrder" :busy="busy" :context="scrapContext" :on-record="andon.recordScrap" />
       </v-col>
       <v-col cols="12" lg="5">
         <AndonBomCard :work-order="overview?.workOrder ?? null" />
@@ -54,6 +54,7 @@ const live = computed(() => ({
           :on-unmount="andon.unmountMold"
           :on-set-cavity="andon.setCavity"
           :on-notice="andon.getMoldNotice"
+          :on-catalog="andon.getMoldCatalog"
         />
       </v-col>
     </v-row>

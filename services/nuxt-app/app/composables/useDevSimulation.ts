@@ -26,6 +26,9 @@ interface SimState {
   shiftPieces: number
   shiftScrap: number
   moldCycles: number
+  /** Totalizador de Node-RED de la prensa y su valor al montar */
+  totalizer: number
+  counterStart: number
   /** Último momento en que se acumularon los ciclos transcurridos */
   lastFlush: number
 }
@@ -48,6 +51,8 @@ function initialState(): SimState {
     shiftPieces: 2733,
     shiftScrap: 26,
     moldCycles: 318,
+    totalizer: 52_318,
+    counterStart: 52_000,
     lastFlush: now,
   }
 }
@@ -72,6 +77,7 @@ function flush() {
     if (cycles > 0) {
       const pieces = cycles * activeCavities()
       state.moldCycles += cycles
+      state.totalizer += cycles
       state.shiftCycles += cycles
       state.shiftPieces += pieces
       if (state.workOrder) {
@@ -145,6 +151,9 @@ export function useDevSimulation() {
       }),
       cyclesSinceMount: state.moldCycles,
       baseCycleCount: 125_000,
+      counterStart: state.counterStart,
+      counterNow: state.totalizer,
+      counterStatus: state.totalizer - state.counterStart === state.moldCycles ? 'OK' : 'CYCLE_MISMATCH',
     }
   }
 
@@ -172,7 +181,7 @@ export function useDevSimulation() {
     mountMold(moldId: string, _reason?: string) {
       flush()
       if (state.moldId) simError(409, 'EPS_MOLD_ALREADY_MOUNTED', `ya está montado el molde ${state.moldId}; desmóntelo primero`)
-      Object.assign(state, { moldId, moldMountedAt: Date.now(), moldCycles: 0, cavities: {}, lastFlush: Date.now() })
+      Object.assign(state, { moldId, moldMountedAt: Date.now(), moldCycles: 0, cavities: {}, lastFlush: Date.now(), counterStart: state.totalizer })
       return ok()
     },
     unmountMold(reason?: string) {
@@ -200,13 +209,32 @@ export function useDevSimulation() {
       }
       return ok()
     },
-    recordScrap(body: { qty: number }) {
+    getScrapContext: (): Promise<ScrapContext> => delay({
+      catalog: 'COILS', areaCode: 'CO', lineLetter: 'B', lineId: devStation.productionLine || null,
+      categories: ['COILS:MOLDING', 'ADDITIONAL'], oracleOperation: 200,
+      // Ejemplo reducido (los reales vienen de master.scrap_code)
+      codes: [
+        { code: '8', description: 'Cable dañado', category: 'COILS:MOLDING' },
+        { code: '13', description: 'Huecos', category: 'COILS:MOLDING' },
+        { code: '16', description: 'Burbujas', category: 'COILS:MOLDING' },
+        { code: '23', description: 'Coil con epóxico incompleto', category: 'COILS:MOLDING' },
+        { code: '29', description: 'Porosidad', category: 'COILS:MOLDING' },
+        { code: '86', description: 'Merma', category: 'ADDITIONAL' },
+        { code: '87', description: 'Purga', category: 'ADDITIONAL' },
+        { code: '99', description: 'Crack en moldeo', category: 'ADDITIONAL' },
+        { code: '102', description: 'Fallo de equipo', category: 'ADDITIONAL' },
+        { code: '2', description: 'Bobina dañada', category: 'COILS:ASSEMBLY' },
+        { code: '34', description: 'Circuito abierto', category: 'COILS:FINALS' },
+      ],
+    }),
+    recordScrap(body: ScrapInput) {
       flush()
       if (!state.workOrder) simError(409, 'EPS_NO_ACTIVE_WO', 'no hay orden activa para registrar scrap')
       if (!(body.qty > 0)) simError(400, 'EPS_INVALID_INPUT', 'la cantidad de scrap debe ser mayor que cero')
       state.woScrap += body.qty
       state.shiftScrap += body.qty
-      return ok()
+      const oracleReference = body.scrapCode && body.cardFolio ? `CO${body.cardFolio}-${body.scrapCode}-B` : null
+      return delay({ eventId: newEventId(), oracleReference })
     },
   }
 }

@@ -22,7 +22,8 @@ info:
       | Código EPS | HTTP |
       |---|---|
       | `EPS_INVALID_INPUT`, `EPS_INVALID_BOM`, `EPS_INVALID_CAVITY`, `EPS_INVALID_REASON`, `EPS_REASON_REQUIRED`, `EPS_NOTE_REQUIRED`, `EPS_CLOSE_QTY_REQUIRED` | 400 |
-      | `EPS_LOCATION_REQUIRED`, `EPS_INVALID_LOCATION` | 400 |
+      | `EPS_LOCATION_REQUIRED`, `EPS_INVALID_LOCATION`, `EPS_INVALID_SCRAP_CODE` | 400 |
+      | `EPS_NO_SCRAP_CATALOG` | 409 |
       | `EPS_UNKNOWN_STATION`, `EPS_UNKNOWN_MOLD`, `EPS_WO_NOT_FOUND`, `EPS_UNKNOWN_LINE`, `EPS_UNKNOWN_PLAN`, `EPS_UNKNOWN_ORDER` | 404 |
       | `EPS_WO_ALREADY_ACTIVE`, `EPS_NO_ACTIVE_WO`, `EPS_MOLD_ALREADY_MOUNTED`, `EPS_NO_MOLD_MOUNTED`, `EPS_PART_NOT_IN_MOLD`, `EPS_DUPLICATE_ORDER`, `EPS_PLAN_CLOSED`, `EPS_PLAN_NOT_DRAFT`, `EPS_PLAN_NOT_RELEASED`, `EPS_PLAN_NOT_CLOSED`, `EPS_PLAN_EMPTY`, `EPS_ORDER_STARTED`, `EPS_INVALID_STATE`, `EPS_WRONG_LINE`, `EPS_MOLD_MOUNTED`, `EPS_POSITION_TAKEN` | 409 |
       | `EPS_OPERATIONS_UNAVAILABLE` (la estación no alcanza a Operations) | 503 |
@@ -234,7 +235,7 @@ paths:
     get:
       tags: [Andon]
       summary: Molde montado y estado de sus cavidades
-      description: '`SELECT * FROM local.v_mold_status WHERE station_id = ${EPS_STATION}`'
+      description: '`SELECT * FROM local.v_mold_status WHERE station_id = ${EPS_STATION}` (incluye el estado del totalizador)'
       responses:
         '200':
           description: Molde montado, o `null` si no hay
@@ -244,6 +245,19 @@ paths:
                 oneOf:
                   - $ref: '#/components/schemas/MoldStatus'
                   - type: 'null'
+  /api/andon/molds:
+    get:
+      tags: [Andon]
+      summary: Catálogo de moldes para montar
+      description: '`SELECT mold_id, description, cavity_count FROM master.mold WHERE enabled ORDER BY mold_id` (catálogo local de la estación)'
+      responses:
+        '200':
+          description: Moldes habilitados
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/MoldCatalogItem' }
   /api/andon/mold/notice/{moldId}:
     get:
       tags: [Andon]
@@ -322,13 +336,26 @@ paths:
         '400': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
 
+  /api/andon/scrap-codes:
+    get:
+      tags: [Andon]
+      summary: Códigos de scrap (ICC-8.7-03) de la estación
+      description: '`SELECT local.station_scrap_context(${EPS_STATION})`: catálogo, área de Oracle, letra de línea, categorías sugeridas, operación de Oracle y códigos. `catalog: null` si la línea no tiene catálogo (el frontend usa motivo libre).'
+      responses:
+        '200':
+          description: Contexto de scrap
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScrapContext' }
   /api/andon/scrap:
     post:
       tags: [Andon]
       summary: Capturar scrap
       description: |
         Entre ciclos o al final de la orden; cada captura es independiente.
-        `local.record_scrap(p_station, p_hostname, p_qty, p_reason_code, p_note, p_event_id)`.
+        `local.record_scrap(p_station, p_hostname, p_qty, p_reason_code, p_note, p_event_id, p_ts, p_scrap_code,
+        p_cause_code, p_card_folio)`. Con `scrapCode` se valida contra el catálogo de la línea y, con folio, la base arma
+        la referencia de Oracle (`<área><folio>-<código>-<línea>`), que se responde en `oracleReference`.
         El frontend puede mandar `eventId` (uuid generado en el navegador) para que un reintento no duplique.
       requestBody:
         required: true
@@ -339,7 +366,10 @@ paths:
               required: [qty]
               properties:
                 qty: { type: integer, minimum: 1 }
-                reasonCode: { type: string, description: Texto libre por ahora }
+                scrapCode: { type: string, description: 'Código de falla del procedimiento (catálogo de la línea)' }
+                cardFolio: { type: string, description: Folio de la tarjeta azul }
+                causeCode: { type: string, description: Código de causa de la tarjeta azul }
+                reasonCode: { type: string, description: 'Motivo libre (solo si la línea no tiene catálogo)' }
                 note: { type: string }
                 eventId: { type: string, format: uuid }
       responses:
@@ -1001,6 +1031,32 @@ components:
               changedAt: { type: [string, 'null'], format: date-time }
         cyclesSinceMount: { type: integer, description: Ciclos registrados en ESTA estación desde el montaje }
         baseCycleCount: { type: integer, description: Ciclos previos a EPS (el total real lo tendrá la base central) }
+        counterStart: { type: [integer, 'null'], description: Totalizador de Node-RED al montar }
+        counterNow: { type: [integer, 'null'], description: Último totalizador registrado }
+        counterStatus: { type: string, enum: [OK, CYCLE_MISMATCH, NO_COUNTER], description: '(actual − al montar) contra ciclos registrados' }
+    ScrapContext:
+      type: object
+      properties:
+        catalog: { type: [string, 'null'], enum: [AM, FABRICATION, VALVES, COILS, TESCOM_ASSY, TESCOM_FAB, null] }
+        areaCode: { type: [string, 'null'], description: 'Código de área de Oracle (CO, EN, AMT…)' }
+        lineLetter: { type: [string, 'null'] }
+        lineId: { type: [string, 'null'] }
+        categories: { type: array, items: { type: string }, description: Categorías que se ofrecen primero }
+        oracleOperation: { type: [integer, 'null'], description: 'Operación de Oracle para la baja (Coils: 30 / 200)' }
+        codes:
+          type: array
+          items:
+            type: object
+            properties:
+              code: { type: string }
+              description: { type: string }
+              category: { type: [string, 'null'] }
+    MoldCatalogItem:
+      type: object
+      properties:
+        moldId: { type: string }
+        description: { type: [string, 'null'] }
+        cavityCount: { type: integer }
     Priority:
       type: string
       enum: [NORMAL, HIGH, URGENT]

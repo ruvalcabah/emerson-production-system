@@ -170,5 +170,6 @@ terceros) convive con EPS; no se integra ni se reemplaza.
 - [docs/03-node-red-flows.md](docs/03-node-red-flows.md) — especificación de los flujos de Node-RED
 - [docs/04-production-dispatch-proposal.md](docs/04-production-dispatch-proposal.md) — Production Scheduling / Dispatch (aprobada)
 - [docs/05-mold-andon-proposal.md](docs/05-mold-andon-proposal.md) — Mold Inventory Control / andon de moldes (aprobada)
+- [docs/06-scrap-codes-proposal.md](docs/06-scrap-codes-proposal.md) — Códigos de scrap según ICC-8.7-03 (implementado en Andon; preguntas abiertas)
 - [docs/versions.md](docs/versions.md) — versiones de imágenes y nodos
 - `services/*/README.md` — detalle por servicio

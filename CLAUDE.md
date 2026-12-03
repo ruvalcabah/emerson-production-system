@@ -60,6 +60,8 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
 - `docs/03-node-red-flows.md` — especificación de los flujos de Node-RED (el usuario los construye).
 - `docs/04-production-dispatch-proposal.md` — Production Scheduling / Dispatch (aprobada el 2026-12-02).
 - `docs/05-mold-andon-proposal.md` — Mold Inventory Control / andon de moldes (aprobada el 2026-12-02).
+- `docs/06-scrap-codes-proposal.md` — códigos de scrap según ICC-8.7-03 (catálogo y tarjeta de Andon implementados,
+  migración 015; preguntas abiertas en §5).
 - Coils/Operations: una estación de supervisión (`COILS-OPERATIONS-SUPERVISION-1`, operación `supervision`) con los
   módulos Scheduling, Mold Inventory Control y Shifts Management (no son operaciones).
 
@@ -133,4 +135,8 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
   prensa y volver a cifrar `secrets/catalog.sql` (estación de supervisión).
 - 2026-12-03: planner codes reales del ERP (988, organización MC1) en el catálogo cifrado; migración 013: planner code →
   área (+ descripción), línea opcional (75 asignadas por nombre exacto). `docs/Planner Codes.xlsx` no se versiona.
+- 2026-12-03: BOM extendido real del ERP (consulta global sin rutas, no se modifica); EPS lo interpreta (`interpretBom`:
+  padre/hijo por nivel, no bajar de comprados/documentos ni de padres en 0). Ejemplos reales en `docs/examples/`
+  (fuera de git). Coils GL6 (98B/98BK) = COILS-M6. Andon: molde del catálogo al montar y estado del **Mold Counter**
+  (nombre del totalizador en la interfaz; migración 014).
 - Fase 3 (runbook): completar las páginas *pendiente* de `services/nuxt-app/content/2.runbook/`.

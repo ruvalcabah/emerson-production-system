@@ -14,7 +14,7 @@ Claude Web), los importa y hace las pruebas funcionales. El contrato HTTP comple
 | 4 | Activar orden | `POST /api/andon/work-order/start` | Pendiente |
 | 5 | Cerrar orden | `POST /api/andon/work-order/end` | Pendiente |
 | 6 | Molde y cavidades | `GET /api/andon/mold`, `POST …/mount`, `…/unmount`, `…/cavities/:n` | Pendiente |
-| 7 | Scrap | `POST /api/andon/scrap` | Pendiente |
+| 7 | Scrap | `GET /api/andon/scrap-codes`, `POST /api/andon/scrap` (códigos ICC-8.7-03, `docs/06`) | Pendiente |
 | 8 | Publicador en vivo | WebSocket `/ws/andon` | Pendiente |
 | 9 | Ciclos del PLC | Lectura del PLC | Pendiente |
 | 10 | Datalogging | Lectura periódica | Pendiente |
@@ -196,7 +196,7 @@ Errores: `catch` → `eps-error` → `http response`.
 | | |
 |---|---|
 | Disparador | `http in` `GET /api/bom/:workOrder` (`msg.req.params.workOrder`) |
-| Base | MSSQL (config node del ERP), con la misma consulta que ya usa `POST /bom` |
+| Base | MSSQL (config node del ERP), con la **consulta extendida que ya usa `POST /bom/extended`, sin modificarla** (global, sin tabla de rutas) |
 | Salida | 200 con `{ workOrder, endItem, fetchedAt, lines, payload }` |
 | Errores | 404 `EPS_WO_NOT_FOUND`, 503 `EPS_ERP_UNAVAILABLE`, 400 `EPS_INVALID_INPUT` |
 
@@ -209,32 +209,42 @@ Pasos:
 5. **Armar la respuesta:**
 
 ```js
-// Function node "bom-response". Sustituir <col_...> por las columnas reales de la consulta del ERP.
-const rows = msg.payload
+// Function node "bom-response": filas de la consulta extendida (payload.bom de POST /bom/extended) → contrato.
+const rows = msg.payload.bom ?? msg.payload
 const num = v => (v === null || v === undefined || v === '' ? null : Number(v))
 msg.payload = {
   workOrder: msg.req.params.workOrder,
-  endItem: rows[0]?.<col_numero_de_parte_final> ?? null,
+  endItem: rows[0]?.ITEM_NUMBER ?? null,
   fetchedAt: new Date().toISOString(),
-  // Líneas normalizadas: las usa el visor consolidado (filtra por componentItem y suma cantidades)
+  // Líneas normalizadas: EPS calcula la cantidad por pieza final (utils/bom.ts → interpretBom)
   lines: rows.map(r => ({
-    level: num(r.<col_nivel>) ?? 1,
-    parentItem: r.<col_padre> ?? null,
-    componentItem: String(r.<col_componente>).trim(),
-    description: r.<col_descripcion> ?? null,
-    qtyPer: num(r.<col_cantidad_por_padre>),
-    qtyExtended: num(r.<col_cantidad_por_pieza_final>),   // si el ERP no la calcula: null
-    uom: r.<col_unidad> ?? null,
+    level: num(r.LEVEL) ?? 1,
+    parentItem: r.ASSEMBLY_ITEM ?? null,
+    parentType: r.ASSEMBLY_ITEM_TYPE ?? null,
+    componentItem: String(r.COMPONENT_ITEM).trim(),
+    itemType: r.COMPONENT_ITEM_TYPE ?? null,
+    description: r.COMPONENT_DESCRIPTION ?? null,
+    qtyPer: num(r.QTY),
+    operation: num(r.OPERATION),
+    uom: r.PRIMARY_UOM_CODE ?? null,
+    plannerCode: r.PLANNER_CODE ?? null,
   })),
-  payload: { rows },   // BOM completo tal cual (el módulo BOM lo muestra en "BOM completo")
+  payload: { meta: msg.payload.meta ?? null, rows },   // BOM completo tal cual ("BOM completo" en el módulo)
 }
 return msg
 ```
 
 - **`lines` es obligatorio para el visor.** Sin `lines` el módulo BOM solo muestra el JSON y el visor queda vacío.
-- **`qtyExtended`:** el visor suma, por componente, `qtyExtended` (cantidad por pieza final) de todas sus
-  apariciones; si es `null` suma `qtyPer`, que en un BOM multinivel es por padre, no por pieza final. Entregar
-  `qtyExtended` si el ERP la calcula (o calcularla en el flujo multiplicando por la cadena de padres).
+- **Interpretación en EPS** (`interpretBom`; la consulta no se cambia y no trae la ruta de cada fila):
+  - Padre ↔ hijo por nivel: una fila de nivel L con `ASSEMBLY_ITEM = X` cuelga de las filas de nivel L−1 con
+    `COMPONENT_ITEM = X`.
+  - **No se baja** de artículos `PURCHASED ITEM` / `BUY ITEM` (estructura del proveedor o de costeo: llegan
+    terminados) ni de `LITERATURE` (renglones de relleno), ni de padres con cantidad 0 (p. ej. un kit de reparación de
+    referencia, cuyos hijos aparecen repetidos en niveles más profundos).
+  - Cantidad por pieza final = `QTY` × Σ cantidades por pieza final del padre en el nivel anterior.
+  - Los fantasmas (`PHANTOM ITEM`) no son material: sus hijos se consumen en la operación del padre.
+  - Probado con dos respuestas reales (una bobina: 9 filas → 6 materiales; una válvula solenoide: 108 filas →
+    59 consumidas, 44 materiales), guardadas como ejemplo en `docs/examples/` (fuera de git).
 - **Subflujo reutilizable:** dejar los pasos 2–4 en un subflujo `erp-bom` (entrada: orden; salida: filas o error). El
   flujo 4 (activar orden) lo reutiliza para guardar la copia del BOM con `local.start_work_order`.
 - Timeout del nodo mssql: 15 s (que el frontend, con 10 s, no espere de más: ajustar si el ERP es lento).
@@ -326,8 +336,8 @@ incluye `dispatch`). En los flujos: `${EPS_OPERATIONS_HOST}`.
 
 | # | Dónde | Qué hace |
 |---|---|---|
-| 15 | Supervisión | `GET /api/molds/inventory` (`master.v_mold_inventory`), `GET /api/molds/racks`, `GET /api/molds/:moldId/history` (`master.mold_history`), `POST /api/molds/:moldId/status` (`master.set_mold_status`), `GET /api/molds/:moldId/mount-notice` (`master.mold_mount_notice`) |
-| 16 | Prensa | Totalizador: el PLC da la señal de **ciclo completado** (on/off). En el flanco de subida: `totalizer = (flow.get('totalizer', 'persistent') ?? 0) + 1`, `flow.set('totalizer', totalizer, 'persistent')` y `SELECT local.record_cycle($1, $2, $3)` con `$3 = totalizer`. Al montar/desmontar (`/api/andon/mold/mount`, `/unmount`) pasar `p_plc_counter => flow.get('totalizer', 'persistent')` |
+| 15 | Supervisión y prensa | Prensa: `GET /api/andon/molds` (catálogo local `master.mold` para elegir al montar). Supervisión: `GET /api/molds/inventory` (`master.v_mold_inventory`), `GET /api/molds/racks`, `GET /api/molds/:moldId/history` (`master.mold_history`), `POST /api/molds/:moldId/status` (`master.set_mold_status`), `GET /api/molds/:moldId/mount-notice` (`master.mold_mount_notice`) |
+| 16 | Prensa | **Mold Counter** (totalizador): el PLC da la señal de **ciclo completado** (on/off). En el flanco de subida: `totalizer = (flow.get('totalizer', 'persistent') ?? 0) + 1`, `flow.set('totalizer', totalizer, 'persistent')` y `SELECT local.record_cycle($1, $2, $3)` con `$3 = totalizer`. Al montar/desmontar (`/api/andon/mold/mount`, `/unmount`) pasar `p_plc_counter => flow.get('totalizer', 'persistent')` |
 | 17 | Prensa | `GET /api/andon/mold/notice/:moldId`: pedir `GET http://${EPS_OPERATIONS_HOST}:1880/api/molds/:moldId/mount-notice` con tiempo de espera de 3 s; responder lo recibido (camelCase) o `null` si no responde o da 404 |
 
 El contexto `persistent` (archivo en `/data/context`, `settings.js`) sobrevive reinicios y lo respalda `backup.ps1`.

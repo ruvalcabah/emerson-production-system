@@ -9,7 +9,15 @@ export interface EpsErrorBody {
   error: { code: string, message: string }
 }
 
-/** Línea del BOM normalizada por Node-RED a partir de las columnas del ERP */
+/** Tipo de artículo del ERP (COMPONENT_ITEM_TYPE / ASSEMBLY_ITEM_TYPE), tal como llega */
+export type BomItemType = 'FINISHED GOOD' | 'MAKE ITEM' | 'PHANTOM ITEM' | 'PURCHASED ITEM' | 'BUY ITEM' | 'EXPENSE ITEM' | 'LITERATURE' | string
+
+/**
+ * Línea del BOM normalizada por Node-RED a partir de las columnas del ERP (consulta extendida, sin modificar):
+ * level ← LEVEL, parentItem ← ASSEMBLY_ITEM, parentType ← ASSEMBLY_ITEM_TYPE, componentItem ← COMPONENT_ITEM,
+ * itemType ← COMPONENT_ITEM_TYPE, description ← COMPONENT_DESCRIPTION, qtyPer ← QTY, operation ← OPERATION,
+ * uom ← PRIMARY_UOM_CODE, plannerCode ← PLANNER_CODE. La cantidad por pieza final la calcula EPS (utils/bom.ts).
+ */
 export interface BomLine {
   level: number
   parentItem: string | null
@@ -17,9 +25,14 @@ export interface BomLine {
   description?: string | null
   /** Cantidad por padre */
   qtyPer: number | null
-  /** Cantidad por pieza final, si el ERP la trae (si no, el visor usa qtyPer) */
+  /** Cantidad por pieza final: si el flujo no la manda, la calcula interpretBom */
   qtyExtended?: number | null
   uom?: string | null
+  parentType?: BomItemType | null
+  itemType?: BomItemType | null
+  /** Operación de la ruta donde se consume */
+  operation?: number | null
+  plannerCode?: string | null
 }
 
 /** GET /api/bom/{workOrder} */
@@ -112,6 +125,53 @@ export interface MoldStatus {
   cavities: MoldCavity[]
   cyclesSinceMount: number
   baseCycleCount: number
+  /** Totalizador de Node-RED al montar y el último registrado (null sin lectura) */
+  counterStart: number | null
+  counterNow: number | null
+  /** Conciliación: (actual − al montar) contra los ciclos registrados desde el montaje */
+  counterStatus: 'OK' | 'CYCLE_MISMATCH' | 'NO_COUNTER'
+}
+
+/** Código de scrap del procedimiento ICC-8.7-03 */
+export interface ScrapCode {
+  code: string
+  description: string
+  /** Categoría del procedimiento, p. ej. COILS:MOLDING, ADDITIONAL, SLEEVES */
+  category: string | null
+}
+
+/** GET /api/andon/scrap-codes (local.station_scrap_context): catálogo y datos de la línea de la estación */
+export interface ScrapContext {
+  /** null: la línea no tiene catálogo asignado (motivo libre) */
+  catalog: string | null
+  /** Código de área de Oracle: CO, EN, AMT… */
+  areaCode: string | null
+  lineLetter: string | null
+  lineId: string | null
+  /** Categorías que se ofrecen primero según la operación */
+  categories: string[]
+  /** Operación de Oracle para la baja (Coils: 30 / 200) */
+  oracleOperation: number | null
+  codes: ScrapCode[]
+}
+
+/** POST /api/andon/scrap */
+export interface ScrapInput {
+  qty: number
+  eventId: string
+  scrapCode?: string
+  cardFolio?: string
+  causeCode?: string
+  /** Motivo libre si la línea no tiene catálogo */
+  reasonCode?: string
+  note?: string
+}
+
+/** GET /api/andon/molds: catálogo de moldes de la planta para montar */
+export interface MoldCatalogItem {
+  moldId: string
+  description: string | null
+  cavityCount: number
 }
 
 /** Respuesta de las escrituras */

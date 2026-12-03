@@ -181,6 +181,8 @@ O, en la PC de desarrollo, descomentar `COMPOSE_FILE=compose.yaml;compose.dev.ya
   Windows es solo para VS Code. Al cambiar `package.json` basta con reiniciar el contenedor.
 - **Página nueva (carpeta nueva en `app/pages/`):** reiniciar `nuxt-app`. La detección de cambios por sondeo (código en
   OneDrive) a veces no ve carpetas nuevas y la ruta no se registra: el navegador muestra 404 aunque el archivo exista.
+- **Textos nuevos en `i18n/locales/*.json`:** si la interfaz muestra la clave en lugar del texto (`andon.xxx`), reiniciar
+  `nuxt-app`: el módulo de i18n conserva los diccionarios compilados.
 - Tras reiniciar, el servidor tarda ~2 min en quedar listo (compila Nitro) y la primera visita a cada página unos
   segundos (Vite la compila en frío). No usar variables SASS de Vuetify (`styles.configFile`): compilan el SASS de
   cada componente y la primera carga pasaba de varios minutos; los ajustes van con variables CSS `--v-*`.
