@@ -1,6 +1,6 @@
 # 05 · Mold Inventory Control — andon de moldes (PROPUESTA — no implementar hasta aprobación)
 
-Revisión 2 del 2026-12-02, con las respuestas del usuario a la revisión 1 (§8).
+Revisión 3 del 2026-12-02, con las respuestas del usuario a la revisión 1 (§8) y la aclaración del totalizador.
 
 Módulo **`mold-inventory`** (*Mold Inventory Control*) en la estación de supervisión de Coils/Operations
 (`COILS-OPERATIONS-SUPERVISION-1`, operación `supervision`), la misma donde corre Production Scheduling.
@@ -15,6 +15,7 @@ estatus, alertas de mantenimiento y los movimientos de inventario (almacén, man
 |---|---|
 | `master.mold` (cavidades, `base_cycle_count`, `attrs`) y `master.mold_part` | Racks y posiciones, estatus del molde, intervalo de mantenimiento |
 | En cada prensa: montaje/desmontaje (`event.mold_mount`), cavidades (`event.mold_cavity`), ciclos del PLC (`event.mold_cycle`, contador oficial = filas, `docs/02`) | Que el acumulado de cada molde **llegue a Supervisión**: hoy solo vive en la base de cada prensa |
+| Node-RED guarda su contexto solo en memoria | Un totalizador que sobreviva reinicios de Node-RED |
 | `local.v_mold_status`: ciclos **en esa prensa** desde el montaje | Ciclos **totales** del molde (se mueve entre prensas), desde el último mantenimiento, y su conciliación con el totalizador del PLC |
 | Cavidades desactivadas guardadas por prensa | Aviso al montar: qué cavidades venían desactivadas de otra prensa |
 
@@ -23,7 +24,7 @@ estatus, alertas de mantenimiento y los movimientos de inventario (almacén, man
 ```mermaid
 flowchart LR
   subgraph P["Prensas (cada PC)"]
-    M["Montar / desmontar (con totalizador del PLC)"]
+    M["Montar / desmontar (con el totalizador de Node-RED)"]
     C["Acumulado del molde cada 60 s"]
   end
   subgraph SUP["Supervisión (central temporal)"]
@@ -38,18 +39,23 @@ flowchart LR
   SUP -- "al montar: cavidades desactivadas en otra prensa (aviso)" --> P
 ```
 
-1. **Ciclos por acumulado** (respuesta 7): la prensa no sube cada ciclo. Sube:
-   - al **montar** y **desmontar**, la lectura del **totalizador del PLC** (nueva columna `plc_counter` en
-     `event.mold_mount`);
-   - cada 60 s, un **acumulado** del molde montado: totalizador actual y ciclos contados por EPS desde el montaje.
-2. **Conciliación**: en cada montaje, *totalizador final − totalizador inicial* debe coincidir con los ciclos
-   contados por EPS en la prensa. Si no coinciden, el montaje queda marcado (`CYCLE_MISMATCH`) para revisión.
-   Los ciclos oficiales siguen siendo los contados por EPS (`docs/02`).
-3. **Ciclos totales** del molde = `base_cycle_count` + ciclos de todos sus montajes (los abiertos, con el último
+1. **Señal y totalizador**: el PLC solo da la señal de **ciclo completado** (on/off). Node-RED la detecta (flanco
+   de subida), suma 1 a su **totalizador** de la prensa y llama `local.record_cycle` con ese valor en `p_plc_counter`
+   (la columna ya existe en `event.mold_cycle`; se documenta como "totalizador de Node-RED").
+   El totalizador vive en el contexto **persistente** de Node-RED (`contextStorage` en archivo, `settings.js`):
+   sobrevive reinicios y se respalda con `backup.ps1`.
+2. **Ciclos por acumulado** (respuesta 7): la prensa no sube cada ciclo. Sube:
+   - al **montar** y **desmontar**, el valor del totalizador (columna nueva `plc_counter` en `event.mold_mount`);
+   - cada 60 s, un **acumulado** del molde montado: totalizador actual y ciclos registrados por EPS desde el montaje.
+3. **Conciliación**: en cada montaje, *totalizador al desmontar − totalizador al montar* debe coincidir con los ciclos
+   registrados en la base de la prensa. Una diferencia indica ciclos que Node-RED contó pero no pudo guardar (base
+   caída) o un reinicio del totalizador; el montaje queda marcado (`CYCLE_MISMATCH`) para revisión. Los ciclos
+   oficiales siguen siendo los registrados por EPS (`docs/02`).
+4. **Ciclos totales** del molde = `base_cycle_count` + ciclos de todos sus montajes (los abiertos, con el último
    acumulado recibido).
-4. **Movimientos de inventario** (respuesta 3): desde el mismo módulo: mandar a rack (posición), a mantenimiento o
+5. **Movimientos de inventario** (respuesta 3): desde el mismo módulo: mandar a rack (posición), a mantenimiento o
    reparación, regresar a servicio (con tipo de mantenimiento y si reinicia el contador) y dar de baja.
-5. **Cavidades** (respuesta 5): al montar, la prensa consulta a Supervisión qué cavidades venían desactivadas (con
+6. **Cavidades** (respuesta 5): al montar, la prensa consulta a Supervisión qué cavidades venían desactivadas (con
    motivo, prensa y fecha) y lo muestra como **aviso**; el operador decide cuáles desactivar. Sin respuesta de
    Supervisión, monta igual sin aviso.
 
@@ -91,7 +97,7 @@ ALTER TABLE master.mold
 **Prensas** (eventos que suben a Supervisión):
 
 ```sql
-ALTER TABLE event.mold_mount ADD COLUMN plc_counter bigint;   -- totalizador del PLC al montar / desmontar
+ALTER TABLE event.mold_mount ADD COLUMN plc_counter bigint;   -- totalizador de Node-RED al montar / desmontar
 
 -- Acumulado del molde montado (Node-RED cada 60 s con el sondeo de Dispatch)
 CREATE TABLE event.mold_counter (
@@ -102,7 +108,7 @@ CREATE TABLE event.mold_counter (
   hostname         text NOT NULL,
   mold_id          text NOT NULL,
   mounted_at       timestamptz NOT NULL,           -- identifica el montaje
-  plc_counter      bigint,                         -- totalizador actual
+  plc_counter      bigint,                         -- totalizador de Node-RED actual
   cycles_counted   bigint NOT NULL,                -- ciclos contados por EPS desde el montaje
   PRIMARY KEY (event_id, ts)
 );
@@ -136,7 +142,7 @@ Vistas:
 
 | Vista | Qué da |
 |---|---|
-| `master.v_mold_runs` | Un renglón por montaje: prensa, inicio/fin, totalizador inicial/final, ciclos contados, conciliación |
+| `master.v_mold_runs` | Un renglón por montaje: prensa, inicio/fin, totalizador al montar/desmontar, ciclos registrados, conciliación |
 | `master.v_mold_inventory` | Un renglón por molde: estatus, prensa o rack/nivel/posición, ciclos totales y desde el último mantenimiento, alerta, cavidades activas, última actividad, montajes con `CYCLE_MISMATCH` |
 
 Funciones: `master.set_mold_status(...)` (un movimiento = una transacción; valida que la posición del rack exista y
@@ -153,8 +159,8 @@ esté libre), `master.mold_cavity_notice(mold_id)` (lo que consulta la prensa al
   activas.
 - **Detalle del molde** (panel lateral): montajes (con su conciliación), mantenimientos, cavidades, ciclos por día;
   acciones de inventario.
-- **En la prensa** (Andon): aviso de cavidades al montar (el operador elige cuáles desactivar) y lectura del
-  totalizador al montar/desmontar (la toma Node-RED del PLC; si no hay PLC, el operador la captura).
+- **En la prensa** (Andon): aviso de cavidades al montar (el operador elige cuáles desactivar). El totalizador lo
+  pone Node-RED al montar/desmontar; el operador no captura nada.
 
 ## 6. Comunicación (además de la de `docs/04` §5)
 
@@ -167,7 +173,7 @@ esté libre), `master.mold_cavity_notice(mold_id)` (lo que consulta la prensa al
 
 1. Lista de moldes: número, cavidades, ciclos previos a EPS, intervalo de mantenimiento, lugar habitual.
 2. Racks: cuántos, niveles y posiciones de cada uno, y su acomodo en el almacén (un croquis basta).
-3. Lectura del totalizador del PLC: en qué PLC/registro está (para el flujo de Node-RED).
+3. Señal de ciclo completado: en qué PLC y dirección está, por prensa (para el flujo de Node-RED).
 
 ## 8. Revisión 1: preguntas y respuestas
 
@@ -180,12 +186,14 @@ esté libre), `master.mold_cavity_notice(mold_id)` (lo que consulta la prensa al
 | 4 | Ubicación | Vista gráfica 2D o 3D de los racks con los moldes |
 | 5 | Cavidades entre prensas | Llegan como aviso al montar; el operador decide si las desactiva |
 | 6 | Lista de moldes | La da el usuario más adelante |
-| 7 | Ciclos | Acumulado sobre el totalizador; la diferencia inicio–fin debe coincidir con los ciclos de la prensa |
+| 7 | Ciclos | Acumulado sobre el totalizador; la diferencia inicio–fin debe coincidir con los ciclos de la prensa. Aclaración: el PLC da una señal de ciclo completado (on/off) y Node-RED lleva el totalizador |
 
 ## 9. Preguntas para aprobar
 
-1. **Totalizador que se reinicia:** si el contador del PLC se reinicia o da la vuelta durante un montaje, la
-   diferencia sale negativa. Propuesta: marcar el montaje como `CYCLE_MISMATCH` y que el usuario lo revise. ¿Pasa en
-   la práctica?
-2. **Arrastrar en el plano de racks** para mover un molde de posición: ¿sí, o los movimientos solo desde el
-   detalle (con confirmación)?
+1. **Mover un molde de posición en el plano de racks.** Dos formas posibles:
+   - **a) Arrastrar:** en el plano se toma el molde de su posición (p. ej. rack R01, nivel 2, posición 3) y se suelta en
+     otra posición libre; al soltar se pide confirmación y queda registrado el movimiento.
+   - **b) Desde el detalle:** se hace clic en el molde, se abre su panel y ahí se elige "Mover a…" con listas de rack,
+     nivel y posición.
+
+   Propuesta: las dos (arrastrar para lo rápido; el detalle para quien no use mouse o pantalla táctil). ¿O solo una?
