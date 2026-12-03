@@ -41,3 +41,6 @@ services/nuxt-app/node_modules/
 services/nuxt-app/.nuxt/
 services/nuxt-app/.output/
 services/nuxt-app/.data/
+
+# Referencias del ERP (datos internos): se cargan cifradas en secrets/catalog.sql.enc
+docs/Planner Codes.xlsx

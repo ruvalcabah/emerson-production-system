@@ -55,7 +55,7 @@ export default defineNuxtPlugin({
       themes: {
         light: {
           dark: false,
-          colors: { ...brand, background: '#F0F2F5', surface: '#FFFFFF' },
+          colors: { ...brand, background: '#F0F2F5', surface: '#FFFFFF', 'surface-overlay': '#FFFFFF' },
         },
         dark: {
           dark: true,
@@ -70,6 +70,8 @@ export default defineNuxtPlugin({
             'on-footer': '#FFFFFF',
             background: '#121212',
             surface: '#1E1E1E',
+            // Diálogos, menús y paneles flotantes: más claros que las tarjetas para despegarse del fondo
+            'surface-overlay': '#2A2E34',
           },
         },
       },

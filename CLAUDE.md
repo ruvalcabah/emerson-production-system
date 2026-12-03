@@ -131,4 +131,6 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
   up/down verificados), flujos 15–17 en `docs/03` §7, contexto `persistent` de Node-RED (totalizador de ciclos) en
   `settings.js` y respaldado por `backup.ps1`/`restore.ps1`. Pendientes del usuario: moldes, racks, señal de ciclo por
   prensa y volver a cifrar `secrets/catalog.sql` (estación de supervisión).
+- 2026-12-03: planner codes reales del ERP (988, organización MC1) en el catálogo cifrado; migración 013: planner code →
+  área (+ descripción), línea opcional (75 asignadas por nombre exacto). `docs/Planner Codes.xlsx` no se versiona.
 - Fase 3 (runbook): completar las páginas *pendiente* de `services/nuxt-app/content/2.runbook/`.

@@ -117,6 +117,42 @@ body {
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
+// ─── Superficies flotantes ──────────────────────────────────────────────────
+// Diálogos, menús, listas desplegables y paneles laterales temporales usan surface-overlay (plugins/vuetify.ts):
+// en tema oscuro son más claros que las tarjetas y llevan borde, para que no se confundan con el fondo.
+.v-overlay__content > .v-card,
+.v-overlay__content > .v-list,
+.v-overlay__content > .v-sheet,
+.v-overlay__content > form > .v-card,
+.v-navigation-drawer--temporary {
+  background: rgb(var(--v-theme-surface-overlay));
+}
+
+.v-theme--dark {
+  .v-overlay__content > .v-card,
+  .v-overlay__content > .v-list,
+  .v-overlay__content > .v-sheet {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+  }
+
+  &.v-navigation-drawer--temporary {
+    border-inline-start: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  // Fondo detrás del diálogo más oscuro
+  &.v-dialog > .v-overlay__scrim,
+  &.v-navigation-drawer__scrim {
+    opacity: 0.6;
+  }
+}
+
+// SweetAlert2 en tema oscuro: mismo tono que los diálogos
+.swal2-theme-dark .swal2-popup,
+.swal2-popup.swal2-theme-dark {
+  background: #2A2E34;
+}
+
 // SweetAlert2 por encima de los diálogos y overlays de Vuetify (z-index ~2400): si no, el aviso queda detrás
 // del diálogo abierto y la pantalla parece colgada.
 .swal2-container {

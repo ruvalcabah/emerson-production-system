@@ -66,8 +66,8 @@ if ($result.Code -ne 0) {
     Stop-WithError "La carga del catálogo falló (código $($result.Code)); no se aplicó ningún cambio."
 }
 
-$countSql = "SELECT concat_ws(' ', (SELECT count(*) FROM master.area), (SELECT count(*) FROM master.line), (SELECT count(*) FROM master.cell), (SELECT count(*) FROM master.operation), (SELECT count(*) FROM master.line_operation), (SELECT count(*) FROM master.station), (SELECT count(*) FROM master.mold), (SELECT count(*) FROM master.shift_template));"
+$countSql = "SELECT concat_ws(' ', (SELECT count(*) FROM master.area), (SELECT count(*) FROM master.line), (SELECT count(*) FROM master.cell), (SELECT count(*) FROM master.operation), (SELECT count(*) FROM master.line_operation), (SELECT count(*) FROM master.station), (SELECT count(*) FROM master.mold), (SELECT count(*) FROM master.shift_template), (SELECT count(*) FROM master.planner_code), (SELECT count(*) FROM master.planner_code WHERE line_id IS NOT NULL));"
 $count = Invoke-Psql $countSql '-At'
 if ($count.Code -ne 0) { Stop-WithError "No se pudo contar el catálogo: $($count.Output -join ' ')" }
 $c = ($count.Output -join '').Trim() -split ' '
-Write-Ok "Catálogo cargado: áreas $($c[0]), líneas $($c[1]), celdas $($c[2]), operaciones $($c[3]), línea-operación $($c[4]), estaciones $($c[5]), moldes $($c[6]), turnos $($c[7])"
+Write-Ok "Catálogo cargado: áreas $($c[0]), líneas $($c[1]), celdas $($c[2]), operaciones $($c[3]), línea-operación $($c[4]), estaciones $($c[5]), moldes $($c[6]), turnos $($c[7]), planner codes $($c[8]) ($($c[9]) con línea)"

@@ -272,7 +272,7 @@ Operations hace de central temporal.
 | # | Supuesto | Respuesta |
 |---|---|---|
 | 1 | Campos de la consulta del ERP | Por ahora `{ workOrder, partNumber, plannerCode, qtyOrdered, qtyOpen, dueDate }`; el usuario da los reales después |
-| 2 | Planner codes por línea | La lista llega después; mientras, datos de ejemplo (mockup) |
+| 2 | Planner codes por línea | Recibidos el 2026-12-03 (`docs/Planner Codes.xlsx`, fuera de git; cargados en el catálogo cifrado). Cada código tiene **área** (asignada por el usuario) y descripción de familia; la línea es opcional (migración 013) |
 | 3 | Reportado vs. contado | Se guardan ambos, sin bloquear, con **aviso de discrepancia** |
 | 4 | Órdenes sin terminar en el día | Hay estatus generales (vencida, a tiempo, programada, liberada…); lo no terminado pasa a urgente al día siguiente, visible para continuarlo o reajustarlo; el algoritmo de reajuste se define después |
 
@@ -287,7 +287,7 @@ Operations hace de central temporal.
 ## 10. Pendientes del usuario (no bloquean el arranque)
 
 1. Campos reales de la consulta del ERP (§8.1).
-2. Lista de planner codes por línea (§8.2).
+2. Línea de los planner codes que aún no la tienen (§8.2): hoy 75 de 988 por coincidencia exacta de la descripción con el nombre de la línea; ACTUATORS, AM y FABRICATION no son áreas del catálogo.
 3. Estación de empaque final de cada línea (para `final_operation`).
 4. Algoritmo de reajuste por reglas (§3, arrastre).
 5. Nombre de PC de cada estación en el catálogo (para los avisos).
