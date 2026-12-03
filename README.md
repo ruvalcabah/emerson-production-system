@@ -139,7 +139,7 @@ lo más sencillo posible y no duplicar lo que ya resuelve el ERP.
 |---|---|---|---|---|
 | **Administración** | Altas y cambios de turnos, líneas, celdas, estaciones y moldes desde la app | Catálogo, sesión de admin | Media | Turnos desde *Coils/Operations/Shifts Management*: base fija + extensiones por tiempo extra |
 | **Moldes** | Catálogo de dados (cavidades, partes que corren, características) | Catálogo | Baja–media | Las partes por molde requieren un análisis del item master |
-| **Andon de moldes** | Inventario de dados, ciclos acumulados, estación donde están montados y estatus | Moldes, base central | Media | Propuesta en revisión (`docs/05`); *Coils/Operations/Mold Inventory Control* |
+| **Andon de moldes** | Inventario de dados, ciclos acumulados, estación donde están montados y estatus | Moldes, base central | Media | Propuesta en revisión (`docs/05`): módulo *Mold Inventory Control* de la estación de supervisión de Coils/Operations |
 | **Paros y causas** | Registrar paros con motivo de catálogo; disponibilidad | Andon, turnos | Baja | Siguiente paso natural de Andon |
 | **Estados de la estación** | Línea de tiempo real (produciendo, espera, paro, cambio de modelo) | Andon, PLC | Media | Hoy el dashboard muestra datos de ejemplo |
 | **OEE / KPIs** | Disponibilidad, desempeño y calidad por turno, estación y línea | Paros, producción, tiempo de ciclo estándar | Media | |
@@ -169,6 +169,6 @@ terceros) convive con EPS; no se integra ni se reemplaza.
 - [docs/02-db-schema-proposal.md](docs/02-db-schema-proposal.md) — esquema de base de datos (Fase 2)
 - [docs/03-node-red-flows.md](docs/03-node-red-flows.md) — especificación de los flujos de Node-RED
 - [docs/04-production-dispatch-proposal.md](docs/04-production-dispatch-proposal.md) — Production Scheduling / Dispatch (aprobada)
-- [docs/05-mold-andon-proposal.md](docs/05-mold-andon-proposal.md) — Andon de moldes (propuesta)
+- [docs/05-mold-andon-proposal.md](docs/05-mold-andon-proposal.md) — Mold Inventory Control / andon de moldes (propuesta)
 - [docs/versions.md](docs/versions.md) — versiones de imágenes y nodos
 - `services/*/README.md` — detalle por servicio

@@ -59,7 +59,9 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
 - `docs/02-db-schema-proposal.md` — esquema de Fase 2 (aprobado el 2026-12-01).
 - `docs/03-node-red-flows.md` — especificación de los flujos de Node-RED (el usuario los construye).
 - `docs/04-production-dispatch-proposal.md` — Production Scheduling / Dispatch (aprobada el 2026-12-02).
-- `docs/05-mold-andon-proposal.md` — Andon de moldes (propuesta pendiente de aprobación).
+- `docs/05-mold-andon-proposal.md` — Mold Inventory Control / andon de moldes (propuesta pendiente de aprobación).
+- Coils/Operations: una estación de supervisión (`COILS-OPERATIONS-SUPERVISION-1`, operación `supervision`) con los
+  módulos Scheduling, Mold Inventory Control y Shifts Management (no son operaciones).
 
 ## Entorno de destino
 - Desarrollo: solo en la carpeta del repo donde se abrió la sesión. No crear copias en otras rutas.

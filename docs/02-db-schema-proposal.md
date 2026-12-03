@@ -95,7 +95,7 @@ CREATE TABLE master.cell (
 
 -- Operación = tipo de estación; define flujos (flows-<operation_id>.json) y pantalla de captura
 CREATE TABLE master.operation (
-  operation_id   text PRIMARY KEY,              -- 'molding-press', 'mold-inventory-control', 'shifts-management'
+  operation_id   text PRIMARY KEY,              -- 'molding-press', 'supervision'
   name           text NOT NULL,
   operation_type text NOT NULL CHECK (operation_type IN ('PRODUCTION','SUPPORT')),
   modules        text[] NOT NULL DEFAULT '{}',  -- módulos por defecto (EPS_MODULES los puede acotar)
@@ -287,8 +287,9 @@ con `scripts/load-catalog.ps1`. No es migración: los datos cambian, la estructu
 Contenido inicial (2026-12-02), generado desde `docs/Operations Mapping.xlsx` (evolucionará):
 - 3 áreas (`VALVE-ASSEMBLY`, `TESCOM`, `COILS`), 23 líneas (`<ÁREA>-<LÍNEA>`, p. ej. `COILS-M6`), 34 celdas.
   Línea sin celdas en el Mapping ⇒ una celda `<LÍNEA>-GENERAL`.
-- 14 operaciones: 12 de producción del Mapping + 2 de soporte (`mold-inventory-control`, `shifts-management`) en la
-  línea `COILS-OPERATIONS`. `master.line_operation` (migración 006) guarda qué operaciones tiene cada línea y su orden.
+- 13 operaciones: 12 de producción del Mapping + `supervision` (soporte) en la línea `COILS-OPERATIONS`, estación
+  `COILS-OPERATIONS-SUPERVISION-1`. *Production Scheduling*, *Mold Inventory Control* y *Shifts Management* son
+  módulos de esa estación, no operaciones (corrección del 2026-12-02). `master.line_operation` (migración 006) guarda qué operaciones tiene cada línea y su orden.
 - Estaciones: `station_id` = `EPS_STATION` = `<LÍNEA>-<OPERACIÓN>-<N>` (p. ej. `COILS-M6-MOLDING-PRESS-1`); `name` es el
   texto para mostrar. Los nombres de línea son los del Mapping (`M6`, no `RH-II M6`).
 - **Pendientes:** demás estaciones, moldes y turnos base de Coils. Las partes por molde requieren un análisis del
