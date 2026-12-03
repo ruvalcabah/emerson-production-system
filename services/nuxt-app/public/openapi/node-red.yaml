@@ -191,6 +191,10 @@ paths:
         El flujo consulta el BOM en el ERP (subflujo `erp-bom`) y llama
         `local.start_work_order(..., p_bom => <objeto Bom completo: { workOrder, endItem, fetchedAt, lines, payload }>, p_bom_fetched_at)`.
         Si el ERP no responde, activa la orden sin BOM (`p_bom => null`) y responde `bomAvailable: false`.
+        También consulta en el ERP el **costo estándar del end item** (USD por pieza) y lo pasa en `p_std_cost`
+        (estima el valor del scrap y el aviso de 100 USD de ICC-8.7-03). Sin costo: `p_std_cost => null`. Si llega
+        después, o la orden se abrió desde Dispatch (`local.open_dispatch`), el flujo llama
+        `local.set_work_order_cost(p_station, p_hostname, p_work_order, p_std_cost)`.
       requestBody:
         required: true
         content:
@@ -356,6 +360,8 @@ paths:
         `local.record_scrap(p_station, p_hostname, p_qty, p_reason_code, p_note, p_event_id, p_ts, p_scrap_code,
         p_cause_code, p_card_folio)`. Con `scrapCode` se valida contra el catálogo de la línea y, con folio, la base arma
         la referencia de Oracle (`<área><folio>-<código>-<línea>`), que se responde en `oracleReference`.
+        La base agrega sola la orden, el número de parte, el molde, el Mold Counter, los ciclos del molde desde el
+        montaje y el costo estándar; responde `scrapValue` (qty × costo) y `qualityReview` (valor ≥ 100 USD).
         El frontend puede mandar `eventId` (uuid generado en el navegador) para que un reintento no duplique.
       requestBody:
         required: true
@@ -373,7 +379,18 @@ paths:
                 note: { type: string }
                 eventId: { type: string, format: uuid }
       responses:
-        '200': { $ref: '#/components/responses/EventOk' }
+        '200':
+          description: Scrap registrado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  eventId: { type: string, format: uuid }
+                  duplicate: { type: boolean }
+                  oracleReference: { type: [string, 'null'], example: CO926304-16-B }
+                  scrapValue: { type: [number, 'null'], description: qty × costo estándar del end item (USD) }
+                  qualityReview: { type: boolean, description: 'Valor ≥ 100 USD: la captura en Oracle la decide el ingeniero de calidad' }
         '400': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
 
@@ -1043,6 +1060,8 @@ components:
         lineId: { type: [string, 'null'] }
         categories: { type: array, items: { type: string }, description: Categorías que se ofrecen primero }
         oracleOperation: { type: [integer, 'null'], description: 'Operación de Oracle para la baja (Coils: 30 / 200)' }
+        unitStdCost: { type: [number, 'null'], description: Costo estándar (USD por pieza) del end item de la orden activa }
+        qualityThreshold: { type: number, example: 100, description: 'ICC-8.7-03: desde este valor (USD) la captura en Oracle la decide el ingeniero de calidad' }
         codes:
           type: array
           items:

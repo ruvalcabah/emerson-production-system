@@ -393,7 +393,12 @@
     "copy": "Copy",
     "copied": "Copied",
     "scrapProcedureTip": "Codes from instruction ICC-8.7-03 for this station's area and line",
-    "scrapNoCatalog": "This station's line has no code catalog assigned"
+    "scrapNoCatalog": "This station's line has no code catalog assigned",
+    "scrapAutoTip": "The system records the scrap with the work order, part number, mold, Mold Counter and mold cycles; they are not typed in",
+    "scrapMold": "mold {mold}",
+    "scrapCounter": "Mold Counter {n}",
+    "scrapValue": "Estimated value: {value} (end item standard cost)",
+    "scrapQualityReview": "{value} ≥ {threshold}: the quality engineer decides the Oracle entry (ICC-8.7-03)."
   },
   "pokayoke": {
     "subtitle": "Material verification by scanning",

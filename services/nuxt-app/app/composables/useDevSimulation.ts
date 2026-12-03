@@ -212,6 +212,8 @@ export function useDevSimulation() {
     getScrapContext: (): Promise<ScrapContext> => delay({
       catalog: 'COILS', areaCode: 'CO', lineLetter: 'B', lineId: devStation.productionLine || null,
       categories: ['COILS:MOLDING', 'ADDITIONAL'], oracleOperation: 200,
+      // Costo estándar de ejemplo del end item (el real lo consulta Node-RED en el ERP al activar la orden)
+      unitStdCost: state.workOrder ? 12.5 : null, qualityThreshold: 100,
       // Ejemplo reducido (los reales vienen de master.scrap_code)
       codes: [
         { code: '8', description: 'Cable dañado', category: 'COILS:MOLDING' },
@@ -234,7 +236,8 @@ export function useDevSimulation() {
       state.woScrap += body.qty
       state.shiftScrap += body.qty
       const oracleReference = body.scrapCode && body.cardFolio ? `CO${body.cardFolio}-${body.scrapCode}-B` : null
-      return delay({ eventId: newEventId(), oracleReference })
+      const scrapValue = Math.round(body.qty * 12.5 * 100) / 100
+      return delay<ScrapResult>({ eventId: newEventId(), oracleReference, scrapValue, qualityReview: scrapValue >= 100 })
     },
   }
 }

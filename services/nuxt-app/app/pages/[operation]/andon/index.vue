@@ -40,7 +40,15 @@ const live = computed(() => ({
         />
       </v-col>
       <v-col cols="12" lg="4">
-        <AndonScrapCard :disabled="!overview?.workOrder" :busy="busy" :context="scrapContext" :on-record="andon.recordScrap" />
+        <AndonScrapCard
+          :disabled="!overview?.workOrder"
+          :busy="busy"
+          :context="scrapContext"
+          :work-order="overview?.workOrder ?? null"
+          :part-number="overview?.partNumber ?? null"
+          :mold="mold"
+          :on-record="andon.recordScrap"
+        />
       </v-col>
       <v-col cols="12" lg="5">
         <AndonBomCard :work-order="overview?.workOrder ?? null" />

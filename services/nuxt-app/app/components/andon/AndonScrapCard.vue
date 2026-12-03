@@ -4,6 +4,9 @@
      - Tarjeta azul: folio y código de causa; con folio y código se arma la referencia de Oracle
        (<área><folio>-<código>-<línea>) para copiarla al capturar.
      - Sin catálogo asignado a la línea: motivo libre (como antes).
+     - Orden, número de parte, molde, Mold Counter y ciclos los pone el sistema (no se capturan); se muestran para que el
+       operador sepa con qué queda registrado. Con el costo estándar del end item se estima el valor: desde el umbral
+       del procedimiento (100 USD) la captura en Oracle la decide el ingeniero de calidad (EPS no bloquea el registro).
      El eventId se conserva hasta que el registro se confirma: un reintento no duplica el scrap. -->
 <script setup lang="ts">
 import { useClipboard } from '@vueuse/core'
@@ -13,7 +16,10 @@ const props = defineProps<{
   busy: boolean
   /** Contexto de scrap de la estación (null: aún no responde o sin catálogo) */
   context: ScrapContext | null
-  onRecord: (body: ScrapInput) => Promise<{ error: EpsError | null, oracleReference: string | null }>
+  workOrder: string | null
+  partNumber: string | null
+  mold: MoldStatus | null
+  onRecord: (body: ScrapInput) => Promise<{ error: EpsError | null, result: ScrapResult | null }>
 }>()
 
 const { t, te } = useI18n()
@@ -29,6 +35,15 @@ const note = ref('')
 let pendingEventId: string | null = null
 const error = ref<EpsError | null>(null)
 const lastReference = ref<string | null>(null)
+/** Último registro que requiere al ingeniero de calidad (valor ≥ umbral) */
+const lastReview = ref<number | null>(null)
+
+// Montos en USD como en el ERP ($1,234.50); números con el formato del navegador, igual que la tarjeta del molde
+const usd = (value: number) => `${value.toLocaleString('en-US', { style: 'currency', currency: 'USD' })} USD`
+const estimate = computed(() => (props.context?.unitStdCost != null && qty.value >= 1
+  ? Math.round(qty.value * props.context.unitStdCost * 100) / 100
+  : null))
+const overThreshold = computed(() => estimate.value != null && estimate.value >= (props.context?.qualityThreshold ?? 100))
 
 const hasCatalog = computed(() => Boolean(props.context?.catalog && props.context.codes.length))
 const categoryLabel = (key: string) => (te(`andon.scrapCategory.${key.replace(':', '_')}`) ? t(`andon.scrapCategory.${key.replace(':', '_')}`) : key)
@@ -82,7 +97,8 @@ async function submit() {
   })
   error.value = result.error
   if (!result.error) {
-    lastReference.value = result.oracleReference ?? reference.value
+    lastReference.value = result.result?.oracleReference ?? reference.value
+    lastReview.value = result.result?.qualityReview ? result.result.scrapValue : null
     pendingEventId = null
     qty.value = 1
     code.value = null
@@ -108,6 +124,14 @@ async function submit() {
 
     <v-card-text class="pt-0">
       <v-alert v-if="disabled" type="info" variant="tonal" class="mb-3" :text="t('andon.requiresOrder')" />
+      <!-- Lo que el sistema agrega al registro -->
+      <div v-else v-tooltip:top="t('andon.scrapAutoTip')" class="scrap__auto mb-3">
+        <v-icon icon="mdi-link-variant" size="14" />
+        <span>{{ workOrder }}</span>
+        <span v-if="partNumber">· {{ partNumber }}</span>
+        <span v-if="mold">· {{ t('andon.scrapMold', { mold: mold.moldId }) }}</span>
+        <span v-if="mold?.counterNow != null">· {{ t('andon.scrapCounter', { n: mold.counterNow.toLocaleString() }) }}</span>
+      </div>
       <v-form :disabled="disabled" class="d-flex flex-column ga-3" @submit.prevent="submit">
         <!-- Cantidad -->
         <div class="scrap__qty">
@@ -160,6 +184,19 @@ async function submit() {
           />
         </div>
 
+        <!-- Valor estimado con el costo estándar del end item; aviso del procedimiento -->
+        <v-alert
+          v-if="overThreshold || lastReview != null"
+          type="warning"
+          variant="tonal"
+          density="compact"
+          icon="mdi-account-hard-hat-outline"
+          :text="t('andon.scrapQualityReview', { value: usd(overThreshold ? estimate! : lastReview!), threshold: usd(context?.qualityThreshold ?? 100) })"
+        />
+        <div v-else-if="estimate != null" class="text-body-small text-medium-emphasis">
+          {{ t('andon.scrapValue', { value: usd(estimate) }) }}
+        </div>
+
         <EpsErrorAlert v-if="error" :error="error" :hint="t('andon.retryHint')" />
         <v-btn type="submit" color="error" block prepend-icon="mdi-plus" :loading="busy" :disabled="!canSubmit">
           {{ t('andon.registerScrap') }}
@@ -170,6 +207,16 @@ async function submit() {
 </template>
 
 <style scoped>
+.scrap__auto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+  font-variant-numeric: tabular-nums;
+}
+
 .scrap__proc {
   font-family: 'IBM Plex Mono', Consolas, monospace;
 }

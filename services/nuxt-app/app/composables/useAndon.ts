@@ -13,11 +13,16 @@ export function useAndon() {
   const t = $i18n.t
 
   const overview = ref<StationOverview | null>(null)
-  /** Códigos de scrap de la estación (se cargan una vez; sin respuesta: motivo libre) */
+  /** Códigos de scrap de la estación y costo de la orden activa (sin respuesta: motivo libre) */
   const scrapContext = ref<ScrapContext | null>(null)
-  onMounted(() => api.getScrapContext().then((ctx) => { scrapContext.value = ctx }).catch(() => {}))
+  const loadScrapContext = () => api.getScrapContext().then((ctx) => { scrapContext.value = ctx }).catch(() => {})
+  onMounted(loadScrapContext)
   const mold = ref<MoldStatus | null>(null)
   const loadError = ref<EpsError | null>(null)
+  // El costo estándar es de la orden: se vuelve a pedir cuando cambia la orden activa
+  watch(() => overview.value?.workOrder, (next, prev) => {
+    if (next !== prev) loadScrapContext()
+  })
   const loading = ref(true)
   /** Acción en curso (deshabilita botones para evitar dobles registros) */
   const busy = ref(false)
@@ -93,11 +98,11 @@ export function useAndon() {
       run(() => api.setCavity(cavityNo, body), t(body.active ? 'andon.cavityOn' : 'andon.cavityOff', { n: cavityNo })),
     /** eventId: el mismo en un reintento para no duplicar. Devuelve la referencia de Oracle armada por la base */
     recordScrap: async (body: ScrapInput) => {
-      let oracleReference: string | null = null
+      let result: ScrapResult | null = null
       const error = await run(async () => {
-        oracleReference = (await api.recordScrap(body)).oracleReference ?? null
+        result = await api.recordScrap(body)
       }, t('andon.scrapSaved', { qty: body.qty }))
-      return { error, oracleReference }
+      return { error, result: result as ScrapResult | null }
     },
   }
 }

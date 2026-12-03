@@ -11,10 +11,10 @@ Claude Web), los importa y hace las pruebas funcionales. El contrato HTTP comple
 | 2 | Estado de la estación | `GET /api/station/overview` | Especificado |
 | 3 | Consulta de BOM | `GET /api/bom/:workOrder` | Especificado |
 | 3.1 | Visor de BOM | `GET`/`PUT /api/bom/watch/:endItem`, `GET /api/andon/bom` | Especificado |
-| 4 | Activar orden | `POST /api/andon/work-order/start` | Pendiente |
+| 4 | Activar orden | `POST /api/andon/work-order/start` (+ costo estándar del end item: `p_std_cost`, migración 016) | Pendiente |
 | 5 | Cerrar orden | `POST /api/andon/work-order/end` | Pendiente |
 | 6 | Molde y cavidades | `GET /api/andon/mold`, `POST …/mount`, `…/unmount`, `…/cavities/:n` | Pendiente |
-| 7 | Scrap | `GET /api/andon/scrap-codes`, `POST /api/andon/scrap` (códigos ICC-8.7-03, `docs/06`) | Pendiente |
+| 7 | Scrap | `GET /api/andon/scrap-codes`, `POST /api/andon/scrap` (códigos ICC-8.7-03, `docs/06`; la base agrega orden, parte, molde, Mold Counter, ciclos y valor) | Pendiente |
 | 8 | Publicador en vivo | WebSocket `/ws/andon` | Pendiente |
 | 9 | Ciclos del PLC | Lectura del PLC | Pendiente |
 | 10 | Datalogging | Lectura periódica | Pendiente |

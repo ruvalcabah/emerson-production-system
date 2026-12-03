@@ -62,6 +62,7 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
 - `docs/05-mold-andon-proposal.md` — Mold Inventory Control / andon de moldes (aprobada el 2026-12-02).
 - `docs/06-scrap-codes-proposal.md` — códigos de scrap según ICC-8.7-03 (catálogo y tarjeta de Andon implementados,
   migración 015; preguntas abiertas en §5).
+- `docs/07-mold-refurbishment.md` — moldes y refacciones del plan de refaccionamiento (migración 016, datos cifrados).
 - Coils/Operations: una estación de supervisión (`COILS-OPERATIONS-SUPERVISION-1`, operación `supervision`) con los
   módulos Scheduling, Mold Inventory Control y Shifts Management (no son operaciones).
 
@@ -139,4 +140,7 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
   padre/hijo por nivel, no bajar de comprados/documentos ni de padres en 0). Ejemplos reales en `docs/examples/`
   (fuera de git). Coils GL6 (98B/98BK) = COILS-M6. Andon: molde del catálogo al montar y estado del **Mold Counter**
   (nombre del totalizador en la interfaz; migración 014).
+- 2026-12-03: 28 moldes de Coils y 236 refacciones/consumibles del plan de refaccionamiento en el catálogo cifrado
+  (migración 016, `docs/07`). Scrap con datos automáticos (orden, parte, molde, Mold Counter, ciclos) y costo estándar
+  del end item (`p_std_cost` / `local.set_work_order_cost`); aviso ≥ 100 USD de ICC-8.7-03.
 - Fase 3 (runbook): completar las páginas *pendiente* de `services/nuxt-app/content/2.runbook/`.

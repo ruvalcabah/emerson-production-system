@@ -45,5 +45,6 @@ services/nuxt-app/.data/
 # Referencias del ERP (datos internos): se cargan cifradas en secrets/catalog.sql.enc
 docs/Planner Codes.xlsx
 docs/ICC-*.pdf
+docs/*Moldes*.xlsx
 # Respuestas reales del ERP usadas como ejemplo (números de parte, precios y volúmenes internos)
 docs/examples/

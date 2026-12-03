@@ -111,7 +111,7 @@ export function useEpsApi() {
       (simulated() ? sim!.setCavity(cavityNo, body) : post<EventOk>(`/api/andon/mold/cavities/${cavityNo}`, body)),
 
     recordScrap: (body: ScrapInput) =>
-      (simulated() ? sim!.recordScrap(body) : post<EventOk & { oracleReference: string | null }>('/api/andon/scrap', body)),
+      (simulated() ? sim!.recordScrap(body) : post<ScrapResult>('/api/andon/scrap', body)),
     /** Códigos de scrap (ICC-8.7-03) y datos de la línea de la estación */
     getScrapContext: () => (simulated() ? sim!.getScrapContext() : get<ScrapContext | null>('/api/andon/scrap-codes')),
 

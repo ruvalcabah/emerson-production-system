@@ -152,7 +152,23 @@ export interface ScrapContext {
   categories: string[]
   /** Operación de Oracle para la baja (Coils: 30 / 200) */
   oracleOperation: number | null
+  /** Costo estándar (USD por pieza) del end item de la orden activa; null sin orden o sin costo del ERP */
+  unitStdCost: number | null
+  /** ICC-8.7-03: desde este valor (USD) la captura en Oracle la decide el ingeniero de calidad */
+  qualityThreshold: number
   codes: ScrapCode[]
+}
+
+/** Respuesta de POST /api/andon/scrap */
+export interface ScrapResult {
+  eventId: string
+  duplicate?: boolean
+  workOrder?: string
+  oracleReference: string | null
+  /** qty × costo estándar (null sin costo) */
+  scrapValue: number | null
+  /** Valor ≥ umbral: la captura en Oracle la decide el ingeniero de calidad */
+  qualityReview: boolean
 }
 
 /** POST /api/andon/scrap */

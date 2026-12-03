@@ -393,7 +393,12 @@
     "copy": "Copiar",
     "copied": "Copiado",
     "scrapProcedureTip": "Códigos de la instrucción ICC-8.7-03 para el área y la línea de esta estación",
-    "scrapNoCatalog": "La línea de esta estación no tiene catálogo de códigos asignado"
+    "scrapNoCatalog": "La línea de esta estación no tiene catálogo de códigos asignado",
+    "scrapAutoTip": "El sistema registra el scrap con la orden, el número de parte, el molde, el Mold Counter y los ciclos del molde; no se capturan",
+    "scrapMold": "molde {mold}",
+    "scrapCounter": "Mold Counter {n}",
+    "scrapValue": "Valor estimado: {value} (costo estándar del end item)",
+    "scrapQualityReview": "{value} ≥ {threshold}: la captura en Oracle la decide el ingeniero de calidad (ICC-8.7-03)."
   },
   "pokayoke": {
     "subtitle": "Verificación de material por escaneo",

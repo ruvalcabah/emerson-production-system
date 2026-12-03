@@ -105,9 +105,12 @@ marcado como pendiente de folio.
 1. **Letras de línea:** ¿F (RHI) = RH1? ¿Qué letra usan FLEXY y ESP?
 2. **Código de causa:** la tarjeta lo pide pero el procedimiento no define su lista. Propuesta: texto libre opcional
    (como en la tarjeta) hasta que calidad lo defina. ¿De acuerdo?
-3. **Costo para el aviso de $100:** ¿la consulta del ERP puede traer el costo estándar del artículo? (el `LIST_PRICE`
-   del BOM no es costo).
+3. ~~Costo para el aviso de $100~~ **Resuelto (2026-12-03):** costo estándar del end item (padre). Node-RED lo consulta
+   al activar la orden (`p_std_cost`, o `local.set_work_order_cost` si llega después); el scrap guarda costo, valor y
+   `quality_review` (≥ 100 USD) y la tarjeta muestra el aviso (migración 016).
 4. **Unidad de merma y purga** (códigos 86 y 87): ¿se registran en piezas o en peso (lb)? Hoy el scrap de EPS es en
    piezas.
+6. **Datos automáticos (2026-12-03, implementado):** cada scrap guarda orden, número de parte, molde, Mold Counter y
+   ciclos del molde desde el montaje; los pone el sistema, no se capturan.
 5. **¿Quién captura en EPS?** Propuesta: el operador en la estación (como hoy el scrap por ciclo); la captura en Oracle
    sigue igual (líder o auditor), copiando la referencia que arma EPS.
