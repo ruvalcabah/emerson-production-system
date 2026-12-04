@@ -280,7 +280,6 @@ useSortableList(listEl, () => ({
             <span class="order-row__wo">{{ order.workOrder }}</span>
             <SchedulingPartChip :part-number="order.partNumber" class="order-row__pn" />
             <span class="order-row__flags">
-              <v-icon v-if="order.hold" v-tooltip:top="`${t('scheduling.onHold')}: ${holdTip(order.hold)}`" icon="mdi-pause-octagon-outline" color="error" size="15" />
               <v-icon
                 v-if="order.scheduledOn && !inPlan.has(order.workOrder)"
                 v-tooltip:top="t('scheduling.scheduledOn', { date: formatPlanDate(order.scheduledOn) })"
@@ -308,9 +307,11 @@ useSortableList(listEl, () => ({
           <span v-if="show('releasedAt')" v-tooltip:top="order.releasedAt ? `${t('scheduling.field.releasedAt')}: ${formatPlanDate(order.releasedAt)}` : t('scheduling.field.releasedAt')" class="order-row__date">
             {{ order.releasedAt ? shortDate(order.releasedAt) : '—' }}
           </span>
-          <SchedulingDueChip v-if="show('dueDate')" :due-date="order.dueDate" />
+          <SchedulingDueChip v-if="show('dueDate')" short :due-date="order.dueDate" />
           <div class="order-row__actions">
             <v-icon v-if="inPlan.has(order.workOrder)" v-tooltip:top="t('scheduling.alreadyInPlan')" icon="mdi-check-circle" color="success" size="18" class="order-row__state" />
+            <!-- En hold no se agrega: el indicador ocupa el lugar del + -->
+            <v-icon v-else-if="order.hold" v-tooltip:top="`${t('scheduling.onHold')}: ${holdTip(order.hold)}`" icon="mdi-pause-octagon-outline" color="error" size="16" class="order-row__state" />
             <v-btn
               v-else-if="canEdit && addable(order)"
               v-tooltip:top="t('scheduling.addToPlan')"

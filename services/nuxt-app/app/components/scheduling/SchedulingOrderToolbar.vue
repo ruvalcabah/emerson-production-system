@@ -30,7 +30,8 @@ const { t } = useI18n()
 
 const deliveries: DeliveryFilter[] = ['PAST_DUE', 'AT_RISK', 'ON_TIME', 'NONE']
 const filterCount = computed(() => activeFilterCount(state.value))
-const changed = computed(() => JSON.stringify({ ...state.value, search: '' }) !== JSON.stringify({ ...props.defaults, search: '' }))
+const norm = (v: OrderViewState) => JSON.stringify({ ...v, search: '', sortGroups: Boolean(v.sortGroups) })
+const changed = computed(() => norm(state.value) !== norm(props.defaults))
 
 const sortIcon: Record<ViewSortKey, string> = {
   sequence: 'mdi-format-list-numbered', dueDate: 'mdi-calendar-outline', releasedAt: 'mdi-calendar-import-outline',
@@ -60,7 +61,7 @@ function removeSort(key: ViewSortKey) {
 }
 const sortSummary = computed(() => state.value.sort
   .map(l => `${t(`scheduling.sortBy.${l.key}`)} ${l.key === 'sequence' ? '' : l.desc ? '↓' : '↑'}`.trim()).join(' › '))
-const sortChanged = computed(() => JSON.stringify(state.value.sort) !== JSON.stringify(props.defaults.sort))
+const sortChanged = computed(() => JSON.stringify(state.value.sort) !== JSON.stringify(props.defaults.sort) || Boolean(state.value.sortGroups) !== Boolean(props.defaults.sortGroups))
 
 // Rango de fechas (un solo campo con calendario de rango)
 const rangeOpen = ref(false)
@@ -281,7 +282,7 @@ const deliveryLabel = (d: DeliveryFilter) => t(d === 'NONE' ? 'scheduling.noDueD
           :class="{ 'view-bar__btn--on': sortChanged }"
         >
           {{ t('scheduling.arrange') }}
-          <span v-if="state.sort.length > 1" class="view-bar__count">{{ state.sort.length }}</span>
+          <span v-if="state.sort.length" class="view-bar__count">{{ state.sort.length }}</span>
         </v-btn>
       </template>
       <v-list min-width="250">
@@ -314,6 +315,20 @@ const deliveryLabel = (d: DeliveryFilter) => t(d === 'NONE' ? 'scheduling.noDueD
                 :aria-label="t('scheduling.removeSort')"
                 @click.stop="removeSort(key)"
               />
+            </div>
+          </template>
+        </v-list-item>
+        <v-divider class="my-1" />
+        <v-list-item
+          prepend-icon="mdi-format-list-group"
+          :title="t('scheduling.sortGroups')"
+          :disabled="!state.group.length || !state.sort.length || state.sort[0]?.key === 'sequence'"
+          @click="set({ sortGroups: !state.sortGroups })"
+        >
+          <template #append>
+            <div class="d-flex align-center ga-1">
+              <v-icon v-tooltip:top="t('scheduling.sortGroupsTip')" icon="mdi-information-outline" size="16" class="text-medium-emphasis" />
+              <v-switch :model-value="Boolean(state.sortGroups)" color="primary" density="compact" hide-details inset class="view-bar__switch" @click.stop="set({ sortGroups: !state.sortGroups })" />
             </div>
           </template>
         </v-list-item>
@@ -376,6 +391,14 @@ const deliveryLabel = (d: DeliveryFilter) => t(d === 'NONE' ? 'scheduling.noDueD
 
 .view-bar__btn--on {
   color: rgb(var(--v-theme-primary));
+}
+
+.view-bar__switch {
+  flex: 0 0 auto;
+}
+
+.view-bar__switch :deep(.v-selection-control) {
+  min-height: 24px;
 }
 
 .view-bar__count {

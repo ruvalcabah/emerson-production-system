@@ -469,7 +469,7 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
           >
             {{ released.get(order.workOrder)?.releasedAt ? shortDate(released.get(order.workOrder)!.releasedAt) : '—' }}
           </span>
-          <SchedulingDueChip v-if="show('dueDate')" :due-date="order.dueDate" :delivery="progressByWo.get(order.workOrder)?.delivery" />
+          <SchedulingDueChip v-if="show('dueDate')" short :due-date="order.dueDate" :delivery="progressByWo.get(order.workOrder)?.delivery" />
 
           <v-chip
             v-if="status !== 'DRAFT' && progressByWo.get(order.workOrder)"

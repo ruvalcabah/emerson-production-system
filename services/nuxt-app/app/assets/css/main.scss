@@ -392,9 +392,9 @@ body {
 .order-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   min-height: 40px;
-  padding: 4px 12px 4px calc(var(--depth, 0) * 16px);
+  padding: 4px 8px 4px calc(var(--depth, 0) * 16px);
   border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   background: rgb(var(--v-theme-surface));
 }
@@ -407,24 +407,29 @@ body {
 
 .order-row__line {
   display: flex;
-  // Base 0: la línea se encoge (parte con elipsis) en lugar de mandar las acciones a otro renglón
+  // Base 0: toma el espacio libre; nunca más angosta que orden + parte (no se enciman con la cantidad)
   flex: 1 1 0%;
   align-items: center;
-  gap: 12px;
-  min-width: 0;
+  gap: 10px;
+  min-width: min-content;
   font-size: 0.8125rem;
 }
 
 .order-row__wo {
-  flex: 0 0 104px;
+  flex: 0 0 auto;
+  min-width: 88px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .order-row__pn {
-  // El número de parte no se recorta; lo que sobra lo toma la línea
+  // El número de parte no se recorta; lo que sobra lo toma la línea. Si no cabe todo, la fila pasa a dos
+  // renglones (nunca se enciman las columnas)
   flex: 0 0 auto;
-  min-width: 96px;
+}
+
+.order-row__flags:empty {
+  display: none;
 }
 
 .order-row__flags {
@@ -454,7 +459,7 @@ body {
 
 .order-row__amount {
   flex: 0 0 auto;
-  min-width: 76px;
+  min-width: 64px;
   text-align: end;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -577,8 +582,8 @@ body {
 // Columna de acciones de ancho fijo: las filas sin "+" quedan alineadas con las demás
 .order-row__actions > .v-btn,
 .order-row__actions > .order-row__state {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
 }
 
 .order-row__remove {

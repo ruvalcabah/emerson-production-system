@@ -32,6 +32,11 @@ export interface OrderViewState {
   group: ViewGroupKey[]
   /** Niveles de orden (máximo MAX_SORT_LEVELS); 'sequence' va solo */
   sort: ViewSortLevel[]
+  /**
+   * Ordenar también los grupos con los niveles de orden: cada grupo se ordena por su primera orden (p. ej. por fecha
+   * compromiso ascendente, primero el grupo con la fecha más cercana al límite); por cantidad, por el total del grupo.
+   */
+  sortGroups?: boolean
   /** Filtro de fecha: qué fecha y rango (YYYY-MM-DD, extremos incluidos; null = abierto) */
   dateField: ViewDateField
   dateFrom: string | null
@@ -165,6 +170,8 @@ export function useOrderView<T>(rows: () => { item: T, view: ViewOrder }[], init
   type Row = { item: T, view: ViewOrder, index: number }
   /** El primer nivel de orden es la secuencia (ascendente): los grupos siguen la secuencia */
   const bySequence = computed(() => state.value.sort[0]?.key === 'sequence' && !state.value.sort[0]!.desc)
+  /** Los grupos siguen los niveles de orden (opción del menú Ordenar) */
+  const sortsGroups = computed(() => Boolean(state.value.sortGroups) && !bySequence.value && state.value.sort.length > 0)
   /**
    * Agrupa un nivel y ordena los grupos: en secuencia, por su primera orden en la secuencia (cada grupo es un bloque que
    * se puede mover); si no, parte y planner code primero los de más piezas, y los demás por su rango natural.
@@ -183,6 +190,18 @@ export function useOrderView<T>(rows: () => { item: T, view: ViewOrder }[], init
     }
     const list = [...map.values()]
     if (bySequence.value) return list.sort((a, b) => Math.min(...a.rows.map(r => r.index)) - Math.min(...b.rows.map(r => r.index)))
+    if (sortsGroups.value) {
+      // Las filas ya vienen ordenadas: la primera de cada grupo es su representante
+      return list.sort((a, b) => {
+        for (const level of state.value.sort.slice(0, MAX_SORT_LEVELS)) {
+          const r = level.key === 'qty'
+            ? (level.desc ? -1 : 1) * (a.qty - b.qty)
+            : compareBy(level, a.rows[0]!.view, b.rows[0]!.view, a.rows[0]!.index, b.rows[0]!.index)
+          if (r) return r
+        }
+        return a.rows[0]!.index - b.rows[0]!.index
+      })
+    }
     if (g === 'partNumber' || g === 'plannerCode') return list.sort((a, b) => b.qty - a.qty || a.info.key.localeCompare(b.info.key))
     return list.sort((a, b) => (typeof a.info.rank === 'number' && typeof b.info.rank === 'number'
       ? a.info.rank - b.info.rank
