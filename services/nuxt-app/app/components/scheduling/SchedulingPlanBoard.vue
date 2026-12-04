@@ -64,10 +64,25 @@ const anyExpanded = computed(() => items.value.some(i => i.kind === 'group' && !
 // Campos visibles (engrane): por omisión solo la fecha compromiso; se recuerda en el navegador
 const fieldOptions = computed(() => [
   { value: 'dueDate', title: t('scheduling.field.dueDate') },
+  { value: 'partQty', title: t('scheduling.field.partPlanned') },
   { value: 'plannerCode', title: t('scheduling.field.plannerCode') },
   { value: 'releasedAt', title: t('scheduling.field.releasedAt') },
 ])
-const fields = useLocalStorage<string[]>('eps.scheduling.fields.plan', ['dueDate'])
+const fields = useLocalStorage<string[]>('eps.scheduling.fields.plan.v2', ['dueDate'])
+/** Piezas planeadas por número de parte en el plan */
+const partPlanned = computed(() => {
+  const totals = new Map<string, number>()
+  for (const o of props.orders) totals.set(o.partNumber, (totals.get(o.partNumber) ?? 0) + o.qtyPlanned)
+  return totals
+})
+// Detalle por fila (colapsable)
+const expanded = ref(new Set<string>())
+function toggleDetail(wo: string) {
+  const next = new Set(expanded.value)
+  if (next.has(wo)) next.delete(wo)
+  else next.add(wo)
+  expanded.value = next
+}
 const show = (field: string) => fields.value.includes(field)
 const plannerCodes = computed(() => [...new Set(props.orders.map(o => props.released.get(o.workOrder)?.plannerCode).filter((c): c is string => Boolean(c)))].sort())
 
@@ -378,31 +393,24 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
           </span>
           <v-checkbox-btn v-if="canEdit" v-model="selected" :value="order.workOrder" class="order-row__check" :aria-label="order.workOrder" />
           <span v-tooltip:top="t('scheduling.sequenceTip')" class="order-row__seq">{{ (sequenceOf.get(order.workOrder) ?? 0) + 1 }}</span>
-          <div class="order-row__main">
-            <div class="order-row__title">
-              <span class="font-weight-bold">{{ order.workOrder }}</span>
-              <SchedulingPartChip :part-number="order.partNumber" />
-              <v-chip v-if="isSetup(order)" v-tooltip:top="t('scheduling.setupTip')" color="secondary" variant="tonal" prepend-icon="mdi-swap-horizontal" label>
-                {{ t('scheduling.setup') }}
-              </v-chip>
-              <v-chip v-if="order.carried" color="warning" variant="tonal" prepend-icon="mdi-calendar-arrow-right" label>
-                {{ t('scheduling.carried') }}
-              </v-chip>
-              <v-chip v-if="holdOf(order.workOrder)" v-tooltip:top="holdTip(holdOf(order.workOrder)!)" color="error" variant="tonal" prepend-icon="mdi-pause-octagon-outline" label>
-                {{ t('scheduling.onHold') }}
-              </v-chip>
-            </div>
-            <div v-if="(show('plannerCode') || show('releasedAt')) && released.get(order.workOrder)" class="order-row__meta order-row__meta--dots">
-              <span v-if="show('plannerCode')">{{ released.get(order.workOrder)!.plannerCode }}</span>
-              <span v-if="show('releasedAt') && released.get(order.workOrder)!.releasedAt" v-tooltip:top="t('scheduling.releasedAtTip')">
-                {{ t('scheduling.releasedOn', { date: formatPlanDate(released.get(order.workOrder)!.releasedAt) }) }}
-              </span>
-            </div>
-            <div v-if="order.note" class="order-row__meta">
-              <v-icon icon="mdi-note-text-outline" size="13" />
-              <span class="order-row__note">{{ order.note }}</span>
-            </div>
+          <!-- Un solo renglón: orden | parte | indicadores | campos opcionales; el resto en el detalle -->
+          <div class="order-row__line">
+            <span class="order-row__wo">{{ order.workOrder }}</span>
+            <SchedulingPartChip :part-number="order.partNumber" class="order-row__pn" />
+            <span class="order-row__flags">
+              <v-icon v-if="isSetup(order)" v-tooltip:top="t('scheduling.setupTip')" icon="mdi-swap-horizontal" color="secondary" size="15" />
+              <v-icon v-if="order.carried" v-tooltip:top="t('scheduling.carried')" icon="mdi-calendar-arrow-right" color="warning" size="15" />
+              <v-icon v-if="holdOf(order.workOrder)" v-tooltip:top="`${t('scheduling.onHold')}: ${holdTip(holdOf(order.workOrder)!)}`" icon="mdi-pause-octagon-outline" color="error" size="15" />
+              <v-icon v-if="order.note" v-tooltip:top="order.note" icon="mdi-note-text-outline" size="15" class="text-medium-emphasis" />
+            </span>
+            <span v-if="show('plannerCode') && released.get(order.workOrder)" class="order-row__cell">{{ released.get(order.workOrder)!.plannerCode }}</span>
+            <span v-if="show('releasedAt') && released.get(order.workOrder)?.releasedAt" v-tooltip:top="t('scheduling.releasedAtTip')" class="order-row__cell">
+              {{ formatPlanDate(released.get(order.workOrder)!.releasedAt) }}
+            </span>
           </div>
+          <span v-if="show('partQty')" v-tooltip:top="t('scheduling.partPlannedTip', { part: order.partNumber })" class="order-row__amount order-row__amount--part">
+            Σ {{ (partPlanned.get(order.partNumber) ?? 0).toLocaleString() }}
+          </span>
 
           <SchedulingDueChip v-if="show('dueDate')" :due-date="order.dueDate" :delivery="progressByWo.get(order.workOrder)?.delivery" />
 
@@ -462,6 +470,16 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
           </v-menu>
 
           <div class="order-row__actions">
+            <v-btn
+              v-tooltip:top="expanded.has(order.workOrder) ? t('scheduling.hideDetail') : t('scheduling.showDetail')"
+              icon="mdi-chevron-down"
+              size="x-small"
+              variant="text"
+              class="order-row__expand"
+              :class="{ 'order-row__expand--open': expanded.has(order.workOrder) }"
+              :aria-label="t('scheduling.showDetail')"
+              @click="toggleDetail(order.workOrder)"
+            />
             <!-- Quitar en un clic (las ya abiertas en una estación no se quitan) -->
             <span v-if="canEdit" v-tooltip:top="order.started ? t('scheduling.startedLocked') : t('scheduling.removeFromPlan')" class="order-row__state">
               <v-btn
@@ -509,6 +527,21 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
               </v-list>
             </v-menu>
           </div>
+          <SchedulingOrderDetail
+            v-if="expanded.has(order.workOrder)"
+            class="order-row__detail"
+            :entries="[
+              { label: t('scheduling.field.plannerCode'), value: released.get(order.workOrder)?.plannerCode },
+              { label: t('scheduling.qtyPlanned'), value: order.qtyPlanned.toLocaleString() },
+              { label: t('scheduling.qtyOrdered'), value: released.get(order.workOrder)?.qtyOrdered?.toLocaleString() },
+              { label: t('scheduling.qtyDone'), value: released.get(order.workOrder) ? (released.get(order.workOrder)!.qtyOrdered - released.get(order.workOrder)!.qtyOpen).toLocaleString() : null },
+              { label: t('scheduling.field.dueDate'), value: order.dueDate ? formatPlanDate(order.dueDate) : null },
+              { label: t('scheduling.field.releasedAt'), value: released.get(order.workOrder)?.releasedAt ? formatPlanDate(released.get(order.workOrder)!.releasedAt) : null },
+              { label: t('scheduling.carried'), value: order.carriedFrom ? formatPlanDate(order.carriedFrom) : null, tone: 'info' },
+              { label: t('scheduling.onHold'), value: holdOf(order.workOrder) ? holdTip(holdOf(order.workOrder)!) : null, tone: 'error' },
+              { label: t('scheduling.note'), value: order.note },
+            ]"
+          />
         </div>
         </template>
       </template>

@@ -393,10 +393,80 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 48px;
+  min-height: 40px;
   padding: 4px 12px 4px calc(var(--depth, 0) * 16px);
   border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   background: rgb(var(--v-theme-surface));
+}
+
+// Fila en un renglón: columnas de ancho fijo para que orden, parte, cantidad y fecha queden alineadas entre filas
+.order-row {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.order-row__line {
+  display: flex;
+  // Base 0: la línea se encoge (parte con elipsis) en lugar de mandar las acciones a otro renglón
+  flex: 1 1 0%;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  font-size: 0.8125rem;
+}
+
+.order-row__wo {
+  flex: 0 0 104px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.order-row__pn {
+  flex: 0 1 132px;
+  min-width: 0;
+}
+
+.order-row__flags {
+  display: inline-flex;
+  gap: 4px;
+  min-width: 0;
+}
+
+.order-row__cell {
+  font-size: 0.75rem;
+  white-space: nowrap;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.order-row__amount {
+  flex: 0 0 auto;
+  min-width: 76px;
+  text-align: end;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.order-row__amount-total,
+.order-row__amount--part {
+  font-weight: 400;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.order-row__expand {
+  color: rgba(var(--v-theme-on-surface), 0.45);
+  transition: transform 0.15s ease;
+}
+
+.order-row__expand--open {
+  transform: rotate(180deg);
+}
+
+// Detalle debajo de la fila, alineado con el número de orden
+.order-row__detail {
+  flex: 1 0 100%;
+  margin-inline-start: 56px;
 }
 
 .order-row--selected {

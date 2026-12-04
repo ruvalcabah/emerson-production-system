@@ -639,9 +639,11 @@
     "visibleFields": "Campos visibles",
     "field": {
       "dueDate": "Fecha compromiso",
-      "qtyOpen": "Cantidad abierta",
       "plannerCode": "Planner code",
-      "releasedAt": "Fecha de liberación"
+      "releasedAt": "Fecha de liberación",
+      "qtyDone": "Completadas / ordenadas",
+      "partQty": "Por producir por número de parte",
+      "partPlanned": "Planeadas por número de parte"
     },
     "dateFilter": "Fecha",
     "clearDates": "Quitar fechas",
@@ -662,7 +664,16 @@
     "unsavedBadge": "Sin guardar",
     "removeN": "Quitar ({n})",
     "removed": "{n} orden(es) quitada(s) del plan",
-    "dragGroupPlanTip": "Arrastrar para mover el grupo completo en la secuencia"
+    "dragGroupPlanTip": "Arrastrar para mover el grupo completo en la secuencia",
+    "qtyDoneTip": "{done} completadas de {total} · {open} por producir",
+    "partQtyTip": "Por producir de {part} en todas las liberadas de la línea",
+    "partPlannedTip": "Piezas planeadas de {part} en este plan",
+    "showDetail": "Ver detalle",
+    "hideDetail": "Ocultar detalle",
+    "qtyOrdered": "Ordenadas",
+    "qtyDone": "Completadas",
+    "qtyToProduce": "Por producir",
+    "scheduledFor": "Programada para"
   },
   "dispatch": {
     "planOf": "Plan del {date}",

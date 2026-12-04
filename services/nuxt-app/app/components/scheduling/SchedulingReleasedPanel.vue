@@ -48,11 +48,26 @@ const anyExpanded = computed(() => items.value.some(i => i.kind === 'group' && !
 // Campos visibles (engrane): por omisión solo la fecha compromiso; se recuerda en el navegador
 const fieldOptions = computed(() => [
   { value: 'dueDate', title: t('scheduling.field.dueDate') },
-  { value: 'qtyOpen', title: t('scheduling.field.qtyOpen') },
+  { value: 'qty', title: t('scheduling.field.qtyDone') },
+  { value: 'partQty', title: t('scheduling.field.partQty') },
   { value: 'plannerCode', title: t('scheduling.field.plannerCode') },
   { value: 'releasedAt', title: t('scheduling.field.releasedAt') },
 ])
-const fields = useLocalStorage<string[]>('eps.scheduling.fields.released', ['dueDate'])
+const fields = useLocalStorage<string[]>('eps.scheduling.fields.released.v2', ['qty', 'dueDate'])
+/** Por producir por número de parte (todas las liberadas de la línea) */
+const partOpen = computed(() => {
+  const totals = new Map<string, number>()
+  for (const o of props.orders) totals.set(o.partNumber, (totals.get(o.partNumber) ?? 0) + o.qtyOpen)
+  return totals
+})
+// Detalle por fila (colapsable)
+const expanded = ref(new Set<string>())
+function toggleDetail(wo: string) {
+  const next = new Set(expanded.value)
+  if (next.has(wo)) next.delete(wo)
+  else next.add(wo)
+  expanded.value = next
+}
 const show = (field: string) => fields.value.includes(field)
 const plannerCodes = computed(() => [...new Set(props.orders.map(o => o.plannerCode))].sort())
 
@@ -260,23 +275,37 @@ useSortableList(listEl, () => ({
             class="order-row__check"
             :aria-label="order.workOrder"
           />
-          <div class="order-row__main">
-            <div class="order-row__title">
-              <span class="font-weight-bold">{{ order.workOrder }}</span>
-              <SchedulingPartChip :part-number="order.partNumber" />
-              <v-chip v-if="order.hold" v-tooltip:top="holdTip(order.hold)" color="error" variant="tonal" prepend-icon="mdi-pause-octagon-outline" label>
-                {{ t('scheduling.onHold') }}
-              </v-chip>
-            </div>
-            <div v-if="show('qtyOpen') || show('plannerCode') || (show('releasedAt') && order.releasedAt) || (order.scheduledOn && !inPlan.has(order.workOrder))" class="order-row__meta order-row__meta--dots">
-              <span v-if="show('qtyOpen')" v-tooltip:top="t('scheduling.qtyOpenTip')">{{ t('scheduling.qtyOpen', { open: order.qtyOpen, total: order.qtyOrdered }) }}</span>
-              <span v-if="show('plannerCode')">{{ order.plannerCode }}</span>
-              <span v-if="show('releasedAt') && order.releasedAt" v-tooltip:top="t('scheduling.releasedAtTip')">{{ t('scheduling.releasedOn', { date: formatPlanDate(order.releasedAt) }) }}</span>
-              <span v-if="order.scheduledOn && !inPlan.has(order.workOrder)" class="text-info">
-                {{ t('scheduling.scheduledOn', { date: formatPlanDate(order.scheduledOn) }) }}
-              </span>
-            </div>
+          <!-- Un solo renglón: orden | parte | indicadores | campos opcionales; el resto en el detalle -->
+          <div class="order-row__line">
+            <span class="order-row__wo">{{ order.workOrder }}</span>
+            <SchedulingPartChip :part-number="order.partNumber" class="order-row__pn" />
+            <span class="order-row__flags">
+              <v-icon v-if="order.hold" v-tooltip:top="`${t('scheduling.onHold')}: ${holdTip(order.hold)}`" icon="mdi-pause-octagon-outline" color="error" size="15" />
+              <v-icon
+                v-if="order.scheduledOn && !inPlan.has(order.workOrder)"
+                v-tooltip:top="t('scheduling.scheduledOn', { date: formatPlanDate(order.scheduledOn) })"
+                icon="mdi-calendar-check-outline"
+                color="info"
+                size="15"
+              />
+            </span>
+            <span v-if="show('plannerCode')" class="order-row__cell">{{ order.plannerCode }}</span>
+            <span v-if="show('releasedAt') && order.releasedAt" v-tooltip:top="t('scheduling.releasedAtTip')" class="order-row__cell">{{ formatPlanDate(order.releasedAt) }}</span>
           </div>
+          <span
+            v-if="show('qty')"
+            v-tooltip:top="t('scheduling.qtyDoneTip', { done: order.qtyOrdered - order.qtyOpen, total: order.qtyOrdered, open: order.qtyOpen })"
+            class="order-row__amount"
+          >
+            {{ (order.qtyOrdered - order.qtyOpen).toLocaleString() }}<span class="order-row__amount-total"> / {{ order.qtyOrdered.toLocaleString() }}</span>
+          </span>
+          <span
+            v-if="show('partQty')"
+            v-tooltip:top="t('scheduling.partQtyTip', { part: order.partNumber })"
+            class="order-row__amount order-row__amount--part"
+          >
+            Σ {{ (partOpen.get(order.partNumber) ?? 0).toLocaleString() }}
+          </span>
           <SchedulingDueChip v-if="show('dueDate')" :due-date="order.dueDate" />
           <div class="order-row__actions">
             <v-icon v-if="inPlan.has(order.workOrder)" v-tooltip:top="t('scheduling.alreadyInPlan')" icon="mdi-check-circle" color="success" size="18" class="order-row__state" />
@@ -291,6 +320,16 @@ useSortableList(listEl, () => ({
               @click="emit('add', [order])"
             />
             <span v-else class="order-row__state" />
+            <v-btn
+              v-tooltip:top="expanded.has(order.workOrder) ? t('scheduling.hideDetail') : t('scheduling.showDetail')"
+              icon="mdi-chevron-down"
+              size="x-small"
+              variant="text"
+              class="order-row__expand"
+              :class="{ 'order-row__expand--open': expanded.has(order.workOrder) }"
+              :aria-label="t('scheduling.showDetail')"
+              @click="toggleDetail(order.workOrder)"
+            />
             <v-menu v-if="canEdit && !inPlan.has(order.workOrder)" location="bottom end" offset="4">
               <template #activator="{ props: activator }">
                 <v-btn v-bind="activator" icon="mdi-dots-horizontal" size="x-small" variant="text" class="order-row__more" :aria-label="t('scheduling.orderActions')" />
@@ -308,6 +347,20 @@ useSortableList(listEl, () => ({
             </v-menu>
             <span v-else class="order-row__state" />
           </div>
+          <SchedulingOrderDetail
+            v-if="expanded.has(order.workOrder)"
+            class="order-row__detail"
+            :entries="[
+              { label: t('scheduling.field.plannerCode'), value: order.plannerCode },
+              { label: t('scheduling.qtyOrdered'), value: order.qtyOrdered.toLocaleString() },
+              { label: t('scheduling.qtyDone'), value: (order.qtyOrdered - order.qtyOpen).toLocaleString() },
+              { label: t('scheduling.qtyToProduce'), value: order.qtyOpen.toLocaleString() },
+              { label: t('scheduling.field.dueDate'), value: order.dueDate ? formatPlanDate(order.dueDate) : null },
+              { label: t('scheduling.field.releasedAt'), value: order.releasedAt ? formatPlanDate(order.releasedAt) : null },
+              { label: t('scheduling.scheduledFor'), value: order.scheduledOn ? formatPlanDate(order.scheduledOn) : null, tone: 'info' },
+              { label: t('scheduling.onHold'), value: order.hold ? holdTip(order.hold) : null, tone: 'error' },
+            ]"
+          />
         </div>
         </template>
       </template>

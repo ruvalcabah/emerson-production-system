@@ -639,9 +639,11 @@
     "visibleFields": "Visible fields",
     "field": {
       "dueDate": "Due date",
-      "qtyOpen": "Open quantity",
       "plannerCode": "Planner code",
-      "releasedAt": "Release date"
+      "releasedAt": "Release date",
+      "qtyDone": "Completed / ordered",
+      "partQty": "To produce per part number",
+      "partPlanned": "Planned per part number"
     },
     "dateFilter": "Date",
     "clearDates": "Clear dates",
@@ -662,7 +664,16 @@
     "unsavedBadge": "Unsaved",
     "removeN": "Remove ({n})",
     "removed": "{n} order(s) removed from the plan",
-    "dragGroupPlanTip": "Drag to move the whole group in the sequence"
+    "dragGroupPlanTip": "Drag to move the whole group in the sequence",
+    "qtyDoneTip": "{done} completed of {total} · {open} to produce",
+    "partQtyTip": "To produce of {part} across the line's released orders",
+    "partPlannedTip": "Pieces of {part} planned in this plan",
+    "showDetail": "Show detail",
+    "hideDetail": "Hide detail",
+    "qtyOrdered": "Ordered",
+    "qtyDone": "Completed",
+    "qtyToProduce": "To produce",
+    "scheduledFor": "Scheduled for"
   },
   "dispatch": {
     "planOf": "Plan for {date}",

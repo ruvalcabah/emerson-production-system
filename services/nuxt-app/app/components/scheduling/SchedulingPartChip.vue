@@ -1,5 +1,5 @@
-<!-- Número de parte con un color estable por parte: en el plan, las órdenes seguidas del mismo color corren sin
-     cambio de modelo (setup). -->
+<!-- Número de parte con un punto de color estable por parte: en el plan, las órdenes seguidas del mismo color corren sin
+     cambio de modelo (setup). Texto plano (no chip) para que la fila se lea en una sola línea. -->
 <script setup lang="ts">
 const props = defineProps<{ partNumber: string }>()
 
@@ -13,14 +13,31 @@ const color = computed(() => {
 </script>
 
 <template>
-  <v-chip size="x-small" :color="color" variant="tonal" label class="part-chip">
-    {{ partNumber }}
-  </v-chip>
+  <span class="part">
+    <span class="part__dot" :style="{ background: color }" />
+    <span class="part__text">{{ partNumber }}</span>
+  </span>
 </template>
 
 <style scoped>
-.part-chip {
-  font-family: 'IBM Plex Mono', Consolas, monospace;
-  font-weight: 500;
+.part {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.part__dot {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.part__text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
 }
 </style>
