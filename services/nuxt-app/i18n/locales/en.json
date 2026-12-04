@@ -625,7 +625,17 @@
       "CARRIED_OVER": "Carry-over"
     },
     "dragGroupTip": "Drag the whole group to the plan",
-    "selectGroup": "Select group {group}"
+    "selectGroup": "Select group {group}",
+    "groupLevels": "Group (up to {n} levels)",
+    "groupLevel": "Level {n}",
+    "expandGroup": "Expand group",
+    "collapseGroup": "Collapse group",
+    "collapseAll": "Collapse all groups",
+    "expandAll": "Expand all groups",
+    "summaryParts": "{n} parts",
+    "summaryDue": "due from {date}",
+    "summaryPastDue": "{n} past due",
+    "summaryHeld": "{n} on hold"
   },
   "dispatch": {
     "planOf": "Plan for {date}",

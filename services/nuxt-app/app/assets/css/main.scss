@@ -357,22 +357,32 @@ body {
 }
 
 // Encabezado de grupo: fijo al desplazar la lista
+// Grupos anidados (hasta 3 niveles): cada nivel con sangría y fijo debajo del anterior al desplazar
 .orders-group {
   position: sticky;
-  top: 0;
-  z-index: 1;
+  top: calc(var(--depth, 0) * 32px);
+  z-index: calc(3 - var(--depth, 0));
   display: flex;
   align-items: center;
   gap: 6px;
   min-height: 32px;
-  padding: 2px 12px 2px 0;
+  padding: 2px 12px 2px calc(var(--depth, 0) * 16px);
   font-size: 0.75rem;
   font-weight: 600;
   background: rgb(var(--v-theme-background));
   border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 
+.orders-group__toggle {
+  margin-inline: -4px -2px;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
 .orders-group__meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
   margin-inline-start: auto;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
@@ -384,7 +394,7 @@ body {
   align-items: center;
   gap: 8px;
   min-height: 48px;
-  padding: 4px 12px 4px 0;
+  padding: 4px 12px 4px calc(var(--depth, 0) * 16px);
   border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   background: rgb(var(--v-theme-surface));
 }

@@ -57,15 +57,24 @@ export function useSortableList(
         // Encabezado de grupo arrastrable: viajan las órdenes del grupo (data-group-ids)
         const groupIds = evt.item.dataset.groupIds?.split('\n').filter(Boolean) ?? []
         if (groupIds.length) {
-          evt.item.dataset.ids = groupIds.join('\n')
-          evt.item.dataset.count = String(groupIds.length)
-          items(evt.from).forEach((n) => { if (groupIds.includes(n.dataset.id ?? '')) n.classList.add('sortable-multi') })
+          // Grupo seleccionado junto con otros grupos u órdenes: viaja toda la selección (en el orden en que se ve)
+          const withSelection = groupIds.every(g => selected.includes(g)) && selected.length > groupIds.length
+          // Orden visual; las órdenes de grupos colapsados no están dibujadas: se toman de su encabezado
+          const ids = withSelection
+            ? [...new Set(items(evt.from).flatMap(n => (n.dataset.groupIds ? n.dataset.groupIds.split('\n') : [n.dataset.id ?? ''])))]
+                .filter(i => selected.includes(i))
+            : groupIds
+          evt.item.dataset.ids = ids.join('\n')
+          evt.item.dataset.count = String(ids.length)
+          items(evt.from).forEach((n) => { if (ids.includes(n.dataset.id ?? '')) n.classList.add('sortable-multi') })
         }
         else if (selected.length > 1 && selected.includes(id)) {
-          const group = items(evt.from).filter(n => selected.includes(n.dataset.id ?? ''))
-          evt.item.dataset.ids = group.map(n => n.dataset.id).join('\n')
-          evt.item.dataset.count = String(group.length)
-          group.forEach((n) => { if (n !== evt.item) n.classList.add('sortable-multi') })
+          // Orden visual, incluidas las seleccionadas dentro de grupos colapsados (vienen de su encabezado)
+          const ids = [...new Set(items(evt.from).flatMap(n => (n.dataset.groupIds ? n.dataset.groupIds.split('\n') : [n.dataset.id ?? ''])))]
+            .filter(i => selected.includes(i))
+          evt.item.dataset.ids = ids.join('\n')
+          evt.item.dataset.count = String(ids.length)
+          items(evt.from).forEach((n) => { if (n !== evt.item && ids.includes(n.dataset.id ?? '')) n.classList.add('sortable-multi') })
         }
       },
       onUnchoose(evt) {

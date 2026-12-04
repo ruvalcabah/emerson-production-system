@@ -1,12 +1,13 @@
 // Vista de una lista de órdenes en Scheduling: búsqueda, filtros, agrupación y orden. Las dos tarjetas (liberadas del
 // ERP y plan del día) usan la misma lógica con su propio estado (independientes).
-//   const view = useOrderView(() => rows, { search: '', filters: {...}, group: 'none', sort: 'dueDate', desc: false })
-//   view.groups → [{ key, label, delivery, orders, qty }]  (un solo grupo sin título si group = 'none')
+//   const view = useOrderView(() => rows, { search: '', filters: {...}, group: [], sort: 'dueDate', desc: false })
+//   view.items → lista plana para dibujar: encabezados de grupo (con su nivel, anidados hasta 3) y órdenes
+// group: claves de agrupado en orden de nivel ([] = sin agrupar; p. ej. ['dueDate', 'partNumber']).
 // 'sequence' conserva el orden recibido (la secuencia del plan).
 
 export type ViewStatus = 'AVAILABLE' | 'IN_PLAN' | 'SCHEDULED' | 'ON_HOLD' | PlanOrderStatus
 export type ViewSortKey = 'sequence' | 'dueDate' | 'releasedAt' | 'workOrder' | 'partNumber' | 'qty' | 'status' | 'priority'
-export type ViewGroupKey = 'none' | 'dueDate' | 'releasedAt' | 'delivery' | 'partNumber' | 'plannerCode' | 'status' | 'hold' | 'priority'
+export type ViewGroupKey = 'dueDate' | 'releasedAt' | 'delivery' | 'partNumber' | 'plannerCode' | 'status' | 'hold' | 'priority'
 export type DeliveryFilter = Delivery | 'NONE'
 
 export interface ViewOrder {
@@ -27,19 +28,40 @@ export interface OrderViewState {
   status: ViewStatus[]
   delivery: DeliveryFilter[]
   plannerCodes: string[]
-  group: ViewGroupKey
+  /** Niveles de agrupado (máximo MAX_GROUP_LEVELS) */
+  group: ViewGroupKey[]
   sort: ViewSortKey
   desc: boolean
 }
 
-export interface ViewGroup<T> {
+export const MAX_GROUP_LEVELS = 3
+
+/** Encabezado de grupo en la lista plana */
+export interface ViewGroupItem<T> {
+  kind: 'group'
+  /** Único en la lista: ruta de claves (data-id "group:…") */
+  id: string
+  depth: number
+  field: ViewGroupKey
   key: string
   label: string
   /** Ícono de entrega del grupo (fechas y entrega) */
   delivery: Delivery | null
+  /** Todas las órdenes del grupo, incluidas las de sus subgrupos (en el orden en que se ven) */
   orders: T[]
   qty: number
+  /** Colapsado: no se dibujan sus subgrupos ni órdenes; el encabezado muestra el resumen */
+  collapsed: boolean
+  summary: { parts: number, firstDue: string | null, pastDue: number, held: number }
 }
+export interface ViewOrderItem<T> {
+  kind: 'order'
+  id: string
+  /** Niveles de grupo que la contienen (sangría) */
+  depth: number
+  order: T
+}
+export type ViewItem<T> = ViewGroupItem<T> | ViewOrderItem<T>
 
 const STATUS_RANK: Record<ViewStatus, number> = {
   ON_HOLD: 0, IN_PROGRESS: 1, CARRIED_OVER: 2, PENDING: 3, AVAILABLE: 4, IN_PLAN: 5, SCHEDULED: 6, COMPLETED: 7,
@@ -91,8 +113,7 @@ export function useOrderView<T>(rows: () => { item: T, view: ViewOrder }[], init
       .sort((a, b) => compare(a.view, b.view, a.index, b.index))
   })
 
-  function groupOf(o: ViewOrder): { key: string, label: string, rank: number | string, delivery: Delivery | null } {
-    const g = state.value.group
+  function groupOf(o: ViewOrder, g: ViewGroupKey): { key: string, label: string, rank: number | string, delivery: Delivery | null } {
     const delivery = deliveryOf(o.dueDate, today)
     switch (g) {
       case 'dueDate':
@@ -121,36 +142,78 @@ export function useOrderView<T>(rows: () => { item: T, view: ViewOrder }[], init
     }
   }
 
-  const groups = computed<ViewGroup<T>[]>(() => {
-    const g = state.value.group
-    const map = new Map<string, ViewGroup<T> & { rank: number | string }>()
-    for (const { item, view } of visible.value) {
-      const info = groupOf(view)
-      let group = map.get(info.key)
-      if (!group) {
-        group = { key: info.key, label: info.label, delivery: info.delivery, rank: info.rank, orders: [], qty: 0 }
-        map.set(info.key, group)
+  type Row = { item: T, view: ViewOrder }
+  /** Agrupa un nivel y ordena los grupos (parte y planner code: primero los de más piezas) */
+  function bucket(rows: Row[], g: ViewGroupKey) {
+    const map = new Map<string, { info: ReturnType<typeof groupOf>, rows: Row[], qty: number }>()
+    for (const row of rows) {
+      const info = groupOf(row.view, g)
+      let b = map.get(info.key)
+      if (!b) {
+        b = { info, rows: [], qty: 0 }
+        map.set(info.key, b)
       }
-      group.orders.push(item)
-      group.qty += view.qty
+      b.rows.push(row)
+      b.qty += row.view.qty
     }
     const list = [...map.values()]
-    if (g === 'partNumber' || g === 'plannerCode') {
-      // Primero los grupos con más piezas (más producción sin cambio de modelo)
-      list.sort((a, b) => b.qty - a.qty || a.key.localeCompare(b.key))
+    if (g === 'partNumber' || g === 'plannerCode') return list.sort((a, b) => b.qty - a.qty || a.info.key.localeCompare(b.info.key))
+    return list.sort((a, b) => (typeof a.info.rank === 'number' && typeof b.info.rank === 'number'
+      ? a.info.rank - b.info.rank
+      : String(a.info.rank).localeCompare(String(b.info.rank))))
+  }
+
+  /** Grupos colapsados (por id); se conservan al cambiar filtros mientras el grupo exista */
+  const collapsed = ref(new Set<string>())
+  function toggleCollapse(id: string) {
+    const next = new Set(collapsed.value)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    collapsed.value = next
+  }
+
+  function summaryOf(rows: Row[]) {
+    const dues = rows.map(r => r.view.dueDate).filter((d): d is string => Boolean(d)).sort()
+    return {
+      parts: new Set(rows.map(r => r.view.partNumber)).size,
+      firstDue: dues[0] ?? null,
+      pastDue: rows.filter(r => deliveryKey(r.view) === 'PAST_DUE').length,
+      held: rows.filter(r => r.view.hold).length,
     }
-    else if (g !== 'none') {
-      list.sort((a, b) => (typeof a.rank === 'number' && typeof b.rank === 'number'
-        ? a.rank - b.rank
-        : String(a.rank).localeCompare(String(b.rank))))
+  }
+
+  function build(rows: Row[], levels: ViewGroupKey[], depth: number, path: string): ViewItem<T>[] {
+    if (!levels.length) return rows.map(r => ({ kind: 'order', id: (r.item as { workOrder?: string }).workOrder ?? r.view.workOrder, depth, order: r.item }))
+    const [g, ...rest] = levels
+    const out: ViewItem<T>[] = []
+    for (const b of bucket(rows, g!)) {
+      const id = `group:${path}|${g}=${b.info.key}`
+      const children = build(b.rows, rest, depth + 1, id)
+      const isCollapsed = collapsed.value.has(id)
+      out.push({
+        kind: 'group', id, depth, field: g!, key: b.info.key, label: b.info.label, delivery: b.info.delivery,
+        orders: children.filter((c): c is ViewOrderItem<T> => c.kind === 'order').map(c => c.order), qty: b.qty,
+        collapsed: isCollapsed, summary: summaryOf(b.rows),
+      })
+      if (!isCollapsed) out.push(...children)
     }
-    return list
-  })
+    return out
+  }
+
+  /** Lista plana para dibujar: encabezados (anidados) y órdenes */
+  const items = computed<ViewItem<T>[]>(() =>
+    build(visible.value, state.value.group.slice(0, MAX_GROUP_LEVELS), 0, ''))
 
   /** Ítems visibles en el orden en que se ven */
-  const visibleItems = computed(() => groups.value.flatMap(g => g.orders))
+  const visibleItems = computed(() => visible.value.map(r => r.item))
   /** La vista muestra la secuencia tal cual (sin agrupar ni reordenar): se puede reordenar arrastrando */
-  const isSequence = computed(() => state.value.sort === 'sequence' && state.value.group === 'none' && !state.value.desc)
+  const isSequence = computed(() => state.value.sort === 'sequence' && !state.value.group.length && !state.value.desc)
 
-  return { state, groups, visibleItems, isSequence }
+  /** Colapsar o expandir todos los grupos de primer nivel */
+  const groupIds = computed(() => items.value.filter(i => i.kind === 'group').map(i => i.id))
+  function collapseAll(value: boolean) {
+    collapsed.value = value ? new Set(groupIds.value) : new Set()
+  }
+
+  return { state, items, visibleItems, isSequence, toggleCollapse, collapseAll }
 }

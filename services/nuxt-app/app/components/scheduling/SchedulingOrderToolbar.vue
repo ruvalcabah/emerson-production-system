@@ -1,7 +1,9 @@
 <!-- Barra de vista de una lista de órdenes (liberadas o plan): seleccionar todo, filtros, agrupar y ordenar.
      Los botones tienen etiqueta fija (no cambian de ancho al elegir): lo activo se marca en color, con contador en
-     Filtros y en el tooltip. Los filtros van en un panel (estatus, entrega, planner code) para no llenar la fila. -->
+     Filtros y en el tooltip. Los filtros van en un panel (estatus, entrega, planner code) para no llenar la fila.
+     Agrupar admite hasta 3 niveles anidados: se eligen en orden (1, 2, 3); tocar uno elegido lo quita. -->
 <script setup lang="ts">
+import { MAX_GROUP_LEVELS } from '~/composables/useOrderView'
 import type { OrderViewState, ViewGroupKey, ViewSortKey, ViewStatus, DeliveryFilter } from '~/composables/useOrderView'
 
 const state = defineModel<OrderViewState>('state', { required: true })
@@ -28,7 +30,7 @@ const sortIcon: Record<ViewSortKey, string> = {
   priority: 'mdi-flag-outline',
 }
 const groupIcon: Record<ViewGroupKey, string> = {
-  none: 'mdi-format-list-bulleted', dueDate: 'mdi-calendar-outline', releasedAt: 'mdi-calendar-import-outline',
+  dueDate: 'mdi-calendar-outline', releasedAt: 'mdi-calendar-import-outline',
   delivery: 'mdi-calendar-alert', partNumber: 'mdi-barcode', plannerCode: 'mdi-account-tie-outline',
   status: 'mdi-list-status', hold: 'mdi-pause-octagon-outline', priority: 'mdi-flag-outline',
 }
@@ -38,6 +40,13 @@ function pickSort(key: ViewSortKey) {
   if (state.value.sort === key && key !== 'sequence') set({ desc: !state.value.desc })
   else set({ sort: key, desc: key === 'qty' })
 }
+/** Agrega el nivel (hasta 3) o lo quita si ya estaba */
+function toggleGroupLevel(key: ViewGroupKey) {
+  const levels = state.value.group
+  if (levels.includes(key)) set({ group: levels.filter(k => k !== key) })
+  else if (levels.length < MAX_GROUP_LEVELS) set({ group: [...levels, key] })
+}
+const groupSummary = computed(() => state.value.group.map(k => t(`scheduling.groupBy.${k}`)).join(' › '))
 const deliveryLabel = (d: DeliveryFilter) => t(d === 'NONE' ? 'scheduling.noDueDate' : `scheduling.delivery.${d}`)
 </script>
 
@@ -111,35 +120,39 @@ const deliveryLabel = (d: DeliveryFilter) => t(d === 'NONE' ? 'scheduling.noDueD
     </v-menu>
 
     <!-- Agrupar -->
-    <v-menu location="bottom start" offset="4">
+    <v-menu location="bottom start" offset="4" :close-on-content-click="false">
       <template #activator="{ props: activator }">
         <v-btn
-          v-tooltip:top="state.group === 'none' ? t('scheduling.groupTip') : t('scheduling.groupedBy', { by: t(`scheduling.groupBy.${state.group}`) })"
+          v-tooltip:top="state.group.length ? t('scheduling.groupedBy', { by: groupSummary }) : t('scheduling.groupTip')"
           v-bind="activator"
           size="small"
           variant="text"
           prepend-icon="mdi-format-list-group"
           class="view-bar__btn"
-          :class="{ 'view-bar__btn--on': state.group !== 'none' }"
+          :class="{ 'view-bar__btn--on': state.group.length }"
         >
           {{ t('scheduling.group') }}
+          <span v-if="state.group.length" class="view-bar__count">{{ state.group.length }}</span>
         </v-btn>
       </template>
-      <v-list min-width="210">
-        <v-list-subheader>{{ t('scheduling.group') }}</v-list-subheader>
+      <v-list min-width="230">
+        <v-list-subheader>{{ t('scheduling.groupLevels', { n: MAX_GROUP_LEVELS }) }}</v-list-subheader>
         <v-list-item
           v-for="g in groups"
           :key="g"
           :prepend-icon="groupIcon[g]"
           :title="t(`scheduling.groupBy.${g}`)"
-          :active="state.group === g"
+          :active="state.group.includes(g)"
+          :disabled="!state.group.includes(g) && state.group.length >= MAX_GROUP_LEVELS"
           color="primary"
-          @click="set({ group: g })"
+          @click="toggleGroupLevel(g)"
         >
-          <template v-if="state.group === g" #append>
-            <v-icon icon="mdi-check" size="16" />
+          <template v-if="state.group.includes(g)" #append>
+            <span v-tooltip:top="t('scheduling.groupLevel', { n: state.group.indexOf(g) + 1 })" class="view-bar__level">{{ state.group.indexOf(g) + 1 }}</span>
           </template>
         </v-list-item>
+        <v-divider />
+        <v-list-item prepend-icon="mdi-format-list-bulleted" :title="t('scheduling.groupBy.none')" :disabled="!state.group.length" @click="set({ group: [] })" />
       </v-list>
     </v-menu>
 
@@ -224,6 +237,17 @@ const deliveryLabel = (d: DeliveryFilter) => t(d === 'NONE' ? 'scheduling.noDueD
   border-radius: 8px;
   font-size: 0.6875rem;
   line-height: 16px;
+  color: rgb(var(--v-theme-on-primary));
+  background: rgb(var(--v-theme-primary));
+}
+
+.view-bar__level {
+  min-width: 18px;
+  border-radius: 9px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
   color: rgb(var(--v-theme-on-primary));
   background: rgb(var(--v-theme-primary));
 }

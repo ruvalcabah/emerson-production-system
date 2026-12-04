@@ -125,9 +125,11 @@ function pick(value: unknown) {
   height: 32px;
   margin: 4px;
   padding: 0 8px;
+  border: 0;
   border-radius: 4px;
   font-size: 0.875rem;
   color: rgb(var(--v-theme-on-surface));
+  background: transparent;
 }
 
 .context__line-btn:focus {

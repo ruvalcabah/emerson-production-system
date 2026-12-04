@@ -625,7 +625,17 @@
       "CARRIED_OVER": "Arrastre"
     },
     "dragGroupTip": "Arrastrar el grupo completo al plan",
-    "selectGroup": "Seleccionar el grupo {group}"
+    "selectGroup": "Seleccionar el grupo {group}",
+    "groupLevels": "Agrupar (hasta {n} niveles)",
+    "groupLevel": "Nivel {n}",
+    "expandGroup": "Expandir grupo",
+    "collapseGroup": "Colapsar grupo",
+    "collapseAll": "Colapsar todos los grupos",
+    "expandAll": "Expandir todos los grupos",
+    "summaryParts": "{n} partes",
+    "summaryDue": "compromiso desde {date}",
+    "summaryPastDue": "{n} vencidas",
+    "summaryHeld": "{n} en hold"
   },
   "dispatch": {
     "planOf": "Plan del {date}",

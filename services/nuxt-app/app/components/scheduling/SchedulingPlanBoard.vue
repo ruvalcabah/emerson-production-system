@@ -46,9 +46,9 @@ function statusOf(o: DraftOrder): ViewStatus {
   return progressByWo.value.get(o.workOrder)?.orderStatus ?? 'PENDING'
 }
 const defaults: OrderViewState = {
-  search: '', status: [], delivery: [], plannerCodes: [], group: 'none', sort: 'sequence', desc: false,
+  search: '', status: [], delivery: [], plannerCodes: [], group: [], sort: 'sequence', desc: false,
 }
-const { state, groups, visibleItems, isSequence } = useOrderView<DraftOrder>(() => props.orders.map(o => ({
+const { state, items, visibleItems, toggleCollapse, collapseAll, isSequence } = useOrderView<DraftOrder>(() => props.orders.map(o => ({
   item: o,
   view: {
     workOrder: o.workOrder, partNumber: o.partNumber, plannerCode: props.released.get(o.workOrder)?.plannerCode ?? null,
@@ -56,6 +56,8 @@ const { state, groups, visibleItems, isSequence } = useOrderView<DraftOrder>(() 
     status: statusOf(o), hold: holdOf(o.workOrder), priority: o.priority,
   } satisfies ViewOrder,
 })), defaults)
+/** Hay algún grupo expandido (el botón colapsa todo; si no, expande todo) */
+const anyExpanded = computed(() => items.value.some(i => i.kind === 'group' && !i.collapsed))
 const plannerCodes = computed(() => [...new Set(props.orders.map(o => props.released.get(o.workOrder)?.plannerCode).filter((c): c is string => Boolean(c)))].sort())
 
 /** La fila inicia un cambio de modelo (setup) respecto a la anterior en la secuencia */
@@ -205,12 +207,22 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
       v-model:state="state"
       :statuses="['PENDING', 'IN_PROGRESS', 'COMPLETED', 'CARRIED_OVER', 'ON_HOLD']"
       :sorts="['sequence', 'dueDate', 'priority', 'releasedAt', 'workOrder', 'partNumber', 'qty', 'status']"
-      :groups="['none', 'partNumber', 'priority', 'status', 'dueDate', 'delivery', 'hold', 'plannerCode']"
+      :groups="['partNumber', 'priority', 'status', 'dueDate', 'delivery', 'hold', 'plannerCode']"
       :planner-codes="plannerCodes"
       :defaults="defaults"
       :select-all="selectAll"
       @toggle-all="toggleAll"
     >
+      <v-btn
+        v-if="state.group.length"
+        v-tooltip:top="anyExpanded ? t('scheduling.collapseAll') : t('scheduling.expandAll')"
+        :icon="anyExpanded ? 'mdi-unfold-less-horizontal' : 'mdi-unfold-more-horizontal'"
+        size="x-small"
+        variant="text"
+        class="view-bar__btn"
+        :aria-label="anyExpanded ? t('scheduling.collapseAll') : t('scheduling.expandAll')"
+        @click="collapseAll(anyExpanded)"
+      />
       <!-- Reordenar la secuencia (cambia el plan, no solo la vista) -->
       <v-menu v-if="canEdit" location="bottom end" offset="4">
         <template #activator="{ props: activator }">
@@ -265,7 +277,7 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
     <div v-if="canEdit && !isSequence && orders.length" class="orders-card__notice">
       <v-icon icon="mdi-information-outline" size="14" />
       <span>{{ t('scheduling.viewNotSequence') }}</span>
-      <v-btn size="x-small" variant="text" color="primary" @click="state = { ...state, sort: 'sequence', group: 'none', desc: false }">
+      <v-btn size="x-small" variant="text" color="primary" @click="state = { ...state, sort: 'sequence', group: [], desc: false }">
         {{ t('scheduling.showSequence') }}
       </v-btn>
     </div>
@@ -273,25 +285,52 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
     <v-divider />
 
     <div ref="listEl" class="orders-card__list" :class="{ 'orders-card__list--empty': !orders.length }">
-      <template v-for="group in groups" :key="group.key">
-        <div v-if="state.group !== 'none'" class="orders-group">
+      <template v-for="item in items" :key="item.id">
+        <!-- sortable-item sin manija: no se arrastra, pero su data-group-ids lleva las órdenes de un grupo colapsado al
+             arrastrar la selección -->
+        <div
+          v-if="item.kind === 'group'"
+          class="orders-group sortable-item"
+          :style="{ '--depth': item.depth }"
+          :data-id="item.id"
+          :data-group-ids="item.orders.map(o => o.workOrder).join('\n')"
+        >
           <span class="order-row__grip" />
           <v-checkbox-btn
             v-if="canEdit"
-            :model-value="groupState(group.orders).all"
-            :indeterminate="groupState(group.orders).some && !groupState(group.orders).all"
+            :model-value="groupState(item.orders).all"
+            :indeterminate="groupState(item.orders).some && !groupState(item.orders).all"
             class="order-row__check"
-            :aria-label="t('scheduling.selectGroup', { group: group.label })"
-            @update:model-value="toggleGroup(group.orders)"
+            :aria-label="t('scheduling.selectGroup', { group: item.label })"
+            @update:model-value="toggleGroup(item.orders)"
           />
-          <v-icon v-if="group.delivery" :icon="deliveryStyle[group.delivery].icon" :color="deliveryStyle[group.delivery].color" size="14" />
-          <SchedulingPartChip v-if="state.group === 'partNumber'" :part-number="group.key" />
-          <span v-else>{{ group.label }}</span>
-          <span class="orders-group__meta">{{ t('scheduling.groupMeta', { n: group.orders.length, qty: group.qty.toLocaleString() }) }}</span>
+          <v-btn
+            :icon="item.collapsed ? 'mdi-chevron-right' : 'mdi-chevron-down'"
+            size="x-small"
+            variant="text"
+            class="orders-group__toggle"
+            :aria-label="item.collapsed ? t('scheduling.expandGroup') : t('scheduling.collapseGroup')"
+            @click="toggleCollapse(item.id)"
+          />
+          <v-icon v-if="item.delivery" :icon="deliveryStyle[item.delivery].icon" :color="deliveryStyle[item.delivery].color" size="14" />
+          <SchedulingPartChip v-if="item.field === 'partNumber'" :part-number="item.key" />
+          <span v-else>{{ item.label }}</span>
+          <span class="orders-group__meta">
+            <!-- Colapsado: resumen del grupo -->
+            <template v-if="item.collapsed">
+              <span v-if="item.summary.parts > 1">{{ t('scheduling.summaryParts', { n: item.summary.parts }) }} ·</span>
+              <span v-if="item.summary.firstDue">{{ t('scheduling.summaryDue', { date: formatPlanDate(item.summary.firstDue) }) }} ·</span>
+              <span v-if="item.summary.pastDue" class="text-error">{{ t('scheduling.summaryPastDue', { n: item.summary.pastDue }) }} ·</span>
+              <span v-if="item.summary.held" class="text-error">{{ t('scheduling.summaryHeld', { n: item.summary.held }) }} ·</span>
+            </template>
+            {{ t('scheduling.groupMeta', { n: item.orders.length, qty: item.qty.toLocaleString() }) }}
+          </span>
         </div>
-        <div
-          v-for="order in group.orders"
+        <template v-else>
+          <div
+          v-for="order in [item.order]"
           :key="order.workOrder"
+          :style="{ '--depth': item.depth }"
           :data-id="order.workOrder"
           class="sortable-item order-row"
           :class="{
@@ -419,6 +458,7 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
             </v-menu>
           </div>
         </div>
+        </template>
       </template>
       <!-- Fuera de los índices de arrastre (no tiene la clase sortable-item) -->
       <div v-if="!orders.length" class="orders-card__empty">
