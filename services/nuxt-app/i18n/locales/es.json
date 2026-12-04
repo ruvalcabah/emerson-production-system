@@ -541,7 +541,44 @@
       "qty": "cantidad {from} → {to}",
       "priority": "prioridad {from} → {to}",
       "note": "nota actualizada"
-    }
+    },
+    "arrangeHeader": "Reordenar el plan",
+    "sortByDueHint": "La fecha compromiso más próxima primero",
+    "addNote": "Agregar nota",
+    "searchOrdersShort": "Orden o parte",
+    "group": "Agrupar",
+    "groupMeta": "{n} · {qty} pzas",
+    "noDueDate": "Sin fecha compromiso",
+    "sortAsc": "ascendente",
+    "sortDesc": "descendente",
+    "groupBy": {
+      "none": "Sin agrupar",
+      "dueDate": "Fecha compromiso",
+      "delivery": "Prioridad de entrega",
+      "partNumber": "Número de parte",
+      "plannerCode": "Planner code"
+    },
+    "sortBy": {
+      "dueDate": "Fecha compromiso",
+      "partNumber": "Número de parte",
+      "workOrder": "Orden",
+      "qtyOpen": "Cantidad abierta"
+    },
+    "groupShort": {
+      "none": "Agrupar",
+      "dueDate": "Fecha",
+      "delivery": "Entrega",
+      "partNumber": "Parte",
+      "plannerCode": "Planner"
+    },
+    "sortShort": {
+      "dueDate": "Fecha",
+      "partNumber": "Parte",
+      "workOrder": "Orden",
+      "qtyOpen": "Cantidad"
+    },
+    "sortTip": "Ordenado por {by}, {dir}",
+    "groupTip": "Agrupar las órdenes"
   },
   "dispatch": {
     "planOf": "Plan del {date}",

@@ -443,7 +443,7 @@
     "setup": "Setup",
     "setupTip": "Part number changes from the previous order",
     "carried": "Carry-over",
-    "arrange": "Arrange",
+    "arrange": "Sort",
     "groupByPart": "Group by part number",
     "groupByPartHint": "Fewer setups; urgent first",
     "sortByDue": "By due date",
@@ -541,7 +541,44 @@
       "qty": "quantity {from} → {to}",
       "priority": "priority {from} → {to}",
       "note": "note updated"
-    }
+    },
+    "arrangeHeader": "Reorder the plan",
+    "sortByDueHint": "Nearest due date first",
+    "addNote": "Add note",
+    "searchOrdersShort": "Order or part",
+    "group": "Group",
+    "groupMeta": "{n} · {qty} pcs",
+    "noDueDate": "No due date",
+    "sortAsc": "ascending",
+    "sortDesc": "descending",
+    "groupBy": {
+      "none": "No grouping",
+      "dueDate": "Due date",
+      "delivery": "Delivery priority",
+      "partNumber": "Part number",
+      "plannerCode": "Planner code"
+    },
+    "sortBy": {
+      "dueDate": "Due date",
+      "partNumber": "Part number",
+      "workOrder": "Work order",
+      "qtyOpen": "Open quantity"
+    },
+    "groupShort": {
+      "none": "Group",
+      "dueDate": "Date",
+      "delivery": "Delivery",
+      "partNumber": "Part",
+      "plannerCode": "Planner"
+    },
+    "sortShort": {
+      "dueDate": "Date",
+      "partNumber": "Part",
+      "workOrder": "Order",
+      "qtyOpen": "Quantity"
+    },
+    "sortTip": "Sorted by {by}, {dir}",
+    "groupTip": "Group the orders"
   },
   "dispatch": {
     "planOf": "Plan for {date}",

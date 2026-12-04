@@ -92,7 +92,7 @@ async function confirmMove() {
     <div class="board__header">
       <v-icon icon="mdi-format-list-numbered" size="20" class="text-medium-emphasis" />
       <span class="text-title-small font-weight-bold">{{ t('scheduling.planTitle') }}</span>
-      <v-chip size="x-small" variant="tonal" label>
+      <v-chip variant="tonal" label>
         {{ orders.length }}
       </v-chip>
       <v-chip v-tooltip:top="t('scheduling.setupsTip')" variant="tonal" color="secondary" prepend-icon="mdi-swap-horizontal" label>
@@ -102,15 +102,17 @@ async function confirmMove() {
         {{ t('common.pieces', { n: totalQty.toLocaleString() }) }}
       </v-chip>
       <v-spacer />
-      <v-menu v-if="canEdit" location="bottom end">
+      <v-menu v-if="canEdit" location="bottom end" offset="4">
         <template #activator="{ props: activator }">
-          <v-btn v-bind="activator" size="small" variant="tonal" prepend-icon="mdi-sort" :disabled="orders.length < 2">
+          <v-btn v-bind="activator" size="small" variant="text" prepend-icon="mdi-sort" append-icon="mdi-chevron-down" :disabled="orders.length < 2">
             {{ t('scheduling.arrange') }}
           </v-btn>
         </template>
-        <v-list density="compact">
-          <v-list-item prepend-icon="mdi-group" :title="t('scheduling.groupByPart')" :subtitle="t('scheduling.groupByPartHint')" @click="emit('groupByPart')" />
-          <v-list-item prepend-icon="mdi-calendar-arrow-left" :title="t('scheduling.sortByDue')" @click="emit('sortByDue')" />
+        <v-list min-width="240">
+          <v-list-subheader>{{ t('scheduling.arrangeHeader') }}</v-list-subheader>
+          <v-list-item prepend-icon="mdi-format-list-group" :title="t('scheduling.groupByPart')" :subtitle="t('scheduling.groupByPartHint')" @click="emit('groupByPart')" />
+          <v-list-item prepend-icon="mdi-calendar-arrow-right" :title="t('scheduling.sortByDue')" :subtitle="t('scheduling.sortByDueHint')" @click="emit('sortByDue')" />
+          <v-divider />
           <v-list-item prepend-icon="mdi-auto-fix" :title="t('scheduling.suggest')" :subtitle="t('scheduling.suggestHint')" @click="emit('suggest')" />
         </v-list>
       </v-menu>
@@ -132,10 +134,10 @@ async function confirmMove() {
           <div class="d-flex align-center flex-wrap ga-2">
             <span class="font-weight-bold">{{ order.workOrder }}</span>
             <SchedulingPartChip :part-number="order.partNumber" />
-            <v-chip v-if="isSetup(index)" v-tooltip:top="t('scheduling.setupTip')" size="x-small" color="secondary" variant="text" prepend-icon="mdi-swap-horizontal" class="px-0">
+            <v-chip v-if="isSetup(index)" v-tooltip:top="t('scheduling.setupTip')" color="secondary" variant="tonal" prepend-icon="mdi-swap-horizontal" label>
               {{ t('scheduling.setup') }}
             </v-chip>
-            <v-chip v-if="order.carried" size="x-small" color="warning" variant="tonal" prepend-icon="mdi-calendar-arrow-right" label>
+            <v-chip v-if="order.carried" color="warning" variant="tonal" prepend-icon="mdi-calendar-arrow-right" label>
               {{ t('scheduling.carried') }}
             </v-chip>
           </div>
@@ -148,7 +150,6 @@ async function confirmMove() {
 
         <v-chip
           v-if="status !== 'DRAFT' && progressByWo.get(order.workOrder)"
-          size="x-small"
           variant="tonal"
           :color="orderStatusStyle[progressByWo.get(order.workOrder)!.orderStatus].color"
           :prepend-icon="orderStatusStyle[progressByWo.get(order.workOrder)!.orderStatus].icon"
@@ -162,55 +163,66 @@ async function confirmMove() {
           type="number"
           min="1"
           :readonly="!canEdit"
-          class="board__qty board__qty--slim"
+          class="board__qty eps-num-field"
           :aria-label="t('scheduling.qtyPlanned')"
           @update:model-value="setQty(order, $event)"
         />
 
-        <v-menu :disabled="!canEdit">
+        <v-menu :disabled="!canEdit" location="bottom end" offset="4">
           <template #activator="{ props: activator }">
-            <v-btn
+            <v-chip
               v-tooltip:top="t('scheduling.priorityTip')"
               v-bind="activator"
-              size="x-small"
               variant="tonal"
               :color="priorityStyle[order.priority].color"
               :prepend-icon="priorityStyle[order.priority].icon"
+              :append-icon="canEdit ? 'mdi-menu-down' : undefined"
+              label
               class="board__priority"
             >
               {{ t(`scheduling.priority.${order.priority}`) }}
-            </v-btn>
+            </v-chip>
           </template>
-          <v-list density="compact">
+          <v-list min-width="160">
+            <v-list-subheader>{{ t('scheduling.priorityTip') }}</v-list-subheader>
             <v-list-item
               v-for="priority in priorities"
               :key="priority"
-              :prepend-icon="priorityStyle[priority].icon"
               :title="t(`scheduling.priority.${priority}`)"
               :active="priority === order.priority"
+              :color="priorityStyle[priority].color"
               @click="emit('update', order.workOrder, { priority })"
-            />
+            >
+              <template #prepend>
+                <v-icon :icon="priorityStyle[priority].icon" :color="priorityStyle[priority].color" />
+              </template>
+              <template v-if="priority === order.priority" #append>
+                <v-icon icon="mdi-check" size="16" />
+              </template>
+            </v-list-item>
           </v-list>
         </v-menu>
 
-        <v-menu v-if="canEdit" location="bottom end">
+        <v-menu v-if="canEdit" location="bottom end" offset="4">
           <template #activator="{ props: activator }">
-            <v-btn v-bind="activator" icon="mdi-dots-vertical" size="small" variant="text" :aria-label="t('scheduling.orderActions')" />
+            <v-btn v-bind="activator" icon="mdi-dots-horizontal" size="x-small" variant="text" class="board__more" :aria-label="t('scheduling.orderActions')" />
           </template>
-          <v-list density="compact">
-            <v-list-item prepend-icon="mdi-arrow-collapse-up" :title="t('scheduling.toTop')" :disabled="index === 0" @click="emit('move', index, 0)" />
-            <v-list-item prepend-icon="mdi-arrow-collapse-down" :title="t('scheduling.toBottom')" :disabled="index === orders.length - 1" @click="emit('move', index, orders.length - 1)" />
-            <v-list-item prepend-icon="mdi-note-edit-outline" :title="t('scheduling.editNote')" @click="openNote(order)" />
+          <v-list min-width="220">
+            <v-list-subheader>{{ order.workOrder }}</v-list-subheader>
+            <v-list-item prepend-icon="mdi-format-vertical-align-top" :title="t('scheduling.toTop')" :disabled="index === 0" @click="emit('move', index, 0)" />
+            <v-list-item prepend-icon="mdi-format-vertical-align-bottom" :title="t('scheduling.toBottom')" :disabled="index === orders.length - 1" @click="emit('move', index, orders.length - 1)" />
+            <v-list-item prepend-icon="mdi-note-edit-outline" :title="t(order.note ? 'scheduling.editNote' : 'scheduling.addNote')" @click="openNote(order)" />
             <v-list-item
               v-if="status === 'RELEASED'"
               prepend-icon="mdi-transfer-right"
               :title="t('scheduling.moveToLine')"
+              :subtitle="order.started ? t('scheduling.startedLocked') : undefined"
               :disabled="order.started || !otherLines.length"
               @click="openMove(order)"
             />
             <v-divider />
             <v-list-item
-              prepend-icon="mdi-close"
+              prepend-icon="mdi-playlist-remove"
               base-color="error"
               :title="t('scheduling.removeFromPlan')"
               :subtitle="order.started ? t('scheduling.startedLocked') : undefined"
@@ -323,21 +335,16 @@ async function confirmMove() {
 }
 
 .board__qty {
-  flex: 0 0 84px;
-}
-
-.board__qty--slim {
-  --v-input-control-height: 30px;
-  --v-input-padding-top: 3px;
-}
-
-.board__qty :deep(input) {
-  text-align: end;
-  font-variant-numeric: tabular-nums;
+  flex: 0 0 76px;
 }
 
 .board__priority {
-  min-width: 88px;
+  min-width: 84px;
+  cursor: pointer;
+}
+
+.board__more {
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .drag-handle {

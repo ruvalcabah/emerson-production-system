@@ -118,6 +118,8 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
 - **Interfaz compacta** (decisión del usuario, 2026-12-02): escala de panel de administración en toda la app (texto de
   controles y listas 14 px, etiquetas y ayudas 12 px, campos de 36 px, espaciados chicos, botones y toggles `small`).
   Defaults en `app/plugins/vuetify.ts` y escala en `app/assets/css/main.scss`; no agrandar en componentes sueltos.
+  Badges (chips `label` 20 px, filtros 24 px), tooltips esbeltos (12 px), menús (renglones de 30 px, subencabezados) y
+  campos esbeltos de listas (`eps-slim-field` / `eps-num-field`, 28 px) son globales en `main.scss`.
   Revisar cada pantalla nueva con captura antes de entregarla.
 - 2026-12-02: idioma de la interfaz español/inglés (`@nuxtjs/i18n`, Configuración); **todo texto de interfaz va en
   `services/nuxt-app/i18n/locales/{es,en}.json`, nunca literal**. Tooltips en botones de ícono y datos a explicar.
