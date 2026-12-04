@@ -63,10 +63,10 @@ const { state, items, visibleItems, displayOrder, toggleCollapse, collapseAll, i
 const anyExpanded = computed(() => items.value.some(i => i.kind === 'group' && !i.collapsed))
 // Campos visibles (engrane): por omisión solo la fecha compromiso; se recuerda en el navegador
 const fieldOptions = computed(() => [
-  { value: 'dueDate', title: t('scheduling.field.dueDate') },
-  { value: 'partQty', title: t('scheduling.field.partPlanned') },
   { value: 'plannerCode', title: t('scheduling.field.plannerCode') },
+  { value: 'partQty', title: t('scheduling.field.partPlanned') },
   { value: 'releasedAt', title: t('scheduling.field.releasedAt') },
+  { value: 'dueDate', title: t('scheduling.field.dueDate') },
 ])
 const fields = useLocalStorage<string[]>('eps.scheduling.fields.plan.v2', ['dueDate'])
 /** Piezas planeadas por número de parte en el plan */
@@ -144,14 +144,25 @@ useSortableList(listEl, () => ({
   onDrop: (ids, beforeId) => emit('drop', ids, beforeId),
 })
 
+// Edición de la cantidad en la fila (una a la vez)
+const editingQty = ref<string | null>(null)
+const qtyDraft = ref<string | number>('')
+function startQty(order: DraftOrder) {
+  qtyDraft.value = order.qtyPlanned
+  editingQty.value = order.workOrder
+}
+function commitQty(order: DraftOrder) {
+  if (editingQty.value !== order.workOrder) return
+  setQty(order, qtyDraft.value)
+  editingQty.value = null
+}
 function setQty(order: DraftOrder, value: string | number) {
   const qty = Math.round(Number(value))
   if (qty > 0 && qty !== order.qtyPlanned) emit('update', [order.workOrder], { qtyPlanned: qty })
 }
-/** La vista (orden y grupos) pasa a ser la secuencia del plan; luego se muestra la secuencia */
+/** La vista (orden y grupos) pasa a ser la secuencia del plan; la vista (grupos, filtros, orden) no cambia */
 function applyViewOrder() {
   emit('applyOrder', displayOrder.value.map(o => o.workOrder))
-  state.value = { ...state.value, sort: [{ key: 'sequence', desc: false }], group: [] }
 }
 const firstOther = (o: DraftOrder) => props.orders.find(x => x.workOrder !== o.workOrder)?.workOrder ?? null
 
@@ -239,9 +250,9 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
     <SchedulingOrderToolbar
       v-model:state="state"
       v-model:fields="fields"
-      :date-fields="['dueDate', 'releasedAt']"
+      :date-fields="['releasedAt', 'dueDate']"
       :statuses="['PENDING', 'IN_PROGRESS', 'COMPLETED', 'CARRIED_OVER', 'ON_HOLD']"
-      :sorts="['sequence', 'dueDate', 'priority', 'releasedAt', 'workOrder', 'partNumber', 'qty', 'status']"
+      :sorts="['sequence', 'releasedAt', 'dueDate', 'priority', 'workOrder', 'partNumber', 'qty', 'status']"
       :groups="['partNumber', 'priority', 'status', 'dueDate', 'delivery', 'hold', 'plannerCode']"
       :planner-codes="plannerCodes"
       :field-options="fieldOptions"
@@ -262,24 +273,47 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
       <!-- Reordenar la secuencia (cambia el plan, no solo la vista) -->
       <v-menu v-if="canEdit" location="bottom end" offset="4">
         <template #activator="{ props: activator }">
-          <v-btn v-bind="activator" size="small" variant="tonal" prepend-icon="mdi-auto-fix" :disabled="orders.length < 2">
+          <v-btn
+            v-tooltip:top="t('scheduling.resequenceTip')"
+            v-bind="activator"
+            size="small"
+            variant="text"
+            prepend-icon="mdi-auto-fix"
+            class="view-bar__btn"
+            :disabled="orders.length < 2"
+          >
             {{ t('scheduling.resequence') }}
           </v-btn>
         </template>
-        <v-list min-width="250">
-          <v-list-subheader>{{ t('scheduling.arrangeHeader') }}</v-list-subheader>
+        <v-list min-width="230" class="reseq">
+          <v-list-subheader>{{ t('scheduling.reseqFromView') }}</v-list-subheader>
           <v-list-item
             prepend-icon="mdi-sort-variant"
             :title="t('scheduling.applyViewOrder')"
-            :subtitle="isSequence ? t('scheduling.applyViewOrderOff') : t('scheduling.applyViewOrderHint')"
             :disabled="isSequence"
             @click="applyViewOrder"
-          />
+          >
+            <template v-if="isSequence" #append>
+              <v-icon v-tooltip:top="t('scheduling.applyViewOrderOff')" icon="mdi-information-outline" size="14" />
+            </template>
+          </v-list-item>
           <v-divider />
-          <v-list-item prepend-icon="mdi-format-list-group" :title="t('scheduling.groupByPart')" :subtitle="t('scheduling.groupByPartHint')" @click="emit('groupByPart')" />
-          <v-list-item prepend-icon="mdi-calendar-arrow-right" :title="t('scheduling.sortByDue')" :subtitle="t('scheduling.sortByDueHint')" @click="emit('sortByDue')" />
-          <v-divider />
-          <v-list-item prepend-icon="mdi-auto-fix" :title="t('scheduling.suggest')" :subtitle="t('scheduling.suggestHint')" @click="emit('suggest')" />
+          <v-list-subheader>{{ t('scheduling.reseqByRule') }}</v-list-subheader>
+          <v-list-item prepend-icon="mdi-format-list-group" :title="t('scheduling.groupByPart')" @click="emit('groupByPart')">
+            <template #append>
+              <v-icon v-tooltip:top="t('scheduling.groupByPartHint')" icon="mdi-information-outline" size="14" class="reseq__info" />
+            </template>
+          </v-list-item>
+          <v-list-item prepend-icon="mdi-calendar-arrow-right" :title="t('scheduling.sortByDue')" @click="emit('sortByDue')">
+            <template #append>
+              <v-icon v-tooltip:top="t('scheduling.sortByDueHint')" icon="mdi-information-outline" size="14" class="reseq__info" />
+            </template>
+          </v-list-item>
+          <v-list-item prepend-icon="mdi-auto-fix" :title="t('scheduling.suggest')" @click="emit('suggest')">
+            <template #append>
+              <v-icon v-tooltip:top="t('scheduling.suggestHint')" icon="mdi-information-outline" size="14" class="reseq__info" />
+            </template>
+          </v-list-item>
         </v-list>
       </v-menu>
     </SchedulingOrderToolbar>
@@ -404,14 +438,37 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
               <v-icon v-if="order.note" v-tooltip:top="order.note" icon="mdi-note-text-outline" size="15" class="text-medium-emphasis" />
             </span>
             <span v-if="show('plannerCode') && released.get(order.workOrder)" class="order-row__cell">{{ released.get(order.workOrder)!.plannerCode }}</span>
-            <span v-if="show('releasedAt') && released.get(order.workOrder)?.releasedAt" v-tooltip:top="t('scheduling.releasedAtTip')" class="order-row__cell">
-              {{ formatPlanDate(released.get(order.workOrder)!.releasedAt) }}
-            </span>
           </div>
+          <!-- Cantidad planeada: texto; se edita con "Editar cantidad" (menú ···) o doble clic -->
+          <v-text-field
+            v-if="editingQty === order.workOrder"
+            v-model="qtyDraft"
+            type="number"
+            min="1"
+            autofocus
+            class="order-row__qty eps-num-field"
+            :aria-label="t('scheduling.qtyPlanned')"
+            @keydown.enter="commitQty(order)"
+            @keydown.esc="editingQty = null"
+            @blur="commitQty(order)"
+          />
+          <span
+            v-else
+            v-tooltip:top="canEdit ? t('scheduling.qtyPlannedEditTip') : t('scheduling.qtyPlanned')"
+            class="order-row__amount"
+            @dblclick="canEdit && startQty(order)"
+          >{{ order.qtyPlanned.toLocaleString() }}</span>
           <span v-if="show('partQty')" v-tooltip:top="t('scheduling.partPlannedTip', { part: order.partNumber })" class="order-row__amount order-row__amount--part">
             Σ {{ (partPlanned.get(order.partNumber) ?? 0).toLocaleString() }}
           </span>
 
+          <span
+            v-if="show('releasedAt')"
+            v-tooltip:top="released.get(order.workOrder)?.releasedAt ? `${t('scheduling.field.releasedAt')}: ${formatPlanDate(released.get(order.workOrder)!.releasedAt)}` : t('scheduling.field.releasedAt')"
+            class="order-row__date"
+          >
+            {{ released.get(order.workOrder)?.releasedAt ? shortDate(released.get(order.workOrder)!.releasedAt) : '—' }}
+          </span>
           <SchedulingDueChip v-if="show('dueDate')" :due-date="order.dueDate" :delivery="progressByWo.get(order.workOrder)?.delivery" />
 
           <v-chip
@@ -423,16 +480,6 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
           >
             {{ t(`scheduling.orderStatus.${progressByWo.get(order.workOrder)!.orderStatus}`) }}
           </v-chip>
-
-          <v-text-field
-            :model-value="order.qtyPlanned"
-            type="number"
-            min="1"
-            :readonly="!canEdit"
-            class="order-row__qty eps-num-field"
-            :aria-label="t('scheduling.qtyPlanned')"
-            @update:model-value="setQty(order, $event)"
-          />
 
           <v-menu :disabled="!canEdit" location="bottom end" offset="4">
             <template #activator="{ props: activator }">
@@ -500,6 +547,7 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
                 <v-list-subheader>{{ order.workOrder }}</v-list-subheader>
                 <v-list-item prepend-icon="mdi-format-vertical-align-top" :title="t('scheduling.toTop')" :disabled="sequenceOf.get(order.workOrder) === 0" @click="emit('move', [order.workOrder], firstOther(order))" />
                 <v-list-item prepend-icon="mdi-format-vertical-align-bottom" :title="t('scheduling.toBottom')" :disabled="sequenceOf.get(order.workOrder) === orders.length - 1" @click="emit('move', [order.workOrder], null)" />
+                <v-list-item prepend-icon="mdi-pencil-outline" :title="t('scheduling.editQty')" @click="startQty(order)" />
                 <v-list-item prepend-icon="mdi-note-edit-outline" :title="t(order.note ? 'scheduling.editNote' : 'scheduling.addNote')" @click="openNote(order)" />
                 <v-list-item
                   prepend-icon="mdi-pause-octagon-outline"
@@ -535,8 +583,8 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
               { label: t('scheduling.qtyPlanned'), value: order.qtyPlanned.toLocaleString() },
               { label: t('scheduling.qtyOrdered'), value: released.get(order.workOrder)?.qtyOrdered?.toLocaleString() },
               { label: t('scheduling.qtyDone'), value: released.get(order.workOrder) ? (released.get(order.workOrder)!.qtyOrdered - released.get(order.workOrder)!.qtyOpen).toLocaleString() : null },
-              { label: t('scheduling.field.dueDate'), value: order.dueDate ? formatPlanDate(order.dueDate) : null },
               { label: t('scheduling.field.releasedAt'), value: released.get(order.workOrder)?.releasedAt ? formatPlanDate(released.get(order.workOrder)!.releasedAt) : null },
+              { label: t('scheduling.field.dueDate'), value: order.dueDate ? formatPlanDate(order.dueDate) : null },
               { label: t('scheduling.carried'), value: order.carriedFrom ? formatPlanDate(order.carriedFrom) : null, tone: 'info' },
               { label: t('scheduling.onHold'), value: holdOf(order.workOrder) ? holdTip(holdOf(order.workOrder)!) : null, tone: 'error' },
               { label: t('scheduling.note'), value: order.note },

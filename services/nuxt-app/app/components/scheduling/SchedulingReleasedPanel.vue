@@ -47,11 +47,11 @@ const { state, items, visibleItems, toggleCollapse, collapseAll } = useOrderView
 const anyExpanded = computed(() => items.value.some(i => i.kind === 'group' && !i.collapsed))
 // Campos visibles (engrane): por omisión solo la fecha compromiso; se recuerda en el navegador
 const fieldOptions = computed(() => [
-  { value: 'dueDate', title: t('scheduling.field.dueDate') },
   { value: 'qty', title: t('scheduling.field.qtyDone') },
   { value: 'partQty', title: t('scheduling.field.partQty') },
   { value: 'plannerCode', title: t('scheduling.field.plannerCode') },
   { value: 'releasedAt', title: t('scheduling.field.releasedAt') },
+  { value: 'dueDate', title: t('scheduling.field.dueDate') },
 ])
 const fields = useLocalStorage<string[]>('eps.scheduling.fields.released.v2', ['qty', 'dueDate'])
 /** Por producir por número de parte (todas las liberadas de la línea) */
@@ -164,10 +164,10 @@ useSortableList(listEl, () => ({
     <SchedulingOrderToolbar
       v-model:state="state"
       v-model:fields="fields"
-      :date-fields="['dueDate', 'releasedAt']"
+      :date-fields="['releasedAt', 'dueDate']"
       :statuses="['AVAILABLE', 'ON_HOLD', 'IN_PLAN', 'SCHEDULED']"
-      :sorts="['dueDate', 'releasedAt', 'workOrder', 'partNumber', 'qty', 'status']"
-      :groups="['dueDate', 'releasedAt', 'delivery', 'status', 'hold', 'partNumber', 'plannerCode']"
+      :sorts="['releasedAt', 'dueDate', 'workOrder', 'partNumber', 'qty', 'status']"
+      :groups="['releasedAt', 'dueDate', 'delivery', 'status', 'hold', 'partNumber', 'plannerCode']"
       :planner-codes="plannerCodes"
       :field-options="fieldOptions"
       :defaults="defaults"
@@ -290,7 +290,6 @@ useSortableList(listEl, () => ({
               />
             </span>
             <span v-if="show('plannerCode')" class="order-row__cell">{{ order.plannerCode }}</span>
-            <span v-if="show('releasedAt') && order.releasedAt" v-tooltip:top="t('scheduling.releasedAtTip')" class="order-row__cell">{{ formatPlanDate(order.releasedAt) }}</span>
           </div>
           <span
             v-if="show('qty')"
@@ -305,6 +304,9 @@ useSortableList(listEl, () => ({
             class="order-row__amount order-row__amount--part"
           >
             Σ {{ (partOpen.get(order.partNumber) ?? 0).toLocaleString() }}
+          </span>
+          <span v-if="show('releasedAt')" v-tooltip:top="order.releasedAt ? `${t('scheduling.field.releasedAt')}: ${formatPlanDate(order.releasedAt)}` : t('scheduling.field.releasedAt')" class="order-row__date">
+            {{ order.releasedAt ? shortDate(order.releasedAt) : '—' }}
           </span>
           <SchedulingDueChip v-if="show('dueDate')" :due-date="order.dueDate" />
           <div class="order-row__actions">
@@ -355,8 +357,8 @@ useSortableList(listEl, () => ({
               { label: t('scheduling.qtyOrdered'), value: order.qtyOrdered.toLocaleString() },
               { label: t('scheduling.qtyDone'), value: (order.qtyOrdered - order.qtyOpen).toLocaleString() },
               { label: t('scheduling.qtyToProduce'), value: order.qtyOpen.toLocaleString() },
-              { label: t('scheduling.field.dueDate'), value: order.dueDate ? formatPlanDate(order.dueDate) : null },
               { label: t('scheduling.field.releasedAt'), value: order.releasedAt ? formatPlanDate(order.releasedAt) : null },
+              { label: t('scheduling.field.dueDate'), value: order.dueDate ? formatPlanDate(order.dueDate) : null },
               { label: t('scheduling.scheduledFor'), value: order.scheduledOn ? formatPlanDate(order.scheduledOn) : null, tone: 'info' },
               { label: t('scheduling.onHold'), value: order.hold ? holdTip(order.hold) : null, tone: 'error' },
             ]"

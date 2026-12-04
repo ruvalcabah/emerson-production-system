@@ -23,6 +23,13 @@ export function formatPlanDate(date: string | null | undefined): string {
   return formatDate(new Date(y!, m! - 1, d!), DATE_FORMAT)
 }
 
+/** Fecha corta para columnas angostas: mes/día (la completa va en el tooltip) */
+export function shortDate(date: string | null | undefined): string {
+  if (!date) return '—'
+  const [, m, d] = date.split('-')
+  return `${m}/${d}`
+}
+
 /** Color e ícono de cada estatus (Vuetify) */
 export const planStatusStyle: Record<PlanStatus, { color: string, icon: string }> = {
   DRAFT: { color: 'grey', icon: 'mdi-pencil-outline' },

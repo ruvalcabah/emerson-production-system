@@ -673,7 +673,12 @@
     "qtyOrdered": "Ordenadas",
     "qtyDone": "Completadas",
     "qtyToProduce": "Por producir",
-    "scheduledFor": "Programada para"
+    "scheduledFor": "Programada para",
+    "resequenceTip": "Cambiar la secuencia del plan",
+    "reseqFromView": "Desde la vista",
+    "reseqByRule": "Por regla",
+    "editQty": "Editar cantidad",
+    "qtyPlannedEditTip": "Cantidad planeada (doble clic para editar)"
   },
   "dispatch": {
     "planOf": "Plan del {date}",

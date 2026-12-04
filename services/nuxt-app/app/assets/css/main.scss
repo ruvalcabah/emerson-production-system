@@ -422,8 +422,9 @@ body {
 }
 
 .order-row__pn {
-  flex: 0 1 132px;
-  min-width: 0;
+  // El número de parte no se recorta; lo que sobra lo toma la línea
+  flex: 0 0 auto;
+  min-width: 96px;
 }
 
 .order-row__flags {
@@ -436,6 +437,19 @@ body {
   font-size: 0.75rem;
   white-space: nowrap;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+// Fecha de liberación como columna (antes de la fecha compromiso)
+.order-row__date {
+  flex: 0 0 44px;
+  text-align: center;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.reseq__info {
+  opacity: 0.45;
 }
 
 .order-row__amount {
