@@ -635,7 +635,28 @@
     "summaryParts": "{n} parts",
     "summaryDue": "due from {date}",
     "summaryPastDue": "{n} past due",
-    "summaryHeld": "{n} on hold"
+    "summaryHeld": "{n} on hold",
+    "visibleFields": "Visible fields",
+    "field": {
+      "dueDate": "Due date",
+      "qtyOpen": "Open quantity",
+      "plannerCode": "Planner code",
+      "releasedAt": "Release date"
+    },
+    "dateFilter": "Date",
+    "dateFrom": "From",
+    "dateTo": "To",
+    "clearDates": "Clear dates",
+    "datePreset": {
+      "pastDue": "Past due",
+      "today": "Today",
+      "week": "Next 7 days",
+      "month": "This month"
+    },
+    "sortLevels": "Sort (up to {n} levels)",
+    "sortLevel": "Level {n}",
+    "sortedBy": "Sorted by {by}",
+    "removeSort": "Remove this level"
   },
   "dispatch": {
     "planOf": "Plan for {date}",

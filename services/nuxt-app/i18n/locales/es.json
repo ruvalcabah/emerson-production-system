@@ -635,7 +635,28 @@
     "summaryParts": "{n} partes",
     "summaryDue": "compromiso desde {date}",
     "summaryPastDue": "{n} vencidas",
-    "summaryHeld": "{n} en hold"
+    "summaryHeld": "{n} en hold",
+    "visibleFields": "Campos visibles",
+    "field": {
+      "dueDate": "Fecha compromiso",
+      "qtyOpen": "Cantidad abierta",
+      "plannerCode": "Planner code",
+      "releasedAt": "Fecha de liberación"
+    },
+    "dateFilter": "Fecha",
+    "dateFrom": "Desde",
+    "dateTo": "Hasta",
+    "clearDates": "Quitar fechas",
+    "datePreset": {
+      "pastDue": "Vencidas",
+      "today": "Hoy",
+      "week": "Próximos 7 días",
+      "month": "Este mes"
+    },
+    "sortLevels": "Ordenar (hasta {n} niveles)",
+    "sortLevel": "Nivel {n}",
+    "sortedBy": "Ordenado por {by}",
+    "removeSort": "Quitar este nivel"
   },
   "dispatch": {
     "planOf": "Plan del {date}",

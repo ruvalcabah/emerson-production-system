@@ -1,19 +1,27 @@
 <!-- Barra de vista de una lista de órdenes (liberadas o plan): seleccionar todo, filtros, agrupar y ordenar.
      Los botones tienen etiqueta fija (no cambian de ancho al elegir): lo activo se marca en color, con contador en
      Filtros y en el tooltip. Los filtros van en un panel (estatus, entrega, planner code) para no llenar la fila.
-     Agrupar admite hasta 3 niveles anidados: se eligen en orden (1, 2, 3); tocar uno elegido lo quita. -->
+     Agrupar y ordenar admiten hasta 3 niveles: se eligen en orden (1, 2, 3). En agrupar, tocar uno elegido lo quita;
+     en ordenar, lo invierte (ascendente / descendente) y la × lo quita. Filtro de fecha: qué fecha (compromiso o
+     liberación) y rango, con atajos. -->
 <script setup lang="ts">
-import { MAX_GROUP_LEVELS } from '~/composables/useOrderView'
-import type { OrderViewState, ViewGroupKey, ViewSortKey, ViewStatus, DeliveryFilter } from '~/composables/useOrderView'
+import { MAX_GROUP_LEVELS, MAX_SORT_LEVELS } from '~/composables/useOrderView'
+import type { OrderViewState, ViewGroupKey, ViewSortKey, ViewStatus, DeliveryFilter, ViewDateField } from '~/composables/useOrderView'
 
 const state = defineModel<OrderViewState>('state', { required: true })
+/** Campos visibles en cada fila (menú del engrane); sin fieldOptions no se muestra */
+const fields = defineModel<string[]>('fields', { default: () => [] })
 const props = defineProps<{
   statuses: ViewStatus[]
   sorts: ViewSortKey[]
   groups: ViewGroupKey[]
   plannerCodes?: string[]
+  /** Fechas por las que se puede filtrar (la primera es la de omisión) */
+  dateFields?: ViewDateField[]
   /** Estado inicial (botón "Restablecer") */
   defaults: OrderViewState
+  /** Campos que se pueden mostrar en las filas (clave → texto ya traducido) */
+  fieldOptions?: { value: string, title: string }[]
   /** Casilla de seleccionar todo (null: sin selección en esta lista) */
   selectAll?: { all: boolean, some: boolean } | null
 }>()
@@ -36,9 +44,35 @@ const groupIcon: Record<ViewGroupKey, string> = {
 }
 
 const set = (patch: Partial<OrderViewState>) => { state.value = { ...state.value, ...patch } }
+// Orden en niveles: tocar uno nuevo lo agrega (hasta 3); tocar uno elegido invierte su dirección.
+// La secuencia del plan va sola (es el orden del plan, no un criterio que se combine).
+const sortLevel = (key: ViewSortKey) => state.value.sort.findIndex(l => l.key === key)
 function pickSort(key: ViewSortKey) {
-  if (state.value.sort === key && key !== 'sequence') set({ desc: !state.value.desc })
-  else set({ sort: key, desc: key === 'qty' })
+  const levels = state.value.sort
+  const i = sortLevel(key)
+  if (key === 'sequence') return set({ sort: [{ key, desc: false }] })
+  if (i >= 0) return set({ sort: levels.map((l, j) => (j === i ? { ...l, desc: !l.desc } : l)) })
+  const rest = levels.filter(l => l.key !== 'sequence')
+  if (rest.length < MAX_SORT_LEVELS) set({ sort: [...rest, { key, desc: key === 'qty' }] })
+}
+function removeSort(key: ViewSortKey) {
+  set({ sort: state.value.sort.filter(l => l.key !== key) })
+}
+const sortSummary = computed(() => state.value.sort
+  .map(l => `${t(`scheduling.sortBy.${l.key}`)} ${l.key === 'sequence' ? '' : l.desc ? '↓' : '↑'}`.trim()).join(' › '))
+const sortChanged = computed(() => JSON.stringify(state.value.sort) !== JSON.stringify(props.defaults.sort))
+
+// Filtro de fecha con atajos
+const dateLabel = (f: ViewDateField) => t(`scheduling.field.${f}`)
+function datePreset(preset: 'pastDue' | 'today' | 'week' | 'month') {
+  const today = localDate()
+  const ranges = {
+    pastDue: { dateFrom: null, dateTo: shiftDate(today, -1) },
+    today: { dateFrom: today, dateTo: today },
+    week: { dateFrom: today, dateTo: shiftDate(today, 6) },
+    month: { dateFrom: `${today.slice(0, 8)}01`, dateTo: localDate(0, new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)) },
+  }
+  set({ dateField: state.value.dateField ?? props.dateFields?.[0] ?? 'dueDate', ...ranges[preset] })
 }
 /** Agrega el nivel (hasta 3) o lo quita si ya estaba */
 function toggleGroupLevel(key: ViewGroupKey) {
@@ -98,6 +132,49 @@ const deliveryLabel = (d: DeliveryFilter) => t(d === 'NONE' ? 'scheduling.noDueD
             </v-chip>
           </v-chip-group>
         </div>
+        <div v-if="dateFields?.length" class="view-panel__section">
+          <div class="view-panel__title">
+            {{ t('scheduling.dateFilter') }}
+          </div>
+          <v-chip-group
+            v-if="dateFields.length > 1"
+            :model-value="state.dateField"
+            mandatory
+            selected-class="text-primary"
+            class="py-0"
+            @update:model-value="(v: ViewDateField) => set({ dateField: v })"
+          >
+            <v-chip v-for="f in dateFields" :key="f" :value="f" variant="outlined" size="small">
+              {{ dateLabel(f) }}
+            </v-chip>
+          </v-chip-group>
+          <div class="view-panel__dates">
+            <v-text-field
+              :model-value="state.dateFrom ?? ''"
+              type="date"
+              :label="t('scheduling.dateFrom')"
+              class="eps-slim-field"
+              :max="state.dateTo ?? undefined"
+              @update:model-value="(v: string) => set({ dateFrom: v || null })"
+            />
+            <v-text-field
+              :model-value="state.dateTo ?? ''"
+              type="date"
+              :label="t('scheduling.dateTo')"
+              class="eps-slim-field"
+              :min="state.dateFrom ?? undefined"
+              @update:model-value="(v: string) => set({ dateTo: v || null })"
+            />
+          </div>
+          <div class="d-flex flex-wrap ga-1 mt-2">
+            <v-chip v-for="p in (['pastDue', 'today', 'week', 'month'] as const)" :key="p" variant="outlined" size="small" @click="datePreset(p)">
+              {{ t(`scheduling.datePreset.${p}`) }}
+            </v-chip>
+            <v-chip v-if="state.dateFrom || state.dateTo" variant="text" size="small" prepend-icon="mdi-close" @click="set({ dateFrom: null, dateTo: null })">
+              {{ t('scheduling.clearDates') }}
+            </v-chip>
+          </div>
+        </div>
         <div v-if="plannerCodes && plannerCodes.length > 1" class="view-panel__section">
           <div class="view-panel__title">
             {{ t('scheduling.plannerCode') }}
@@ -112,7 +189,7 @@ const deliveryLabel = (d: DeliveryFilter) => t(d === 'NONE' ? 'scheduling.noDueD
         <div class="view-panel__foot">
           <span class="text-body-small text-medium-emphasis">{{ t('scheduling.filtersHint') }}</span>
           <v-spacer />
-          <v-btn size="small" variant="text" :disabled="!filterCount" @click="set({ status: [], delivery: [], plannerCodes: [] })">
+          <v-btn size="small" variant="text" :disabled="!filterCount" @click="set({ status: [], delivery: [], plannerCodes: [], dateFrom: null, dateTo: null })">
             {{ t('scheduling.clearFilters') }}
           </v-btn>
         </div>
@@ -156,37 +233,53 @@ const deliveryLabel = (d: DeliveryFilter) => t(d === 'NONE' ? 'scheduling.noDueD
       </v-list>
     </v-menu>
 
-    <!-- Ordenar -->
+    <!-- Ordenar (hasta 3 niveles) -->
     <v-menu location="bottom start" offset="4" :close-on-content-click="false">
       <template #activator="{ props: activator }">
         <v-btn
-          v-tooltip:top="t('scheduling.sortTip', { by: t(`scheduling.sortBy.${state.sort}`), dir: t(state.desc ? 'scheduling.sortDesc' : 'scheduling.sortAsc') })"
+          v-tooltip:top="state.sort.length ? t('scheduling.sortedBy', { by: sortSummary }) : t('scheduling.arrange')"
           v-bind="activator"
           size="small"
           variant="text"
-          :prepend-icon="state.desc ? 'mdi-sort-descending' : 'mdi-sort-ascending'"
+          :prepend-icon="state.sort[0]?.desc ? 'mdi-sort-descending' : 'mdi-sort-ascending'"
           class="view-bar__btn"
-          :class="{ 'view-bar__btn--on': state.sort !== defaults.sort || state.desc !== defaults.desc }"
+          :class="{ 'view-bar__btn--on': sortChanged }"
         >
           {{ t('scheduling.arrange') }}
+          <span v-if="state.sort.length > 1" class="view-bar__count">{{ state.sort.length }}</span>
         </v-btn>
       </template>
-      <v-list min-width="210">
-        <v-list-subheader>{{ t('scheduling.arrange') }}</v-list-subheader>
+      <v-list min-width="250">
+        <v-list-subheader>{{ t('scheduling.sortLevels', { n: MAX_SORT_LEVELS }) }}</v-list-subheader>
         <v-list-item
-          v-for="s in sorts"
-          :key="s"
-          :prepend-icon="sortIcon[s]"
-          :title="t(`scheduling.sortBy.${s}`)"
-          :active="state.sort === s"
+          v-for="key in sorts"
+          :key="key"
+          :prepend-icon="sortIcon[key]"
+          :title="t(`scheduling.sortBy.${key}`)"
+          :active="sortLevel(key) >= 0"
+          :disabled="sortLevel(key) < 0 && key !== 'sequence' && state.sort.filter(l => l.key !== 'sequence').length >= MAX_SORT_LEVELS"
           color="primary"
-          @click="pickSort(s)"
+          @click="pickSort(key)"
         >
-          <template v-if="state.sort === s && s !== 'sequence'" #append>
-            <v-icon :icon="state.desc ? 'mdi-arrow-down' : 'mdi-arrow-up'" size="16" />
-          </template>
-          <template v-else-if="state.sort === s" #append>
-            <v-icon icon="mdi-check" size="16" />
+          <template v-if="sortLevel(key) >= 0" #append>
+            <div class="d-flex align-center ga-1">
+              <v-icon
+                v-if="key !== 'sequence'"
+                v-tooltip:top="t(state.sort[sortLevel(key)]!.desc ? 'scheduling.sortDesc' : 'scheduling.sortAsc')"
+                :icon="state.sort[sortLevel(key)]!.desc ? 'mdi-arrow-down' : 'mdi-arrow-up'"
+                size="16"
+              />
+              <span v-tooltip:top="t('scheduling.sortLevel', { n: sortLevel(key) + 1 })" class="view-bar__level">{{ sortLevel(key) + 1 }}</span>
+              <v-btn
+                v-if="key !== 'sequence' || state.sort.length > 1"
+                icon="mdi-close"
+                size="x-small"
+                variant="text"
+                density="comfortable"
+                :aria-label="t('scheduling.removeSort')"
+                @click.stop="removeSort(key)"
+              />
+            </div>
           </template>
         </v-list-item>
       </v-list>
@@ -205,6 +298,26 @@ const deliveryLabel = (d: DeliveryFilter) => t(d === 'NONE' ? 'scheduling.noDueD
 
     <v-spacer />
     <slot />
+
+    <!-- Campos visibles de las filas -->
+    <v-menu v-if="fieldOptions?.length" location="bottom end" offset="4" :close-on-content-click="false">
+      <template #activator="{ props: activator }">
+        <v-btn v-tooltip:top="t('scheduling.visibleFields')" v-bind="activator" icon="mdi-cog-outline" size="x-small" variant="text" class="view-bar__btn" :aria-label="t('scheduling.visibleFields')" />
+      </template>
+      <v-list min-width="220">
+        <v-list-subheader>{{ t('scheduling.visibleFields') }}</v-list-subheader>
+        <v-list-item
+          v-for="f in fieldOptions"
+          :key="f.value"
+          :title="f.title"
+          @click="fields = fields.includes(f.value) ? fields.filter(x => x !== f.value) : [...fields, f.value]"
+        >
+          <template #prepend>
+            <v-checkbox-btn :model-value="fields.includes(f.value)" tabindex="-1" class="me-2" />
+          </template>
+        </v-list-item>
+      </v-list>
+    </v-menu>
   </div>
 </template>
 
@@ -250,6 +363,13 @@ const deliveryLabel = (d: DeliveryFilter) => t(d === 'NONE' ? 'scheduling.noDueD
   text-align: center;
   color: rgb(var(--v-theme-on-primary));
   background: rgb(var(--v-theme-primary));
+}
+
+.view-panel__dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .view-panel__section {

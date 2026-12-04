@@ -1,6 +1,6 @@
 // Vista de una lista de órdenes en Scheduling: búsqueda, filtros, agrupación y orden. Las dos tarjetas (liberadas del
 // ERP y plan del día) usan la misma lógica con su propio estado (independientes).
-//   const view = useOrderView(() => rows, { search: '', filters: {...}, group: [], sort: 'dueDate', desc: false })
+//   const view = useOrderView(() => rows, { search: '', filters: {...}, group: [], sort: [{ key: 'dueDate', desc: false }], ... })
 //   view.items → lista plana para dibujar: encabezados de grupo (con su nivel, anidados hasta 3) y órdenes
 // group: claves de agrupado en orden de nivel ([] = sin agrupar; p. ej. ['dueDate', 'partNumber']).
 // 'sequence' conserva el orden recibido (la secuencia del plan).
@@ -30,9 +30,20 @@ export interface OrderViewState {
   plannerCodes: string[]
   /** Niveles de agrupado (máximo MAX_GROUP_LEVELS) */
   group: ViewGroupKey[]
-  sort: ViewSortKey
+  /** Niveles de orden (máximo MAX_SORT_LEVELS); 'sequence' va solo */
+  sort: ViewSortLevel[]
+  /** Filtro de fecha: qué fecha y rango (YYYY-MM-DD, extremos incluidos; null = abierto) */
+  dateField: ViewDateField
+  dateFrom: string | null
+  dateTo: string | null
+}
+
+export type ViewDateField = 'dueDate' | 'releasedAt'
+export interface ViewSortLevel {
+  key: ViewSortKey
   desc: boolean
 }
+export const MAX_SORT_LEVELS = 3
 
 export const MAX_GROUP_LEVELS = 3
 
@@ -71,7 +82,7 @@ const DELIVERY_RANK: Record<DeliveryFilter, number> = { PAST_DUE: 0, AT_RISK: 1,
 
 /** Cantidad de filtros activos (para el contador del botón) */
 export const activeFilterCount = (s: OrderViewState) =>
-  s.status.length + s.delivery.length + s.plannerCodes.length
+  s.status.length + s.delivery.length + s.plannerCodes.length + (s.dateFrom || s.dateTo ? 1 : 0)
 
 export function useOrderView<T>(rows: () => { item: T, view: ViewOrder }[], initial: OrderViewState) {
   const { t } = useI18n()
@@ -80,23 +91,28 @@ export function useOrderView<T>(rows: () => { item: T, view: ViewOrder }[], init
 
   const deliveryKey = (o: ViewOrder): DeliveryFilter => deliveryOf(o.dueDate, today) ?? 'NONE'
 
-  function compare(a: ViewOrder, b: ViewOrder, ia: number, ib: number) {
-    const s = state.value
-    const dir = s.desc ? -1 : 1
+  /** Compara por un nivel de orden */
+  function compareBy(level: ViewSortLevel, a: ViewOrder, b: ViewOrder, ia: number, ib: number): number {
+    const dir = level.desc ? -1 : 1
     // Fechas vacías siempre al final
     const byDate = (x: string | null, y: string | null) => (x === y ? 0 : !x ? 1 : !y ? -1 : dir * x.localeCompare(y))
-    const primary = (): number => {
-      switch (s.sort) {
-        case 'sequence': return dir * (ia - ib)
-        case 'dueDate': return byDate(a.dueDate, b.dueDate)
-        case 'releasedAt': return byDate(a.releasedAt, b.releasedAt)
-        case 'qty': return dir * (a.qty - b.qty)
-        case 'status': return dir * (STATUS_RANK[a.status] - STATUS_RANK[b.status])
-        case 'priority': return dir * (PRIORITY_RANK[a.priority ?? 'NORMAL'] - PRIORITY_RANK[b.priority ?? 'NORMAL'])
-        default: return dir * a[s.sort].localeCompare(b[s.sort], undefined, { numeric: true })
-      }
+    switch (level.key) {
+      case 'sequence': return dir * (ia - ib)
+      case 'dueDate': return byDate(a.dueDate, b.dueDate)
+      case 'releasedAt': return byDate(a.releasedAt, b.releasedAt)
+      case 'qty': return dir * (a.qty - b.qty)
+      case 'status': return dir * (STATUS_RANK[a.status] - STATUS_RANK[b.status])
+      case 'priority': return dir * (PRIORITY_RANK[a.priority ?? 'NORMAL'] - PRIORITY_RANK[b.priority ?? 'NORMAL'])
+      default: return dir * a[level.key].localeCompare(b[level.key], undefined, { numeric: true })
     }
-    return primary() || a.workOrder.localeCompare(b.workOrder, undefined, { numeric: true })
+  }
+  /** Niveles en orden; empate final por la secuencia recibida */
+  function compare(a: ViewOrder, b: ViewOrder, ia: number, ib: number) {
+    for (const level of state.value.sort.slice(0, MAX_SORT_LEVELS)) {
+      const r = compareBy(level, a, b, ia, ib)
+      if (r) return r
+    }
+    return ia - ib
   }
 
   const visible = computed(() => {
@@ -108,6 +124,10 @@ export function useOrderView<T>(rows: () => { item: T, view: ViewOrder }[], init
         if (s.status.length && !s.status.includes(o.status)) return false
         if (s.delivery.length && !s.delivery.includes(deliveryKey(o))) return false
         if (s.plannerCodes.length && !s.plannerCodes.includes(o.plannerCode ?? '')) return false
+        if (s.dateFrom || s.dateTo) {
+          const d = o[s.dateField]
+          if (!d || (s.dateFrom && d < s.dateFrom) || (s.dateTo && d > s.dateTo)) return false
+        }
         return !q || o.workOrder.toLowerCase().includes(q) || o.partNumber.toLowerCase().includes(q)
       })
       .sort((a, b) => compare(a.view, b.view, a.index, b.index))
@@ -207,7 +227,8 @@ export function useOrderView<T>(rows: () => { item: T, view: ViewOrder }[], init
   /** Ítems visibles en el orden en que se ven */
   const visibleItems = computed(() => visible.value.map(r => r.item))
   /** La vista muestra la secuencia tal cual (sin agrupar ni reordenar): se puede reordenar arrastrando */
-  const isSequence = computed(() => state.value.sort === 'sequence' && !state.value.group.length && !state.value.desc)
+  const isSequence = computed(() => !state.value.group.length
+    && (!state.value.sort.length || (state.value.sort[0]!.key === 'sequence' && !state.value.sort[0]!.desc)))
 
   /** Colapsar o expandir todos los grupos de primer nivel */
   const groupIds = computed(() => items.value.filter(i => i.kind === 'group').map(i => i.id))

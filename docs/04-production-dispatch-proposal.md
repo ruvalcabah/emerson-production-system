@@ -294,9 +294,11 @@ y `/api/scheduling/hold/clear`; `GET /api/scheduling/released-orders` agrega `ho
 del ERP, para ordenar y agrupar).
 
 **Vista de las dos tarjetas** (liberadas y plan, estado independiente): búsqueda, filtros (estatus, entrega, planner
-code), agrupar (fecha compromiso, fecha de liberación, entrega, estatus, motivo de hold, número de parte, planner code,
+code y rango de fechas por fecha compromiso o de liberación, con atajos), campos visibles por fila en el engrane (por
+omisión solo la fecha compromiso; se recuerda en el navegador), agrupar (fecha compromiso, fecha de liberación, entrega, estatus, motivo de hold, número de parte, planner code,
 prioridad; hasta 3 niveles anidados, colapsables, con resumen al colapsar: partes, compromiso más próximo, vencidas y en
-hold) y ordenar (secuencia, fechas, work order, parte, cantidad, estatus, prioridad). Selección múltiple, por uno o
+hold) y ordenar en hasta 3 niveles, cada uno ascendente o descendente (secuencia, fechas, work order, parte, cantidad,
+estatus, prioridad). Selección múltiple, por uno o
 varios grupos, y arrastre en grupo (las seleccionadas, o el grupo completo por la manija de su encabezado; un grupo
 seleccionado arrastra toda la selección, incluidas las órdenes de grupos colapsados). En el plan, reordenar
 arrastrando solo con la vista en secuencia sin agrupar.

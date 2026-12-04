@@ -6,6 +6,7 @@
      (data-group-ids); los encabezados tienen data-id "group:…" y no cuentan como órdenes al soltar.
      Estilos de filas compartidos con el plan: "Listas de órdenes" en assets/css/main.scss. -->
 <script setup lang="ts">
+import { useLocalStorage } from '@vueuse/core'
 import type { OrderViewState, ViewOrder, ViewStatus } from '~/composables/useOrderView'
 
 const props = defineProps<{
@@ -29,7 +30,7 @@ function statusOf(o: ReleasedOrder): ViewStatus {
   return 'AVAILABLE'
 }
 const defaults: OrderViewState = {
-  search: '', status: ['AVAILABLE', 'ON_HOLD'], delivery: [], plannerCodes: [], group: [], sort: 'dueDate', desc: false,
+  search: '', status: ['AVAILABLE', 'ON_HOLD'], delivery: [], plannerCodes: [], group: [], sort: [{ key: 'dueDate', desc: false }], dateField: 'dueDate', dateFrom: null, dateTo: null,
 }
 const { state, items, visibleItems, toggleCollapse, collapseAll } = useOrderView<ReleasedOrder>(() => props.orders.map(o => ({
   item: o,
@@ -40,6 +41,15 @@ const { state, items, visibleItems, toggleCollapse, collapseAll } = useOrderView
 })), defaults)
 /** Hay algún grupo expandido (el botón colapsa todo; si no, expande todo) */
 const anyExpanded = computed(() => items.value.some(i => i.kind === 'group' && !i.collapsed))
+// Campos visibles (engrane): por omisión solo la fecha compromiso; se recuerda en el navegador
+const fieldOptions = computed(() => [
+  { value: 'dueDate', title: t('scheduling.field.dueDate') },
+  { value: 'qtyOpen', title: t('scheduling.field.qtyOpen') },
+  { value: 'plannerCode', title: t('scheduling.field.plannerCode') },
+  { value: 'releasedAt', title: t('scheduling.field.releasedAt') },
+])
+const fields = useLocalStorage<string[]>('eps.scheduling.fields.released', ['dueDate'])
+const show = (field: string) => fields.value.includes(field)
 const plannerCodes = computed(() => [...new Set(props.orders.map(o => o.plannerCode))].sort())
 
 /** Se puede agregar al plan: ni en el plan ni en hold */
@@ -128,10 +138,13 @@ useSortableList(listEl, () => ({
 
     <SchedulingOrderToolbar
       v-model:state="state"
+      v-model:fields="fields"
+      :date-fields="['dueDate', 'releasedAt']"
       :statuses="['AVAILABLE', 'ON_HOLD', 'IN_PLAN', 'SCHEDULED']"
       :sorts="['dueDate', 'releasedAt', 'workOrder', 'partNumber', 'qty', 'status']"
       :groups="['dueDate', 'releasedAt', 'delivery', 'status', 'hold', 'partNumber', 'plannerCode']"
       :planner-codes="plannerCodes"
+      :field-options="fieldOptions"
       :defaults="defaults"
       :select-all="selectAll"
       @toggle-all="toggleAll"
@@ -245,16 +258,16 @@ useSortableList(listEl, () => ({
                 {{ t('scheduling.onHold') }}
               </v-chip>
             </div>
-            <div class="order-row__meta">
-              <span v-tooltip:top="t('scheduling.qtyOpenTip')">{{ t('scheduling.qtyOpen', { open: order.qtyOpen, total: order.qtyOrdered }) }}</span>
-              <span>· {{ order.plannerCode }}</span>
-              <span v-if="order.releasedAt" v-tooltip:top="t('scheduling.releasedAtTip')">· {{ t('scheduling.releasedOn', { date: formatPlanDate(order.releasedAt) }) }}</span>
+            <div v-if="show('qtyOpen') || show('plannerCode') || (show('releasedAt') && order.releasedAt) || (order.scheduledOn && !inPlan.has(order.workOrder))" class="order-row__meta order-row__meta--dots">
+              <span v-if="show('qtyOpen')" v-tooltip:top="t('scheduling.qtyOpenTip')">{{ t('scheduling.qtyOpen', { open: order.qtyOpen, total: order.qtyOrdered }) }}</span>
+              <span v-if="show('plannerCode')">{{ order.plannerCode }}</span>
+              <span v-if="show('releasedAt') && order.releasedAt" v-tooltip:top="t('scheduling.releasedAtTip')">{{ t('scheduling.releasedOn', { date: formatPlanDate(order.releasedAt) }) }}</span>
               <span v-if="order.scheduledOn && !inPlan.has(order.workOrder)" class="text-info">
-                · {{ t('scheduling.scheduledOn', { date: formatPlanDate(order.scheduledOn) }) }}
+                {{ t('scheduling.scheduledOn', { date: formatPlanDate(order.scheduledOn) }) }}
               </span>
             </div>
           </div>
-          <SchedulingDueChip :due-date="order.dueDate" />
+          <SchedulingDueChip v-if="show('dueDate')" :due-date="order.dueDate" />
           <div class="order-row__actions">
             <v-icon v-if="inPlan.has(order.workOrder)" v-tooltip:top="t('scheduling.alreadyInPlan')" icon="mdi-check-circle" color="success" size="18" class="order-row__state" />
             <v-btn

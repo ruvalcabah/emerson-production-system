@@ -457,6 +457,12 @@ body {
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
+// Datos opcionales de la fila: el separador lo pone el CSS (solo entre los que se muestran)
+.order-row__meta--dots > span + span::before {
+  content: '·';
+  margin-inline-end: 4px;
+}
+
 .order-row__note {
   overflow: hidden;
   white-space: nowrap;

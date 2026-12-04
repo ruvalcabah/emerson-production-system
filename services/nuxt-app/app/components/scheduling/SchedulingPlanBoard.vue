@@ -5,6 +5,7 @@
      prioridad, hold, quitar). El cambio de número de parte (setup) se marca con su badge.
      Estilos de filas compartidos: "Listas de órdenes" en assets/css/main.scss. -->
 <script setup lang="ts">
+import { useLocalStorage } from '@vueuse/core'
 import type { DraftOrder } from '~/composables/useScheduling'
 import type { OrderViewState, ViewOrder, ViewStatus } from '~/composables/useOrderView'
 
@@ -46,7 +47,7 @@ function statusOf(o: DraftOrder): ViewStatus {
   return progressByWo.value.get(o.workOrder)?.orderStatus ?? 'PENDING'
 }
 const defaults: OrderViewState = {
-  search: '', status: [], delivery: [], plannerCodes: [], group: [], sort: 'sequence', desc: false,
+  search: '', status: [], delivery: [], plannerCodes: [], group: [], sort: [{ key: 'sequence', desc: false }], dateField: 'dueDate', dateFrom: null, dateTo: null,
 }
 const { state, items, visibleItems, toggleCollapse, collapseAll, isSequence } = useOrderView<DraftOrder>(() => props.orders.map(o => ({
   item: o,
@@ -58,6 +59,14 @@ const { state, items, visibleItems, toggleCollapse, collapseAll, isSequence } = 
 })), defaults)
 /** Hay algún grupo expandido (el botón colapsa todo; si no, expande todo) */
 const anyExpanded = computed(() => items.value.some(i => i.kind === 'group' && !i.collapsed))
+// Campos visibles (engrane): por omisión solo la fecha compromiso; se recuerda en el navegador
+const fieldOptions = computed(() => [
+  { value: 'dueDate', title: t('scheduling.field.dueDate') },
+  { value: 'plannerCode', title: t('scheduling.field.plannerCode') },
+  { value: 'releasedAt', title: t('scheduling.field.releasedAt') },
+])
+const fields = useLocalStorage<string[]>('eps.scheduling.fields.plan', ['dueDate'])
+const show = (field: string) => fields.value.includes(field)
 const plannerCodes = computed(() => [...new Set(props.orders.map(o => props.released.get(o.workOrder)?.plannerCode).filter((c): c is string => Boolean(c)))].sort())
 
 /** La fila inicia un cambio de modelo (setup) respecto a la anterior en la secuencia */
@@ -205,10 +214,13 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
 
     <SchedulingOrderToolbar
       v-model:state="state"
+      v-model:fields="fields"
+      :date-fields="['dueDate', 'releasedAt']"
       :statuses="['PENDING', 'IN_PROGRESS', 'COMPLETED', 'CARRIED_OVER', 'ON_HOLD']"
       :sorts="['sequence', 'dueDate', 'priority', 'releasedAt', 'workOrder', 'partNumber', 'qty', 'status']"
       :groups="['partNumber', 'priority', 'status', 'dueDate', 'delivery', 'hold', 'plannerCode']"
       :planner-codes="plannerCodes"
+      :field-options="fieldOptions"
       :defaults="defaults"
       :select-all="selectAll"
       @toggle-all="toggleAll"
@@ -277,7 +289,7 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
     <div v-if="canEdit && !isSequence && orders.length" class="orders-card__notice">
       <v-icon icon="mdi-information-outline" size="14" />
       <span>{{ t('scheduling.viewNotSequence') }}</span>
-      <v-btn size="x-small" variant="text" color="primary" @click="state = { ...state, sort: 'sequence', group: [], desc: false }">
+      <v-btn size="x-small" variant="text" color="primary" @click="state = { ...state, sort: [{ key: 'sequence', desc: false }], group: [] }">
         {{ t('scheduling.showSequence') }}
       </v-btn>
     </div>
@@ -358,13 +370,19 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
                 {{ t('scheduling.onHold') }}
               </v-chip>
             </div>
+            <div v-if="(show('plannerCode') || show('releasedAt')) && released.get(order.workOrder)" class="order-row__meta order-row__meta--dots">
+              <span v-if="show('plannerCode')">{{ released.get(order.workOrder)!.plannerCode }}</span>
+              <span v-if="show('releasedAt') && released.get(order.workOrder)!.releasedAt" v-tooltip:top="t('scheduling.releasedAtTip')">
+                {{ t('scheduling.releasedOn', { date: formatPlanDate(released.get(order.workOrder)!.releasedAt) }) }}
+              </span>
+            </div>
             <div v-if="order.note" class="order-row__meta">
               <v-icon icon="mdi-note-text-outline" size="13" />
               <span class="order-row__note">{{ order.note }}</span>
             </div>
           </div>
 
-          <SchedulingDueChip :due-date="order.dueDate" :delivery="progressByWo.get(order.workOrder)?.delivery" />
+          <SchedulingDueChip v-if="show('dueDate')" :due-date="order.dueDate" :delivery="progressByWo.get(order.workOrder)?.delivery" />
 
           <v-chip
             v-if="status !== 'DRAFT' && progressByWo.get(order.workOrder)"
