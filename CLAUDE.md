@@ -64,6 +64,7 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
   migración 015; preguntas abiertas en §5).
 - `docs/07-mold-refurbishment.md` — moldes y refacciones del plan de refaccionamiento (migración 016, datos cifrados).
 - `docs/08-user-management.md` — gestión de usuarios: roles, permisos, líneas, gafete RFID (migración 018, flujo 18).
+- `docs/09-future-services.md` — Grafana y Mosquitto (MQTT): solo referencia, no integrados (decisión del usuario).
 - Coils/Operations: una estación de supervisión (`COILS-OPERATIONS-SUPERVISION-1`, operación `supervision`) con los
   módulos Scheduling, Mold Inventory Control y Shifts Management (no son operaciones).
 
