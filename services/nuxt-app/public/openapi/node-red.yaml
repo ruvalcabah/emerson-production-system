@@ -77,13 +77,17 @@ tags:
   - name: Estación
     description: Estado de la estación para el dashboard de inicio.
   - name: Scheduling
-    description: Plan del día por línea (Node-RED de Operations). Solo el admin edita.
+    description: Plan del día por línea (Node-RED de Operations). Edita quien tiene `scheduling.edit` y la línea asignada.
   - name: Sincronización
     description: Plan hacia las estaciones y eventos de despacho hacia Operations (entre Node-RED).
   - name: Dispatch
     description: Cola de órdenes de la estación, abrir / pausar / cerrar y avisos de cambio (Node-RED de la estación).
   - name: Mold Inventory
     description: Inventario de moldes en racks, montajes, ciclos y mantenimiento (Node-RED de la estación de supervisión).
+  - name: Usuarios
+    description: |
+      Gestión de usuarios (Node-RED de la estación de supervisión, docs/08). Los llama el servidor de Nuxt, que revisa
+      la sesión y el permiso `users.manage`; el navegador usa `/api/users/**` del servidor de Nuxt con el mismo cuerpo.
 paths:
   /api/bom/{workOrder}:
     get:
@@ -949,6 +953,187 @@ paths:
               schema: { $ref: '#/components/schemas/MoldMountNotice' }
         '404': { $ref: '#/components/responses/Error' }
 
+  /api/auth/verify:
+    post:
+      tags: [Usuarios]
+      summary: Validar usuario y contraseña (inicio de sesión)
+      description: |
+        `master.authenticate_user(p_username, p_password, p_hostname)`. Siempre 200: `INVALID` cubre usuario inexistente,
+        inactivo o contraseña incorrecta; 5 fallos bloquean 15 minutos (`LOCKED`). No registrar el cuerpo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string, format: password }
+      responses:
+        '200':
+          description: Resultado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result: { type: string, enum: [OK, INVALID, LOCKED] }
+                  user: { $ref: '#/components/schemas/AppUser' }
+                  lockedUntil: { type: string, format: date-time }
+  /api/auth/badge:
+    post:
+      tags: [Usuarios]
+      summary: Validar gafete RFID (inicio de sesión)
+      description: '`master.authenticate_badge(p_badge, p_hostname)`. Siempre 200, misma respuesta que `/api/auth/verify`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [badge]
+              properties:
+                badge: { type: string }
+      responses:
+        '200':
+          description: Resultado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result: { type: string, enum: [OK, INVALID, LOCKED] }
+                  user: { $ref: '#/components/schemas/AppUser' }
+                  lockedUntil: { type: string, format: date-time }
+  /api/auth/password:
+    post:
+      tags: [Usuarios]
+      summary: Cambiar la contraseña propia
+      description: '`master.change_own_password(p_username, p_current, p_new, p_hostname)`. Quita la marca de contraseña temporal.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, current, password]
+              properties:
+                username: { type: string }
+                current: { type: string, format: password }
+                password: { type: string, format: password, minLength: 8 }
+      responses:
+        '200': { description: Usuario, content: { application/json: { schema: { $ref: '#/components/schemas/AppUser' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/users:
+    get:
+      tags: [Usuarios]
+      summary: Usuarios (sin hash)
+      description: '`SELECT * FROM master.v_app_user ORDER BY display_name`'
+      responses:
+        '200':
+          description: Usuarios
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AppUser' } }
+    put:
+      tags: [Usuarios]
+      summary: Alta o cambio de un usuario
+      description: |
+        `master.save_user(p_user_id, p_username, p_display_name, p_employee_number, p_email, p_badge_id, p_role_id, p_all_lines, p_lines,
+        p_active, p_password, p_hostname, p_changed_by)`. Sin `userId` es alta y exige `password` (temporal, 8+).
+        Las líneas se reemplazan completas; con `allLines` se ignoran.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: '#/components/schemas/AppUserInput' }
+                - { type: object, properties: { changedBy: { type: string } } }
+      responses:
+        '200': { description: Usuario, content: { application/json: { schema: { $ref: '#/components/schemas/AppUser' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/users/{userId}/password:
+    post:
+      tags: [Usuarios]
+      summary: Contraseña temporal
+      description: '`master.reset_user_password(p_user_id, p_password, p_hostname, p_changed_by)`. El usuario la cambia al entrar; quita el bloqueo.'
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string, format: password, minLength: 8 }
+                changedBy: { type: string }
+      responses:
+        '200': { description: Usuario, content: { application/json: { schema: { $ref: '#/components/schemas/AppUser' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/users/lines:
+    get:
+      tags: [Usuarios]
+      summary: Líneas del catálogo para asignar
+      description: '`SELECT line_id, name, area_id FROM master.line WHERE enabled ORDER BY area_id, name`'
+      responses:
+        '200':
+          description: Líneas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    lineId: { type: string }
+                    name: { type: string }
+                    areaId: { type: string }
+  /api/users/roles:
+    get:
+      tags: [Usuarios]
+      summary: Roles con permisos y número de usuarios
+      responses:
+        '200':
+          description: Roles
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AppRole' } }
+  /api/users/roles/{roleId}:
+    parameters:
+      - { name: roleId, in: path, required: true, schema: { type: string, pattern: '^[A-Z][A-Z0-9_]{1,31}$' } }
+    put:
+      tags: [Usuarios]
+      summary: Alta o cambio de un rol
+      description: '`master.save_role(p_role_id, p_name, p_description, p_permissions, p_escalation_level, p_hostname, p_changed_by)`'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, permissions, escalationLevel]
+              properties:
+                name: { type: string }
+                escalationLevel: { type: integer, minimum: 1, maximum: 9 }
+                description: { type: string, nullable: true }
+                permissions: { type: array, items: { $ref: '#/components/schemas/Permission' } }
+                changedBy: { type: string }
+      responses:
+        '200': { description: Rol, content: { application/json: { schema: { $ref: '#/components/schemas/AppRole' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Usuarios]
+      summary: Borrar un rol sin usuarios
+      description: '`master.delete_role(p_role_id, p_hostname, p_changed_by)`. Errores `EPS_ROLE_SYSTEM`, `EPS_ROLE_IN_USE`.'
+      parameters:
+        - { name: changedBy, in: query, schema: { type: string } }
+      responses:
+        '200': { description: Borrado, content: { application/json: { schema: { type: object, properties: { roleId: { type: string } } } } } }
+        '400': { $ref: '#/components/responses/Error' }
 components:
   parameters:
     MoldId:
@@ -1159,6 +1344,59 @@ components:
             note: { type: [string, 'null'] }
             heldAt: { type: string, format: date-time }
             heldBy: { type: [string, 'null'] }
+    Permission:
+      type: string
+      enum: [users.manage, scheduling.edit, molds.edit, bom.edit]
+    AppUser:
+      type: object
+      description: '`master.v_app_user` (sin hash)'
+      properties:
+        userId: { type: string, format: uuid }
+        username: { type: string }
+        displayName: { type: string }
+        employeeNumber: { type: string, nullable: true }
+        email: { type: string, format: email, nullable: true }
+        badgeId: { type: string, nullable: true, description: Gafete RFID }
+        roleId: { type: string }
+        roleName: { type: string }
+        permissions: { type: array, items: { $ref: '#/components/schemas/Permission' } }
+        escalationLevel: { type: integer, minimum: 1, maximum: 9 }
+        allLines: { type: boolean }
+        lines: { type: array, items: { type: string } }
+        active: { type: boolean }
+        mustChangePassword: { type: boolean }
+        locked: { type: boolean }
+        lockedUntil: { type: string, format: date-time, nullable: true }
+        lastLoginAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        createdBy: { type: string, nullable: true }
+        updatedAt: { type: string, format: date-time }
+    AppUserInput:
+      type: object
+      required: [username, displayName, roleId, allLines, lines, active]
+      properties:
+        userId: { type: string, format: uuid, description: Sin userId es alta }
+        username: { type: string, pattern: '^[a-z0-9][a-z0-9._-]{2,31}$' }
+        displayName: { type: string }
+        employeeNumber: { type: string, nullable: true }
+        email: { type: string, format: email, nullable: true }
+        badgeId: { type: string, nullable: true, pattern: '^[A-Za-z0-9]{4,32}$', description: Vacío o null quita el gafete }
+        roleId: { type: string }
+        allLines: { type: boolean }
+        lines: { type: array, items: { type: string } }
+        active: { type: boolean }
+        password: { type: string, format: password, minLength: 8, description: Solo en el alta (temporal) }
+    AppRole:
+      type: object
+      properties:
+        roleId: { type: string }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        permissions: { type: array, items: { $ref: '#/components/schemas/Permission' } }
+        escalationLevel: { type: integer, minimum: 1, maximum: 9, description: '1 = más cercano al operador (informativo por ahora)' }
+        system: { type: boolean }
+        userCount: { type: integer }
+        updatedAt: { type: string, format: date-time }
     HoldReason:
       type: string
       enum: [MATERIAL, QUALITY, ENGINEERING, EQUIPMENT, CUSTOMER, OTHER]

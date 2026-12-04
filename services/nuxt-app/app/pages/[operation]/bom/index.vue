@@ -65,7 +65,7 @@ async function loadWatch() {
 }
 
 function toggle(componentItem: string) {
-  if (!session.isAdmin) return
+  if (!session.can('bom.edit')) return
   draft.value = selected.value.includes(componentItem)
     ? draft.value.filter(item => item.componentItem !== componentItem)
     : [...draft.value, { componentItem, label: null }]
@@ -93,8 +93,8 @@ function discard() {
 }
 
 // Al cerrar la sesión de admin se descartan los cambios sin guardar
-watch(() => session.isAdmin, (isAdmin) => {
-  if (!isAdmin) discard()
+watch(() => session.can('bom.edit'), (canEditBom) => {
+  if (!canEditBom) discard()
 })
 
 onMounted(() => {
@@ -154,12 +154,12 @@ onMounted(() => {
 
       <v-row v-else>
         <v-col cols="12" xl="8">
-          <BomLinesTable :lines="lines" :selected="selected" :editable="session.isAdmin && watchLoaded" @toggle="toggle" />
+          <BomLinesTable :lines="lines" :selected="selected" :editable="session.can('bom.edit') && watchLoaded" @toggle="toggle" />
         </v-col>
         <v-col cols="12" xl="4" class="d-flex flex-column ga-4">
           <EpsErrorAlert v-if="watchError && !watchLoaded" :error="watchError" :hint="t('bom.watchReadError')" />
           <BomWatchEditor
-            v-if="session.isAdmin && watchLoaded"
+            v-if="session.can('bom.edit') && watchLoaded"
             v-model="draft"
             :end-item="endItem"
             :dirty="dirty"

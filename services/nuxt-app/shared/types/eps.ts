@@ -68,15 +68,107 @@ export interface ActiveBom {
   payload: Record<string, unknown>
 }
 
-/** Rol de la sesión: sin iniciar sesión se es operador */
-export type UserRole = 'operator' | 'admin'
+/**
+ * Rol de la sesión: sin iniciar sesión se es operador; "user" = usuario de la base (supervisor, gerente…, con los
+ * permisos de su rol); "admin" = desarrollador (.env), con todo.
+ */
+export type UserRole = 'operator' | 'user' | 'admin'
+
+/** Permisos de la interfaz (master.app_permissions()) */
+export type Permission = 'users.manage' | 'scheduling.edit' | 'molds.edit' | 'bom.edit'
 
 /** GET /api/auth/session (servidor de Nuxt) */
 export interface SessionInfo {
   role: UserRole
+  /** Usuario con el que inició sesión (null para operador) */
   user: string | null
+  displayName: string | null
+  /** Rol de la base (MANAGER, SUPERVISOR…); null para admin y operador */
+  roleId: string | null
+  roleName: string | null
+  permissions: Permission[]
+  /** Líneas asignadas; null = todas (admin o usuario con "todas las líneas") */
+  lines: string[] | null
+  /** Contraseña temporal: debe cambiarla antes de seguir */
+  mustChangePassword: boolean
   /** Hasta cuándo dura la sesión si no hay actividad (ISO); null para operador */
   expiresAt: string | null
+}
+
+// ─── Gestión de usuarios (master.app_user / app_role, migración 018) ─────────
+
+/** GET /api/users: usuario sin hash (master.v_app_user) */
+export interface AppUser {
+  userId: string
+  username: string
+  displayName: string
+  employeeNumber: string | null
+  email: string | null
+  /** Gafete RFID (inicio de sesión por tarjeta) */
+  badgeId: string | null
+  roleId: string
+  roleName: string
+  permissions: Permission[]
+  /** Nivel de escalación del rol (1 = más cercano al operador) */
+  escalationLevel: number
+  allLines: boolean
+  lines: string[]
+  active: boolean
+  mustChangePassword: boolean
+  locked: boolean
+  lockedUntil: string | null
+  lastLoginAt: string | null
+  createdAt: string
+  createdBy: string | null
+  updatedAt: string
+}
+
+/** PUT /api/users: alta (sin userId, con contraseña temporal) o cambio */
+export interface AppUserInput {
+  userId?: string
+  username: string
+  displayName: string
+  employeeNumber?: string | null
+  email?: string | null
+  /** Vacío = sin gafete */
+  badgeId?: string | null
+  roleId: string
+  allLines: boolean
+  lines: string[]
+  active: boolean
+  password?: string
+}
+
+/** GET /api/users/roles */
+export interface AppRole {
+  roleId: string
+  name: string
+  description: string | null
+  permissions: Permission[]
+  /**
+   * Nivel de escalación: 1 = más cercano al operador (lead, técnico), luego supervisor, ingeniería/calidad, gerencia.
+   * Por ahora informativo (escalar problemas y dar más derechos por nivel, a futuro)
+   */
+  escalationLevel: number
+  /** De fábrica: no se borra */
+  system: boolean
+  userCount: number
+  updatedAt: string
+}
+
+export interface AppRoleInput {
+  roleId: string
+  name: string
+  description?: string | null
+  permissions: Permission[]
+  escalationLevel: number
+}
+
+/** GET /api/users/lines: líneas del catálogo para asignar */
+export interface CatalogLine {
+  lineId: string
+  name: string
+  areaId: string
 }
 
 /** GET /api/station/overview (vista local.v_station_overview) */

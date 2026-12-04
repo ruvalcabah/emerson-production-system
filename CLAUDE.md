@@ -63,6 +63,7 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
 - `docs/06-scrap-codes-proposal.md` — códigos de scrap según ICC-8.7-03 (catálogo y tarjeta de Andon implementados,
   migración 015; preguntas abiertas en §5).
 - `docs/07-mold-refurbishment.md` — moldes y refacciones del plan de refaccionamiento (migración 016, datos cifrados).
+- `docs/08-user-management.md` — gestión de usuarios: roles, permisos, líneas, gafete RFID (migración 018, flujo 18).
 - Coils/Operations: una estación de supervisión (`COILS-OPERATIONS-SUPERVISION-1`, operación `supervision`) con los
   módulos Scheduling, Mold Inventory Control y Shifts Management (no son operaciones).
 
@@ -149,4 +150,9 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
   (`useOrderView` + `SchedulingOrderToolbar`: filtros, agrupar, ordenar), selección múltiple y por grupo, arrastre en
   grupo (`useSortableList` por ids), selector de línea en menú. Simulación Dev: BOM real de ejemplo local
   (`services/nuxt-app/.dev-data/sample-bom.json`, fuera de git) como orden activa, end item y BOM.
+- 2026-12-04: gestión de usuarios (módulo `users`, migración 018, `docs/08`): roles de sistema por nivel de escalación
+  (1 LINE_LEAD/TECHNICIAN, 2 SUPERVISOR, 3 ENGINEER/QUALITY, 4 MANAGER; informativo por ahora) con permisos (`users.manage`, `scheduling.edit`, `molds.edit`, `bom.edit`), líneas asignadas,
+  correo, contraseña temporal, gafete RFID. El admin del `.env` es solo del desarrollador (no se comparte). Login de usuarios
+  y gestión pasan por el servidor de Nuxt → Node-RED (flujo 18, pendiente del usuario). Permisos de interfaz con
+  `session.can()` / `session.canLine()`; *Dev* simula usuarios, login y gafete.
 - Fase 3 (runbook): completar las páginas *pendiente* de `services/nuxt-app/content/2.runbook/`.

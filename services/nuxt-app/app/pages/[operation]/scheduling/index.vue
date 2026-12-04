@@ -174,7 +174,7 @@ async function applySuggestion() {
     <EpsErrorAlert v-if="loadError" :error="loadError" class="mb-4" />
     <EpsErrorAlert v-if="barError" :error="barError" class="mb-4" />
 
-    <v-alert v-if="!session.isAdmin" type="info" variant="tonal" density="compact" class="mb-4" icon="mdi-eye-outline">
+    <v-alert v-if="!session.can('scheduling.edit') || !session.canLine(lineId)" type="info" variant="tonal" density="compact" class="mb-4" icon="mdi-eye-outline">
       {{ t('scheduling.readOnly') }}
     </v-alert>
 

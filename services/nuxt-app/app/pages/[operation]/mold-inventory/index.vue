@@ -217,7 +217,7 @@ async function confirmMove(change: MoldStatusChange) {
         :mold="selected"
         :history="history"
         :history-loading="historyLoading"
-        :can-edit="session.isAdmin"
+        :can-edit="session.can('molds.edit')"
         :busy="busy"
         @move="startMove"
         @close="selectedId = null"

@@ -344,6 +344,27 @@ El contexto `persistent` (archivo en `/data/context`, `settings.js`) sobrevive r
 Si el totalizador se pierde o se reinicia, la conciliación del montaje en curso saldrá con diferencia
 (`CYCLE_MISMATCH`), que es lo esperado.
 
+## 7.1 Flujo 18 — Usuarios (docs/08)
+
+Solo en la estación de supervisión (Operations), donde vive `master.app_user`. Los llama **el servidor de Nuxt** (no el
+navegador): revisa la sesión y el permiso `users.manage` antes y agrega `changedBy`. Respuestas en camelCase
+(`to-camel`); errores `EPS_*` con el subflujo `eps-error`. `$hostname` = `${EPS_HOSTNAME}`.
+
+| Endpoint | Consulta |
+|---|---|
+| `POST /api/auth/verify` `{username, password}` | `SELECT master.authenticate_user($1, $2, $hostname) AS r` → responder `r` con `user` en camelCase (`{result: OK\|INVALID\|LOCKED, user?, lockedUntil?}`). **Siempre 200**: el servidor de Nuxt decide el error. No registrar el cuerpo (trae la contraseña) |
+| `POST /api/auth/badge` `{badge}` | `SELECT master.authenticate_badge($1, $hostname) AS r` → igual que `/verify` (siempre 200) |
+| `POST /api/auth/password` `{username, current, password}` | `SELECT master.change_own_password($1, $2, $3, $hostname)` → usuario |
+| `GET /api/users` | `SELECT * FROM master.v_app_user ORDER BY display_name` |
+| `GET /api/users/roles` | `SELECT r.role_id, r.name, r.description, r.permissions, r.escalation_level, r.system, r.updated_at, (SELECT count(*) FROM master.app_user u WHERE u.role_id = r.role_id)::int AS user_count FROM master.app_role r ORDER BY r.escalation_level, r.name` |
+| `GET /api/users/lines` | `SELECT line_id, name, area_id FROM master.line WHERE enabled ORDER BY area_id, name` |
+| `PUT /api/users` (`AppUserInput` + `changedBy`) | `SELECT master.save_user($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9::text[], $10, $11, $hostname, $12)` (userId, username, displayName, employeeNumber, email, badgeId, roleId, allLines, lines, active, password, changedBy) → usuario |
+| `POST /api/users/:userId/password` `{password, changedBy}` | `SELECT master.reset_user_password($1::uuid, $2, $hostname, $3)` → usuario |
+| `PUT /api/users/roles/:roleId` `{name, description, permissions, escalationLevel, changedBy}` | `SELECT master.save_role($1, $2, $3, $4::text[], $5::smallint, $hostname, $6)` → rol (agregar `userCount` con la consulta de roles) |
+| `DELETE /api/users/roles/:roleId?changedBy=` | `SELECT master.delete_role($1, $hostname, $2)` |
+
+Las contraseñas nunca se guardan en el contexto ni en `debug`; el hash nunca sale de la base (`v_app_user` no lo trae).
+
 ## 8. Pendiente
 
 Flujos 4–10: se especifican en la siguiente entrega, junto con el rediseño del módulo BOM (componentes relevantes

@@ -30,6 +30,8 @@ export const moduleDefinitions: ModuleDefinition[] = [
   { id: 'scheduling', icon: 'mdi-calendar-clock-outline' },
   { id: 'mold-inventory', icon: 'mdi-warehouse' },
   { id: 'site-map', icon: 'mdi-floor-plan' },
+  // Gestión de usuarios de supervisión (requiere users.manage; el admin del .env no se gestiona aquí)
+  { id: 'users', icon: 'mdi-account-group-outline' },
 ]
 
 /** Documentación de la plataforma (Markdown de content/), común a todas las operaciones */

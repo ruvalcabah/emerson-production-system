@@ -52,6 +52,10 @@
     "mold-inventory": {
       "title": "Mold Inventory Control",
       "description": "Molds in racks, presses, cycles and maintenance"
+    },
+    "users": {
+      "title": "User management",
+      "description": "Supervision users: roles, permissions and assigned lines."
     }
   },
   "settings": {
@@ -66,7 +70,6 @@
   },
   "session": {
     "signIn": "Sign in",
-    "signInAdmin": "Sign in as admin",
     "signOut": "Sign out",
     "operator": "Operator",
     "operatorHint": "Not signed in",
@@ -75,13 +78,25 @@
     "user": "User",
     "password": "Password",
     "enter": "Sign in",
-    "dialogSubtitle": "Access with administrator permissions",
+    "dialogSubtitle": "With your user or your RFID badge",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "signedIn": "Signed in: {user}",
     "signedOut": "Signed out",
     "tooltipOperator": "Session: operator",
-    "tooltipAdmin": "Admin session: {user}"
+    "tooltipUser": "Session: {user} ({role})",
+    "changePassword": "Change password",
+    "mustChangeHint": "Your password is temporary: change it to continue (closing signs you out)",
+    "currentPassword": "Current password",
+    "tempPassword": "Temporary password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "passwordMismatch": "Passwords do not match",
+    "passwordChanged": "Password updated",
+    "modePassword": "User",
+    "modeBadge": "Badge",
+    "badge": "Badge",
+    "badgeHint": "Hold your badge to the reader"
   },
   "dev": {
     "button": "Dev",
@@ -90,7 +105,7 @@
     "title": "Simulate station",
     "subtitle": "Development mode only; does not affect Node-RED",
     "operation": "Operation (EPS_OPERATION)",
-    "station": "Station (EPS_STATION)",
+    "station": "Station",
     "area": "Area",
     "line": "Line",
     "modules": "Modules (empty = all)",
@@ -98,8 +113,9 @@
     "simulate": "Simulate",
     "ruleSlug": "Lowercase with hyphens, e.g. molding-press",
     "ruleId": "Uppercase with hyphens, e.g. COILS-M6-MOLDING-PRESS-1",
-    "admin": "Simulate admin",
-    "adminHint": "Shows the UI with admin permissions without signing in (development only)"
+    "user": "Simulate user",
+    "userHint": "Permissions and lines of the simulated user (development only)",
+    "noUser": "Signed out"
   },
   "errors": {
     "EPS_ENDPOINT_MISSING": "The Node-RED flow does not expose this endpoint yet.",
@@ -120,10 +136,10 @@
     "EPS_PART_NOT_IN_MOLD": "The mold does not run that part number.",
     "EPS_ERP_UNAVAILABLE": "The ERP is not responding.",
     "EPS_DB_UNAVAILABLE": "The local database is not responding.",
-    "EPS_INVALID_CREDENTIALS": "Wrong user or password",
+    "EPS_INVALID_CREDENTIALS": "Wrong user or password.",
     "EPS_NOTE_REQUIRED": "This reason requires a note.",
     "EPS_CLOSE_QTY_REQUIRED": "Enter the pieces of the active order.",
-    "EPS_UNKNOWN_LINE": "The line doesn't exist in the catalog.",
+    "EPS_UNKNOWN_LINE": "Some line is not in the catalog.",
     "EPS_UNKNOWN_PLAN": "The plan doesn't exist.",
     "EPS_UNKNOWN_ORDER": "The order isn't in the plan.",
     "EPS_DUPLICATE_ORDER": "The order is already in the plan.",
@@ -143,7 +159,21 @@
     "EPS_INVALID_SCRAP_CODE": "The scrap code doesn't exist in the line's catalog.",
     "EPS_NO_SCRAP_CATALOG": "The station's line has no scrap catalog assigned.",
     "EPS_INVALID_HOLD_REASON": "The hold reason isn't valid.",
-    "copyCode": "Support code"
+    "copyCode": "Support code",
+    "EPS_USER_LOCKED": "User locked after failed attempts; wait 15 minutes or ask your manager to reset the password.",
+    "EPS_FORBIDDEN": "This session is not allowed to do that.",
+    "EPS_INVALID_USERNAME": "User of 3 to 32 characters: lowercase, digits, dot or hyphen.",
+    "EPS_USERNAME_TAKEN": "That user already exists.",
+    "EPS_PASSWORD_TOO_SHORT": "The password needs at least 8 characters.",
+    "EPS_PASSWORD_REUSED": "The new password must differ from the current one.",
+    "EPS_INVALID_ROLE": "Invalid role.",
+    "EPS_ROLE_SYSTEM": "System roles cannot be deleted.",
+    "EPS_ROLE_IN_USE": "Some users have this role; change their role first.",
+    "EPS_INVALID_PERMISSION": "Invalid permissions.",
+    "EPS_USER_NOT_FOUND": "The user does not exist.",
+    "EPS_INVALID_BADGE": "Badge not registered or user inactive.",
+    "EPS_BADGE_TAKEN": "The badge is already assigned to another user.",
+    "EPS_INVALID_EMAIL": "Invalid email."
   },
   "states": {
     "running": "Running",
@@ -418,7 +448,7 @@
     "nextDay": "Next day",
     "revision": "Revision {n}",
     "revisionTip": "Increases each time the plan is released or changed; stations use it to know whether they have the current version",
-    "readOnly": "Read-only view: only the admin can build and change the plan.",
+    "readOnly": "Read-only view: building the plan needs the Scheduling permission and this line assigned.",
     "tabPlan": "Plan",
     "tabProgress": "Progress",
     "tabLog": "Change log",
@@ -678,7 +708,9 @@
     "reseqFromView": "From the view",
     "reseqByRule": "By rule",
     "editQty": "Edit quantity",
-    "qtyPlannedEditTip": "Planned quantity (double-click to edit)"
+    "qtyPlannedEditTip": "Planned quantity (double-click to edit)",
+    "sortGroups": "Sort groups too",
+    "sortGroupsTip": "Each group takes the place of its first order in this sort. E.g. grouped by part number and sorted by due date: the group with the closest due date comes first."
   },
   "dispatch": {
     "planOf": "Plan for {date}",
@@ -838,6 +870,136 @@
       "f1": "Overview of the Mexicali site by area",
       "f2": "Status of lines, cells and stations on the layout",
       "f3": "Navigate to a station to see its detail"
+    }
+  },
+  "users": {
+    "count": "{n} users",
+    "tabUsers": "Users",
+    "tabRoles": "Roles",
+    "newUser": "New user",
+    "editUser": "Edit user",
+    "newRole": "New role",
+    "editRole": "Edit role",
+    "newUserHint": "Signs in with the temporary password and changes it",
+    "newRoleHint": "Permissions apply at the next sign-in",
+    "search": "Search user or line",
+    "showInactive": "Inactive ({n})",
+    "noUsers": "No users",
+    "col": {
+      "user": "User",
+      "employee": "Employee #",
+      "role": "Role",
+      "lines": "Lines",
+      "status": "Status",
+      "lastLogin": "Last sign-in",
+      "description": "Description",
+      "permissions": "Permissions",
+      "users": "Users",
+      "level": "Level"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "locked": "Locked",
+      "temporary": "Temporary password"
+    },
+    "allLines": "All lines",
+    "noLines": "No lines",
+    "noLinesHint": "Without assigned lines the user can only view",
+    "edit": "Edit",
+    "more": "More actions",
+    "resetPassword": "Reset password",
+    "reset": "Reset",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "deactivateTitle": "Deactivate {user}?",
+    "deactivateText": "They will no longer sign in. History is kept and they can be reactivated.",
+    "create": "Create",
+    "created": "User created: {user}",
+    "saved": "User saved: {user}",
+    "passwordReset": "Temporary password set for {user}",
+    "resetHint": "Give it to the user: they change it when signing in. It also unlocks the user.",
+    "tempPasswordHint": "Give it to the user: they change it when signing in.",
+    "generate": "Generate another",
+    "copy": "Copy",
+    "copied": "Copied",
+    "field": {
+      "displayName": "Full name",
+      "username": "User",
+      "employee": "Employee #",
+      "role": "Role",
+      "lines": "Assigned lines",
+      "linesPlaceholder": "Select lines",
+      "tempPassword": "Temporary password",
+      "roleId": "Key",
+      "roleName": "Name",
+      "badge": "RFID badge",
+      "email": "Email",
+      "level": "Escalation level"
+    },
+    "rules": {
+      "username": "3 to 32: lowercase, digits, dot or hyphen",
+      "password": "At least {n} characters",
+      "roleId": "2 to 32: uppercase, digits or underscore",
+      "badge": "4 to 32 letters or digits",
+      "email": "Invalid email"
+    },
+    "roleNames": {
+      "MANAGER": "Manager",
+      "SUPERVISOR": "Supervisor",
+      "LINE_LEAD": "Line lead",
+      "TECHNICIAN": "Technician",
+      "ENGINEER": "Engineer",
+      "QUALITY": "Quality"
+    },
+    "roleDescriptions": {
+      "MANAGER": "Manages users and edits every module of its lines",
+      "SUPERVISOR": "Plans and supervises its assigned lines",
+      "LINE_LEAD": "Leads its line on the floor: first support for the operator",
+      "TECHNICIAN": "Maintains molds and equipment of its lines: first support for the operator",
+      "ENGINEER": "Process and manufacturing engineering of its lines",
+      "QUALITY": "Quality engineering: scrap review and holds of its lines"
+    },
+    "systemRole": "System role: cannot be deleted",
+    "roleInUse": "Has users: cannot be deleted",
+    "deleteRole": "Delete role",
+    "deleteRoleTitle": "Delete role {role}?",
+    "deleteRoleText": "This cannot be undone.",
+    "roleSaved": "Role saved: {role}",
+    "roleDeleted": "Role deleted",
+    "readOnlyRole": "View only",
+    "readOnlyRoleHint": "Without permissions the role can only view.",
+    "needPermission": "To manage users, sign in with a user that has the User management permission.",
+    "mustChangeFirst": "Change your temporary password to continue.",
+    "permissions": {
+      "users_manage": {
+        "title": "User management",
+        "description": "Create and edit users and roles, reset passwords"
+      },
+      "scheduling_edit": {
+        "title": "Scheduling",
+        "description": "Build, release and publish the plan of its lines"
+      },
+      "molds_edit": {
+        "title": "Molds",
+        "description": "Move molds and change their status in Mold Inventory Control"
+      },
+      "bom_edit": {
+        "title": "BOM viewer",
+        "description": "Configure the BOM viewer components"
+      }
+    },
+    "badgeHint": "With the field focused, hold the badge to the reader",
+    "hasBadge": "Badge {badge}",
+    "unlocks": "Also unlocks the user",
+    "level": "Level {n}",
+    "levelTip": "Escalation level {n} (1 = closest to the operator)",
+    "levelHint": "Who a problem escalates to, from the floor to management. Informational for now: later it will grant more rights per level.",
+    "levels": {
+      "1": "1 · Floor",
+      "2": "2 · Supervision",
+      "3": "3 · Engineering",
+      "4": "4 · Management"
     }
   }
 }

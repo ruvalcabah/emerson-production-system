@@ -52,6 +52,10 @@
     "mold-inventory": {
       "title": "Mold Inventory Control",
       "description": "Moldes en racks, prensas, ciclos y mantenimiento"
+    },
+    "users": {
+      "title": "Gestión de usuarios",
+      "description": "Usuarios de supervisión: roles, permisos y líneas asignadas."
     }
   },
   "settings": {
@@ -66,7 +70,6 @@
   },
   "session": {
     "signIn": "Iniciar sesión",
-    "signInAdmin": "Iniciar sesión como admin",
     "signOut": "Cerrar sesión",
     "operator": "Operador",
     "operatorHint": "Sin sesión iniciada",
@@ -75,13 +78,25 @@
     "user": "Usuario",
     "password": "Contraseña",
     "enter": "Entrar",
-    "dialogSubtitle": "Acceso con permisos de administrador",
+    "dialogSubtitle": "Con su usuario o su gafete RFID",
     "showPassword": "Mostrar contraseña",
     "hidePassword": "Ocultar contraseña",
     "signedIn": "Sesión iniciada: {user}",
     "signedOut": "Sesión cerrada",
     "tooltipOperator": "Sesión: operador",
-    "tooltipAdmin": "Sesión de admin: {user}"
+    "tooltipUser": "Sesión: {user} ({role})",
+    "changePassword": "Cambiar contraseña",
+    "mustChangeHint": "Su contraseña es temporal: cámbiela para continuar (cerrar = cerrar sesión)",
+    "currentPassword": "Contraseña actual",
+    "tempPassword": "Contraseña temporal",
+    "newPassword": "Nueva contraseña",
+    "confirmPassword": "Confirmar contraseña",
+    "passwordMismatch": "Las contraseñas no coinciden",
+    "passwordChanged": "Contraseña actualizada",
+    "modePassword": "Usuario",
+    "modeBadge": "Gafete",
+    "badge": "Gafete",
+    "badgeHint": "Acerque su gafete al lector"
   },
   "dev": {
     "button": "Dev",
@@ -90,7 +105,7 @@
     "title": "Simular estación",
     "subtitle": "Solo en modo desarrollo; no afecta a Node-RED",
     "operation": "Operación (EPS_OPERATION)",
-    "station": "Estación (EPS_STATION)",
+    "station": "Estación",
     "area": "Área",
     "line": "Línea",
     "modules": "Módulos (vacío = todos)",
@@ -98,8 +113,9 @@
     "simulate": "Simular",
     "ruleSlug": "Minúsculas con guiones, p. ej. molding-press",
     "ruleId": "Mayúsculas con guiones, p. ej. COILS-M6-MOLDING-PRESS-1",
-    "admin": "Simular admin",
-    "adminHint": "Muestra la interfaz con permisos de admin sin iniciar sesión (solo desarrollo)"
+    "user": "Simular usuario",
+    "userHint": "Permisos y líneas del usuario simulado (solo desarrollo)",
+    "noUser": "Sin sesión"
   },
   "errors": {
     "EPS_ENDPOINT_MISSING": "El flujo de Node-RED aún no expone este endpoint.",
@@ -120,10 +136,10 @@
     "EPS_PART_NOT_IN_MOLD": "El molde no corre ese número de parte.",
     "EPS_ERP_UNAVAILABLE": "El ERP no responde.",
     "EPS_DB_UNAVAILABLE": "La base de datos local no responde.",
-    "EPS_INVALID_CREDENTIALS": "Usuario o contraseña incorrectos",
+    "EPS_INVALID_CREDENTIALS": "Usuario o contraseña incorrectos.",
     "EPS_NOTE_REQUIRED": "Este motivo requiere una nota.",
     "EPS_CLOSE_QTY_REQUIRED": "Capture las piezas de la orden activa.",
-    "EPS_UNKNOWN_LINE": "La línea no existe en el catálogo.",
+    "EPS_UNKNOWN_LINE": "Alguna línea no existe en el catálogo.",
     "EPS_UNKNOWN_PLAN": "El plan no existe.",
     "EPS_UNKNOWN_ORDER": "La orden no está en el plan.",
     "EPS_DUPLICATE_ORDER": "La orden ya está en el plan.",
@@ -143,7 +159,21 @@
     "EPS_INVALID_SCRAP_CODE": "El código de scrap no existe en el catálogo de la línea.",
     "EPS_NO_SCRAP_CATALOG": "La línea de la estación no tiene catálogo de scrap asignado.",
     "EPS_INVALID_HOLD_REASON": "El motivo de hold no es válido.",
-    "copyCode": "Código para soporte"
+    "copyCode": "Código para soporte",
+    "EPS_USER_LOCKED": "Usuario bloqueado por intentos fallidos; espere 15 minutos o pida a su gerente que restablezca la contraseña.",
+    "EPS_FORBIDDEN": "La sesión no tiene permiso para esta acción.",
+    "EPS_INVALID_USERNAME": "Usuario de 3 a 32 caracteres: minúsculas, números, punto o guion.",
+    "EPS_USERNAME_TAKEN": "Ese usuario ya existe.",
+    "EPS_PASSWORD_TOO_SHORT": "La contraseña debe tener al menos 8 caracteres.",
+    "EPS_PASSWORD_REUSED": "La nueva contraseña debe ser distinta de la actual.",
+    "EPS_INVALID_ROLE": "Rol no válido.",
+    "EPS_ROLE_SYSTEM": "Los roles de sistema no se borran.",
+    "EPS_ROLE_IN_USE": "Hay usuarios con este rol; cámbielos de rol primero.",
+    "EPS_INVALID_PERMISSION": "Permisos no válidos.",
+    "EPS_USER_NOT_FOUND": "El usuario no existe.",
+    "EPS_INVALID_BADGE": "Gafete no registrado o usuario inactivo.",
+    "EPS_BADGE_TAKEN": "El gafete ya está asignado a otro usuario.",
+    "EPS_INVALID_EMAIL": "Correo no válido."
   },
   "states": {
     "running": "Produciendo",
@@ -418,7 +448,7 @@
     "nextDay": "Día siguiente",
     "revision": "Revisión {n}",
     "revisionTip": "Sube cada vez que se libera o cambia el plan; las estaciones la usan para saber si tienen la versión vigente",
-    "readOnly": "Vista de consulta: solo el admin puede armar y cambiar el plan.",
+    "readOnly": "Vista de consulta: para armar el plan se necesita el permiso de Scheduling y tener asignada esta línea.",
     "tabPlan": "Plan",
     "tabProgress": "Avance",
     "tabLog": "Bitácora",
@@ -678,7 +708,9 @@
     "reseqFromView": "Desde la vista",
     "reseqByRule": "Por regla",
     "editQty": "Editar cantidad",
-    "qtyPlannedEditTip": "Cantidad planeada (doble clic para editar)"
+    "qtyPlannedEditTip": "Cantidad planeada (doble clic para editar)",
+    "sortGroups": "Ordenar también los grupos",
+    "sortGroupsTip": "Cada grupo toma el lugar de su primera orden según este orden. Ej.: agrupado por número de parte y ordenado por fecha compromiso, primero el grupo con la fecha más cercana al límite."
   },
   "dispatch": {
     "planOf": "Plan del {date}",
@@ -838,6 +870,136 @@
       "f1": "Vista general del site de Mexicali por área",
       "f2": "Estado de líneas, celdas y estaciones sobre el layout",
       "f3": "Navegar a una estación para ver su detalle"
+    }
+  },
+  "users": {
+    "count": "{n} usuarios",
+    "tabUsers": "Usuarios",
+    "tabRoles": "Roles",
+    "newUser": "Nuevo usuario",
+    "editUser": "Editar usuario",
+    "newRole": "Nuevo rol",
+    "editRole": "Editar rol",
+    "newUserHint": "Entrará con la contraseña temporal y la cambiará",
+    "newRoleHint": "Los permisos aplican al siguiente inicio de sesión",
+    "search": "Buscar usuario o línea",
+    "showInactive": "Inactivos ({n})",
+    "noUsers": "Sin usuarios",
+    "col": {
+      "user": "Usuario",
+      "employee": "No. empleado",
+      "role": "Rol",
+      "lines": "Líneas",
+      "status": "Estatus",
+      "lastLogin": "Último acceso",
+      "description": "Descripción",
+      "permissions": "Permisos",
+      "users": "Usuarios",
+      "level": "Nivel"
+    },
+    "status": {
+      "active": "Activo",
+      "inactive": "Inactivo",
+      "locked": "Bloqueado",
+      "temporary": "Contraseña temporal"
+    },
+    "allLines": "Todas las líneas",
+    "noLines": "Sin líneas",
+    "noLinesHint": "Sin líneas asignadas solo puede consultar",
+    "edit": "Editar",
+    "more": "Más acciones",
+    "resetPassword": "Restablecer contraseña",
+    "reset": "Restablecer",
+    "activate": "Activar",
+    "deactivate": "Desactivar",
+    "deactivateTitle": "¿Desactivar a {user}?",
+    "deactivateText": "Ya no podrá iniciar sesión. Su historial se conserva y puede reactivarse.",
+    "create": "Crear",
+    "created": "Usuario creado: {user}",
+    "saved": "Usuario guardado: {user}",
+    "passwordReset": "Contraseña temporal asignada a {user}",
+    "resetHint": "Entréguela al usuario: la cambiará al entrar. También quita el bloqueo.",
+    "tempPasswordHint": "Entréguela al usuario: la cambiará al entrar.",
+    "generate": "Generar otra",
+    "copy": "Copiar",
+    "copied": "Copiada",
+    "field": {
+      "displayName": "Nombre completo",
+      "username": "Usuario",
+      "employee": "No. empleado",
+      "role": "Rol",
+      "lines": "Líneas asignadas",
+      "linesPlaceholder": "Seleccione líneas",
+      "tempPassword": "Contraseña temporal",
+      "roleId": "Clave",
+      "roleName": "Nombre",
+      "badge": "Gafete RFID",
+      "email": "Correo",
+      "level": "Nivel de escalación"
+    },
+    "rules": {
+      "username": "3 a 32: minúsculas, números, punto o guion",
+      "password": "Mínimo {n} caracteres",
+      "roleId": "2 a 32: mayúsculas, números o guion bajo",
+      "badge": "4 a 32 letras o números",
+      "email": "Correo no válido"
+    },
+    "roleNames": {
+      "MANAGER": "Gerente",
+      "SUPERVISOR": "Supervisor",
+      "LINE_LEAD": "Lead de línea",
+      "TECHNICIAN": "Técnico",
+      "ENGINEER": "Ingeniero",
+      "QUALITY": "Calidad"
+    },
+    "roleDescriptions": {
+      "MANAGER": "Gestiona usuarios y edita todos los módulos de sus líneas",
+      "SUPERVISOR": "Planea y supervisa sus líneas asignadas",
+      "LINE_LEAD": "Dirige su línea en piso: primer apoyo del operador",
+      "TECHNICIAN": "Mantiene moldes y equipos de sus líneas: primer apoyo del operador",
+      "ENGINEER": "Ingeniería de proceso y manufactura de sus líneas",
+      "QUALITY": "Ingeniería de calidad: revisión de scrap y holds de sus líneas"
+    },
+    "systemRole": "Rol de sistema: no se borra",
+    "roleInUse": "Tiene usuarios: no se puede borrar",
+    "deleteRole": "Borrar rol",
+    "deleteRoleTitle": "¿Borrar el rol {role}?",
+    "deleteRoleText": "Esta acción no se puede deshacer.",
+    "roleSaved": "Rol guardado: {role}",
+    "roleDeleted": "Rol borrado",
+    "readOnlyRole": "Solo consulta",
+    "readOnlyRoleHint": "Sin permisos el rol solo consulta.",
+    "needPermission": "Para gestionar usuarios inicie sesión con un usuario con el permiso de Gestión de usuarios.",
+    "mustChangeFirst": "Cambie su contraseña temporal para continuar.",
+    "permissions": {
+      "users_manage": {
+        "title": "Gestión de usuarios",
+        "description": "Crear y editar usuarios y roles, restablecer contraseñas"
+      },
+      "scheduling_edit": {
+        "title": "Scheduling",
+        "description": "Armar, liberar y publicar el plan de sus líneas"
+      },
+      "molds_edit": {
+        "title": "Moldes",
+        "description": "Mover moldes y cambiar su estatus en Mold Inventory Control"
+      },
+      "bom_edit": {
+        "title": "Visor de BOM",
+        "description": "Configurar los componentes del visor de BOM"
+      }
+    },
+    "badgeHint": "Con el campo activo, acerque el gafete al lector",
+    "hasBadge": "Gafete {badge}",
+    "unlocks": "También lo desbloquea",
+    "level": "Nivel {n}",
+    "levelTip": "Nivel de escalación {n} (1 = más cercano al operador)",
+    "levelHint": "A quién se escala un problema, del piso a gerencia. Por ahora informativo: más adelante dará más derechos por nivel.",
+    "levels": {
+      "1": "1 · Piso",
+      "2": "2 · Supervisión",
+      "3": "3 · Ingeniería",
+      "4": "4 · Gerencia"
     }
   }
 }

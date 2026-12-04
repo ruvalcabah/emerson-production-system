@@ -145,6 +145,8 @@ export default defineNuxtConfig({
     adminUser: '',
     adminPasswordHash: '',
     sessionPassword: '',
+    // Node-RED desde el servidor de Nuxt (inicio de sesión de usuarios y gestión de usuarios)
+    nodeRedUrl,
     public: {
       // Versión del frontend (package.json), visible en Configuración
       appVersion: packageJson.version,

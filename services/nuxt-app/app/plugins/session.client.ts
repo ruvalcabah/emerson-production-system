@@ -10,7 +10,7 @@ export default defineNuxtPlugin(() => {
   session.refresh()
 
   const touch = useThrottleFn(() => {
-    if (session.isAdmin) session.touch().catch(() => session.refresh())
+    if (session.info.role !== 'operator') session.touch().catch(() => session.refresh())
   }, 60_000, true, false)
 
   for (const name of ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const) {
@@ -18,7 +18,7 @@ export default defineNuxtPlugin(() => {
   }
 
   useIntervalFn(() => {
-    if (!session.isAdmin || !session.expiresAt) return
-    if (Date.now() >= new Date(session.expiresAt).getTime()) session.refresh()
+    if (session.info.role === 'operator' || !session.info.expiresAt) return
+    if (Date.now() >= new Date(session.info.expiresAt).getTime()) session.refresh()
   }, 60_000)
 })

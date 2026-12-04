@@ -48,7 +48,8 @@ export function useScheduling() {
   const releasedError = ref<EpsError | null>(null)
 
   const status = computed<PlanStatus>(() => plan.value?.status ?? 'DRAFT')
-  const canEdit = computed(() => session.isAdmin && status.value !== 'CLOSED')
+  // Edita quien tiene scheduling.edit y la línea asignada (admin: todas)
+  const canEdit = computed(() => session.can('scheduling.edit') && session.canLine(lineId.value) && status.value !== 'CLOSED')
 
   // Borrador vs. lo guardado: cambios sin guardar
   const savedSnapshot = ref('[]')
@@ -103,7 +104,12 @@ export function useScheduling() {
   async function load() {
     loading.value = true
     try {
-      if (!lines.value.length) lines.value = await api.getPlanLines()
+      if (!lines.value.length) {
+        // Con líneas asignadas solo se ven esas; sin ninguna asignada se ven todas (consulta)
+        const all = await api.getPlanLines()
+        const mine = all.filter(line => session.canLine(line.lineId))
+        lines.value = mine.length ? mine : all
+      }
       if (!lineId.value) return
       const [nextPlan, nextProgress, nextCarry] = await Promise.all([
         api.getPlan(date.value, lineId.value),
