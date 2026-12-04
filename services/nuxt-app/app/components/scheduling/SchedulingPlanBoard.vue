@@ -31,6 +31,8 @@ const emit = defineEmits<{
   move: [workOrders: string[], beforeId: string | null]
   update: [workOrders: string[], patch: Partial<Pick<PlanOrderInput, 'qtyPlanned' | 'priority' | 'note'>>]
   remove: [workOrders: string[]]
+  /** Nueva secuencia completa (orden de la vista) */
+  applyOrder: [workOrders: string[]]
   groupByPart: []
   sortByDue: []
   suggest: []
@@ -49,7 +51,7 @@ function statusOf(o: DraftOrder): ViewStatus {
 const defaults: OrderViewState = {
   search: '', status: [], delivery: [], plannerCodes: [], group: [], sort: [{ key: 'sequence', desc: false }], dateField: 'dueDate', dateFrom: null, dateTo: null,
 }
-const { state, items, visibleItems, toggleCollapse, collapseAll, isSequence } = useOrderView<DraftOrder>(() => props.orders.map(o => ({
+const { state, items, visibleItems, displayOrder, toggleCollapse, collapseAll, isSequence } = useOrderView<DraftOrder>(() => props.orders.map(o => ({
   item: o,
   view: {
     workOrder: o.workOrder, partNumber: o.partNumber, plannerCode: props.released.get(o.workOrder)?.plannerCode ?? null,
@@ -114,7 +116,8 @@ function removeSelected() {
 
 const listEl = ref<HTMLElement | null>(null)
 useSortableList(listEl, () => ({
-  group: { name: 'plan-orders', pull: false, put: true },
+  // pull: se pueden arrastrar de regreso a las liberadas para quitarlas del plan
+  group: { name: 'plan-orders', pull: true, put: true },
   handle: '.drag-handle',
   // Reordenar solo viendo la secuencia; soltar desde liberadas siempre
   sort: isSequence.value,
@@ -128,6 +131,11 @@ useSortableList(listEl, () => ({
 function setQty(order: DraftOrder, value: string | number) {
   const qty = Math.round(Number(value))
   if (qty > 0 && qty !== order.qtyPlanned) emit('update', [order.workOrder], { qtyPlanned: qty })
+}
+/** La vista (orden y grupos) pasa a ser la secuencia del plan; luego se muestra la secuencia */
+function applyViewOrder() {
+  emit('applyOrder', displayOrder.value.map(o => o.workOrder))
+  state.value = { ...state.value, sort: [{ key: 'sequence', desc: false }], group: [] }
 }
 const firstOther = (o: DraftOrder) => props.orders.find(x => x.workOrder !== o.workOrder)?.workOrder ?? null
 
@@ -244,6 +252,14 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
         </template>
         <v-list min-width="250">
           <v-list-subheader>{{ t('scheduling.arrangeHeader') }}</v-list-subheader>
+          <v-list-item
+            prepend-icon="mdi-sort-variant"
+            :title="t('scheduling.applyViewOrder')"
+            :subtitle="isSequence ? t('scheduling.applyViewOrderOff') : t('scheduling.applyViewOrderHint')"
+            :disabled="isSequence"
+            @click="applyViewOrder"
+          />
+          <v-divider />
           <v-list-item prepend-icon="mdi-format-list-group" :title="t('scheduling.groupByPart')" :subtitle="t('scheduling.groupByPartHint')" @click="emit('groupByPart')" />
           <v-list-item prepend-icon="mdi-calendar-arrow-right" :title="t('scheduling.sortByDue')" :subtitle="t('scheduling.sortByDueHint')" @click="emit('sortByDue')" />
           <v-divider />
@@ -280,7 +296,9 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
         <v-btn v-if="selectedHeld.length" size="small" variant="text" color="success" prepend-icon="mdi-play-circle-outline" @click="openHold('clear', selectedHeld)">
           {{ t('scheduling.clearHold') }}
         </v-btn>
-        <v-btn v-if="selectedRemovable.length" v-tooltip:top="t('scheduling.removeFromPlan')" icon="mdi-playlist-remove" size="x-small" variant="text" color="error" :aria-label="t('scheduling.removeFromPlan')" @click="removeSelected" />
+        <v-btn v-if="selectedRemovable.length" size="small" variant="text" color="error" prepend-icon="mdi-playlist-remove" @click="removeSelected">
+          {{ t('scheduling.removeN', { n: selectedRemovable.length }) }}
+        </v-btn>
         <v-btn v-tooltip:top="t('scheduling.clearSelection')" icon="mdi-close" size="x-small" variant="text" :aria-label="t('scheduling.clearSelection')" @click="selected = []" />
       </div>
     </v-expand-transition>
@@ -440,6 +458,18 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
           </v-menu>
 
           <div class="order-row__actions">
+            <!-- Quitar en un clic (las ya abiertas en una estación no se quitan) -->
+            <span v-if="canEdit" v-tooltip:top="order.started ? t('scheduling.startedLocked') : t('scheduling.removeFromPlan')" class="order-row__state">
+              <v-btn
+                icon="mdi-close"
+                size="x-small"
+                variant="text"
+                class="order-row__remove"
+                :disabled="order.started"
+                :aria-label="t('scheduling.removeFromPlan')"
+                @click="emit('remove', [order.workOrder])"
+              />
+            </span>
             <v-menu v-if="canEdit" location="bottom end" offset="4">
               <template #activator="{ props: activator }">
                 <v-btn v-bind="activator" icon="mdi-dots-horizontal" size="x-small" variant="text" class="order-row__more" :aria-label="t('scheduling.orderActions')" />

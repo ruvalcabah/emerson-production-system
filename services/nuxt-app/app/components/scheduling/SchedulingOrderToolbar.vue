@@ -62,6 +62,35 @@ const sortSummary = computed(() => state.value.sort
   .map(l => `${t(`scheduling.sortBy.${l.key}`)} ${l.key === 'sequence' ? '' : l.desc ? '↓' : '↑'}`.trim()).join(' › '))
 const sortChanged = computed(() => JSON.stringify(state.value.sort) !== JSON.stringify(props.defaults.sort))
 
+// Rango de fechas (un solo campo con calendario de rango)
+const rangeOpen = ref(false)
+const toDate = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y!, m! - 1, d!)
+}
+// Lo marcado en el calendario mientras está abierto: el primer clic queda pendiente hasta marcar el fin
+const rangeModel = ref<Date[]>([])
+watch(rangeOpen, (open) => {
+  if (!open) return
+  const { dateFrom: from, dateTo: to } = state.value
+  rangeModel.value = from && to && from !== to ? [toDate(from), toDate(to)] : []
+})
+const rangeLabel = computed(() => {
+  const { dateFrom: from, dateTo: to } = state.value
+  if (!from && !to) return ''
+  if (from && to && from === to) return formatPlanDate(from)
+  return `${from ? formatPlanDate(from) : '…'} – ${to ? formatPlanDate(to) : '…'}`
+})
+function pickRange(value: unknown) {
+  const dates = (Array.isArray(value) ? value : [value]).filter((d): d is Date => d instanceof Date)
+  rangeModel.value = dates
+  // Un solo día: falta el fin (para un solo día, tocarlo dos veces)
+  if (dates.length < 2) return
+  const days = dates.map(d => localDate(0, d)).sort()
+  set({ dateField: state.value.dateField ?? props.dateFields?.[0] ?? 'dueDate', dateFrom: days[0]!, dateTo: days.at(-1)! })
+  rangeOpen.value = false
+}
+
 // Filtro de fecha con atajos
 const dateLabel = (f: ViewDateField) => t(`scheduling.field.${f}`)
 function datePreset(preset: 'pastDue' | 'today' | 'week' | 'month') {
@@ -148,24 +177,30 @@ const deliveryLabel = (d: DeliveryFilter) => t(d === 'NONE' ? 'scheduling.noDueD
               {{ dateLabel(f) }}
             </v-chip>
           </v-chip-group>
-          <div class="view-panel__dates">
-            <v-text-field
-              :model-value="state.dateFrom ?? ''"
-              type="date"
-              :label="t('scheduling.dateFrom')"
-              class="eps-slim-field"
-              :max="state.dateTo ?? undefined"
-              @update:model-value="(v: string) => set({ dateFrom: v || null })"
-            />
-            <v-text-field
-              :model-value="state.dateTo ?? ''"
-              type="date"
-              :label="t('scheduling.dateTo')"
-              class="eps-slim-field"
-              :min="state.dateFrom ?? undefined"
-              @update:model-value="(v: string) => set({ dateTo: v || null })"
-            />
-          </div>
+          <!-- Rango en un solo campo: se marcan inicio y fin en el calendario; los días intermedios con banda suave -->
+          <v-menu v-model="rangeOpen" location="bottom start" offset="4" :close-on-content-click="false">
+            <template #activator="{ props: activator }">
+              <v-text-field
+                v-bind="activator"
+                :model-value="rangeLabel"
+                readonly
+                :placeholder="t('scheduling.dateRangePlaceholder')"
+                prepend-inner-icon="mdi-calendar-range-outline"
+                class="eps-slim-field mt-2"
+                :aria-label="t('scheduling.dateFilter')"
+              />
+            </template>
+            <v-card class="view-range">
+              <v-date-picker
+                :model-value="rangeModel"
+                multiple="range"
+                color="primary"
+                show-adjacent-months
+                hide-header
+                @update:model-value="pickRange"
+              />
+            </v-card>
+          </v-menu>
           <div class="d-flex flex-wrap ga-1 mt-2">
             <v-chip v-for="p in (['pastDue', 'today', 'week', 'month'] as const)" :key="p" variant="outlined" size="small" @click="datePreset(p)">
               {{ t(`scheduling.datePreset.${p}`) }}
@@ -365,11 +400,8 @@ const deliveryLabel = (d: DeliveryFilter) => t(d === 'NONE' ? 'scheduling.noDueD
   background: rgb(var(--v-theme-primary));
 }
 
-.view-panel__dates {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 8px;
+.view-range :deep(.v-date-picker) {
+  width: 300px;
 }
 
 .view-panel__section {

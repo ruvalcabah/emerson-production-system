@@ -1,6 +1,7 @@
 <!-- Production Scheduling (Operations): plan del día por línea (docs/04).
      Izquierda, órdenes liberadas del ERP; derecha, el plan en secuencia (arrastrar y soltar). Pestañas de avance
-     (orden × estación) y bitácora. Barra inferior con guardar / liberar / publicar cambios / cerrar el día.
+     (orden × estación) y bitácora. Guardar / liberar / publicar cambios / cerrar el día en los controles del encabezado;
+     "Sin guardar" como badge junto al título.
      Solo el admin edita; los demás ven el plan, el avance y la bitácora. -->
 <script setup lang="ts">
 import { useSessionStore } from '~/stores/session'
@@ -51,8 +52,18 @@ function addOrders(orders: ReleasedOrder[], beforeId: string | null = null) {
   const added = scheduling.addOrders(orders, beforeId)
   if (added) toast(t('scheduling.added', { n: added }), 'success', 1500)
 }
+/** Quitar del plan (botón, selección o arrastrando de regreso a las liberadas) */
+function removeFromPlan(workOrders: string[]) {
+  const before = draft.value.length
+  scheduling.removeOrders(workOrders)
+  const removed = before - draft.value.length
+  if (removed) toast(t('scheduling.removed', { n: removed }), 'success', 1500)
+  if (removed < workOrders.length) toast(t('scheduling.startedLocked'), 'warning', 2500)
+}
 function dropFromErp(workOrders: string[], beforeId: string | null) {
-  addOrders(released.value.filter(o => workOrders.includes(o.workOrder)), beforeId)
+  // En el orden en que llegan (el de la selección)
+  const byWo = new Map(released.value.map(o => [o.workOrder, o]))
+  addOrders(workOrders.map(wo => byWo.get(wo)).filter((o): o is ReleasedOrder => Boolean(o)), beforeId)
 }
 
 // Acciones con diálogo (nota opcional) y error en línea
@@ -105,8 +116,42 @@ async function applySuggestion() {
         <span v-if="plan && plan.revision" v-tooltip:bottom="t('scheduling.revisionTip')" class="text-body-small">
           {{ t('scheduling.revision', { n: plan.revision }) }}
         </span>
+        <v-chip v-if="dirty && canEdit" v-tooltip:bottom="t('scheduling.unsaved')" color="warning" variant="tonal" prepend-icon="mdi-content-save-alert-outline" label>
+          {{ t('scheduling.unsavedBadge') }}
+        </v-chip>
       </template>
       <template #actions>
+        <!-- Acciones del plan (solo admin, en la vista Plan) -->
+        <template v-if="canEdit && tab === 'plan'">
+          <v-btn v-if="dirty" size="small" variant="text" :disabled="busy" @click="scheduling.discard()">
+            {{ t('common.discard') }}
+          </v-btn>
+          <template v-if="status === 'DRAFT'">
+            <v-btn v-if="dirty" size="small" variant="tonal" :loading="busy" @click="saveDraft">
+              {{ t('scheduling.saveDraft') }}
+            </v-btn>
+            <v-btn
+              v-tooltip:bottom="t('scheduling.draftHint')"
+              size="small"
+              color="success"
+              variant="flat"
+              prepend-icon="mdi-send-check-outline"
+              :disabled="!draft.length || busy"
+              @click="openAction('release')"
+            >
+              {{ t('scheduling.release') }}
+            </v-btn>
+          </template>
+          <template v-else-if="status === 'RELEASED'">
+            <v-btn v-if="dirty" size="small" color="primary" variant="flat" prepend-icon="mdi-send-outline" :disabled="busy" @click="openAction('save')">
+              {{ t('scheduling.publish') }}
+            </v-btn>
+            <v-btn v-else v-tooltip:bottom="t('scheduling.releasedHint')" size="small" variant="tonal" prepend-icon="mdi-lock-outline" :disabled="busy" @click="openAction('close')">
+              {{ t('scheduling.closeDay') }}
+            </v-btn>
+          </template>
+          <v-divider vertical class="scheduling__sep" />
+        </template>
         <!-- Vista: plan, avance (orden × estación) o bitácora -->
         <v-btn-toggle v-model="tab" mandatory divided variant="outlined" color="primary">
           <v-btn value="plan" prepend-icon="mdi-format-list-numbered" size="small">
@@ -127,6 +172,7 @@ async function applySuggestion() {
     <SchedulingContextBar :lines="areaLines" :line-id="lineId" :date="date" class="mb-3" @update:line-id="setLine" @update:date="setDate" />
 
     <EpsErrorAlert v-if="loadError" :error="loadError" class="mb-4" />
+    <EpsErrorAlert v-if="barError" :error="barError" class="mb-4" />
 
     <v-alert v-if="!session.isAdmin" type="info" variant="tonal" density="compact" class="mb-4" icon="mdi-eye-outline">
       {{ t('scheduling.readOnly') }}
@@ -175,6 +221,7 @@ async function applySuggestion() {
               :on-hold="scheduling.setHold"
               :on-clear-hold="scheduling.clearHold"
               @add="addOrders"
+              @remove="removeFromPlan"
             />
           </v-col>
           <v-col cols="12" :md="canEdit ? 7 : 12">
@@ -194,7 +241,8 @@ async function applySuggestion() {
               @drop="dropFromErp"
               @move="scheduling.moveOrders"
               @update="scheduling.updateOrders"
-              @remove="scheduling.removeOrders"
+              @remove="removeFromPlan"
+              @apply-order="scheduling.applyOrder"
               @group-by-part="scheduling.groupByPart"
               @sort-by-due="scheduling.sortByDueDate"
               @suggest="applySuggestion"
@@ -209,39 +257,6 @@ async function applySuggestion() {
         <SchedulingChangeLog :changes="changes" />
       </v-window-item>
     </v-window>
-
-    <!-- Barra de acciones: fija abajo mientras hay algo que guardar o liberar -->
-    <v-slide-y-reverse-transition>
-      <v-card v-if="canEdit && tab === 'plan' && (dirty || status === 'DRAFT' && draft.length || status === 'RELEASED')" class="action-bar" elevation="6" rounded="lg">
-        <div class="action-bar__body">
-          <v-icon v-if="dirty" icon="mdi-content-save-alert-outline" color="warning" />
-          <span>
-            {{ dirty ? t('scheduling.unsaved') : status === 'RELEASED' ? t('scheduling.releasedHint') : t('scheduling.draftHint') }}
-          </span>
-          <v-spacer />
-          <EpsErrorAlert v-if="barError" :error="barError" class="action-bar__error" />
-          <v-btn v-if="dirty" variant="text" :disabled="busy" @click="scheduling.discard()">
-            {{ t('common.discard') }}
-          </v-btn>
-          <template v-if="status === 'DRAFT'">
-            <v-btn v-if="dirty" variant="tonal" :loading="busy" @click="saveDraft">
-              {{ t('scheduling.saveDraft') }}
-            </v-btn>
-            <v-btn color="success" variant="flat" prepend-icon="mdi-send-check-outline" :disabled="!draft.length || busy" @click="openAction('release')">
-              {{ t('scheduling.release') }}
-            </v-btn>
-          </template>
-          <template v-else-if="status === 'RELEASED'">
-            <v-btn v-if="dirty" color="primary" variant="flat" prepend-icon="mdi-send-outline" :disabled="busy" @click="openAction('save')">
-              {{ t('scheduling.publish') }}
-            </v-btn>
-            <v-btn v-else variant="tonal" prepend-icon="mdi-lock-outline" :disabled="busy" @click="openAction('close')">
-              {{ t('scheduling.closeDay') }}
-            </v-btn>
-          </template>
-        </div>
-      </v-card>
-    </v-slide-y-reverse-transition>
 
     <AppFormDialog
       v-model="dialogOpen"
@@ -271,10 +286,6 @@ async function applySuggestion() {
 </template>
 
 <style scoped>
-.scheduling {
-  padding-bottom: 72px;
-}
-
 .scheduling__count {
   margin-inline-start: 6px;
   padding: 0 6px;
@@ -284,24 +295,9 @@ async function applySuggestion() {
   background: rgba(var(--v-theme-on-surface), 0.08);
 }
 
-.action-bar {
-  position: sticky;
-  bottom: 12px;
-  z-index: 5;
-  margin-top: 16px;
-}
-
-.action-bar__body {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  font-size: 0.875rem;
-}
-
-.action-bar__error {
-  flex: 1 1 100%;
-  order: 10;
+.scheduling__sep {
+  height: 24px;
+  align-self: center;
+  margin-inline: 4px;
 }
 </style>

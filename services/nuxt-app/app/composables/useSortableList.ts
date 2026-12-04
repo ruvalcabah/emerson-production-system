@@ -57,21 +57,17 @@ export function useSortableList(
         // Encabezado de grupo arrastrable: viajan las órdenes del grupo (data-group-ids)
         const groupIds = evt.item.dataset.groupIds?.split('\n').filter(Boolean) ?? []
         if (groupIds.length) {
-          // Grupo seleccionado junto con otros grupos u órdenes: viaja toda la selección (en el orden en que se ve)
+          // Grupo seleccionado junto con otros grupos u órdenes: viaja toda la selección, en el orden en que se
+          // seleccionó (grupo por grupo); incluye las órdenes de grupos colapsados, que no están dibujadas
           const withSelection = groupIds.every(g => selected.includes(g)) && selected.length > groupIds.length
-          // Orden visual; las órdenes de grupos colapsados no están dibujadas: se toman de su encabezado
-          const ids = withSelection
-            ? [...new Set(items(evt.from).flatMap(n => (n.dataset.groupIds ? n.dataset.groupIds.split('\n') : [n.dataset.id ?? ''])))]
-                .filter(i => selected.includes(i))
-            : groupIds
+          const ids = withSelection ? selected : groupIds
           evt.item.dataset.ids = ids.join('\n')
           evt.item.dataset.count = String(ids.length)
           items(evt.from).forEach((n) => { if (ids.includes(n.dataset.id ?? '')) n.classList.add('sortable-multi') })
         }
         else if (selected.length > 1 && selected.includes(id)) {
-          // Orden visual, incluidas las seleccionadas dentro de grupos colapsados (vienen de su encabezado)
-          const ids = [...new Set(items(evt.from).flatMap(n => (n.dataset.groupIds ? n.dataset.groupIds.split('\n') : [n.dataset.id ?? ''])))]
-            .filter(i => selected.includes(i))
+          // En el orden en que se seleccionaron (incluidas las de grupos colapsados)
+          const ids = selected
           evt.item.dataset.ids = ids.join('\n')
           evt.item.dataset.count = String(ids.length)
           items(evt.from).forEach((n) => { if (n !== evt.item && ids.includes(n.dataset.id ?? '')) n.classList.add('sortable-multi') })

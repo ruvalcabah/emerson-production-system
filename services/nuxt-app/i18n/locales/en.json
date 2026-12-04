@@ -644,8 +644,6 @@
       "releasedAt": "Release date"
     },
     "dateFilter": "Date",
-    "dateFrom": "From",
-    "dateTo": "To",
     "clearDates": "Clear dates",
     "datePreset": {
       "pastDue": "Past due",
@@ -656,7 +654,14 @@
     "sortLevels": "Sort (up to {n} levels)",
     "sortLevel": "Level {n}",
     "sortedBy": "Sorted by {by}",
-    "removeSort": "Remove this level"
+    "removeSort": "Remove this level",
+    "dateRangePlaceholder": "Pick a date or range",
+    "applyViewOrder": "Apply the view order",
+    "applyViewOrderHint": "The sequence takes the order and groups shown",
+    "applyViewOrderOff": "The view already shows the sequence",
+    "unsavedBadge": "Unsaved",
+    "removeN": "Remove ({n})",
+    "removed": "{n} order(s) removed from the plan"
   },
   "dispatch": {
     "planOf": "Plan for {date}",

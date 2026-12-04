@@ -165,9 +165,17 @@ export function useScheduling() {
     draft.value = draft.value.filter(o => o.started || !workOrders.includes(o.workOrder))
   }
 
-  /** Mueve una o varias órdenes (conservan su orden relativo) antes de beforeId, o al final */
+  /** Nueva secuencia completa en el orden indicado (p. ej. el de la vista); las que falten quedan al final */
+  function applyOrder(workOrders: string[]) {
+    const byWo = new Map(draft.value.map(o => [o.workOrder, o]))
+    const ordered = workOrders.map(wo => byWo.get(wo)).filter((o): o is DraftOrder => Boolean(o))
+    draft.value = [...ordered, ...draft.value.filter(o => !workOrders.includes(o.workOrder))]
+  }
+
+  /** Mueve una o varias órdenes (en el orden indicado) antes de beforeId, o al final */
   function moveOrders(workOrders: string[], beforeId: string | null) {
-    const moving = draft.value.filter(o => workOrders.includes(o.workOrder))
+    const byWo = new Map(draft.value.map(o => [o.workOrder, o]))
+    const moving = workOrders.map(wo => byWo.get(wo)).filter((o): o is DraftOrder => Boolean(o))
     if (!moving.length) return
     const rest = draft.value.filter(o => !workOrders.includes(o.workOrder))
     rest.splice(insertIndex(rest, beforeId), 0, ...moving)
@@ -229,7 +237,7 @@ export function useScheduling() {
     lines, lineId, date, plan, draft, released, progress, changes, carryOverRows,
     loading, busy, loadError, releasedError, status, canEdit, dirty, inPlan, setups, totalQty,
     releasedByWo,
-    load, loadLive, addOrders, updateOrders, removeOrders, moveOrders, groupByPart, sortByDueDate, discard,
+    load, loadLive, addOrders, updateOrders, removeOrders, moveOrders, applyOrder, groupByPart, sortByDueDate, discard,
 
     /** Hold: detener órdenes liberadas (o cambiar el motivo); se recargan las liberadas para ver el estado */
     setHold: (workOrders: string[], reason: HoldReason, note: string) => run(async () => {

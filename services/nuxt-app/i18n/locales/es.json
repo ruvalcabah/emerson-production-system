@@ -644,8 +644,6 @@
       "releasedAt": "Fecha de liberación"
     },
     "dateFilter": "Fecha",
-    "dateFrom": "Desde",
-    "dateTo": "Hasta",
     "clearDates": "Quitar fechas",
     "datePreset": {
       "pastDue": "Vencidas",
@@ -656,7 +654,14 @@
     "sortLevels": "Ordenar (hasta {n} niveles)",
     "sortLevel": "Nivel {n}",
     "sortedBy": "Ordenado por {by}",
-    "removeSort": "Quitar este nivel"
+    "removeSort": "Quitar este nivel",
+    "dateRangePlaceholder": "Elegir fecha o rango",
+    "applyViewOrder": "Aplicar el orden de la vista",
+    "applyViewOrderHint": "La secuencia toma el orden y los grupos que se ven",
+    "applyViewOrderOff": "La vista ya muestra la secuencia",
+    "unsavedBadge": "Sin guardar",
+    "removeN": "Quitar ({n})",
+    "removed": "{n} orden(es) quitada(s) del plan"
   },
   "dispatch": {
     "planOf": "Plan del {date}",

@@ -202,14 +202,14 @@ export function useOrderView<T>(rows: () => { item: T, view: ViewOrder }[], init
     }
   }
 
-  function build(rows: Row[], levels: ViewGroupKey[], depth: number, path: string): ViewItem<T>[] {
+  function build(rows: Row[], levels: ViewGroupKey[], depth: number, path: string, expandAll = false): ViewItem<T>[] {
     if (!levels.length) return rows.map(r => ({ kind: 'order', id: (r.item as { workOrder?: string }).workOrder ?? r.view.workOrder, depth, order: r.item }))
     const [g, ...rest] = levels
     const out: ViewItem<T>[] = []
     for (const b of bucket(rows, g!)) {
       const id = `group:${path}|${g}=${b.info.key}`
-      const children = build(b.rows, rest, depth + 1, id)
-      const isCollapsed = collapsed.value.has(id)
+      const children = build(b.rows, rest, depth + 1, id, expandAll)
+      const isCollapsed = !expandAll && collapsed.value.has(id)
       out.push({
         kind: 'group', id, depth, field: g!, key: b.info.key, label: b.info.label, delivery: b.info.delivery,
         orders: children.filter((c): c is ViewOrderItem<T> => c.kind === 'order').map(c => c.order), qty: b.qty,
@@ -230,11 +230,22 @@ export function useOrderView<T>(rows: () => { item: T, view: ViewOrder }[], init
   const isSequence = computed(() => !state.value.group.length
     && (!state.value.sort.length || (state.value.sort[0]!.key === 'sequence' && !state.value.sort[0]!.desc)))
 
+  /**
+   * Orden completo como se ve (grupos y niveles de orden, sin importar lo colapsado); las órdenes que los filtros
+   * ocultan van al final en su orden original. Sirve para convertir la vista en la secuencia del plan.
+   */
+  const displayOrder = computed(() => {
+    const shown = build(visible.value, state.value.group.slice(0, MAX_GROUP_LEVELS), 0, '', true)
+      .filter((i): i is ViewOrderItem<T> => i.kind === 'order').map(i => i.order)
+    const seen = new Set(shown)
+    return [...shown, ...rows().map(r => r.item).filter(item => !seen.has(item))]
+  })
+
   /** Colapsar o expandir todos los grupos de primer nivel */
   const groupIds = computed(() => items.value.filter(i => i.kind === 'group').map(i => i.id))
   function collapseAll(value: boolean) {
     collapsed.value = value ? new Set(groupIds.value) : new Set()
   }
 
-  return { state, items, visibleItems, isSequence, toggleCollapse, collapseAll }
+  return { state, items, visibleItems, displayOrder, isSequence, toggleCollapse, collapseAll }
 }

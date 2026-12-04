@@ -20,7 +20,11 @@ const props = defineProps<{
   onClearHold: (workOrders: string[], note: string) => Promise<EpsError | null>
 }>()
 
-const emit = defineEmits<{ add: [orders: ReleasedOrder[]] }>()
+const emit = defineEmits<{
+  add: [orders: ReleasedOrder[]]
+  /** Órdenes del plan soltadas aquí: se quitan del plan */
+  remove: [workOrders: string[]]
+}>()
 const { t } = useI18n()
 
 function statusOf(o: ReleasedOrder): ViewStatus {
@@ -69,7 +73,9 @@ watch(selectable, (list) => {
   const ok = new Set(list.map(o => o.workOrder))
   if (selected.value.some(wo => !ok.has(wo))) selected.value = selected.value.filter(wo => ok.has(wo))
 })
-const selectedOrders = computed(() => props.orders.filter(o => selected.value.includes(o.workOrder)))
+// En el orden en que se seleccionaron (orden por orden o grupo por grupo): así llegan al plan
+const byWo = computed(() => new Map(props.orders.map(o => [o.workOrder, o])))
+const selectedOrders = computed(() => selected.value.map(wo => byWo.value.get(wo)).filter((o): o is ReleasedOrder => Boolean(o)))
 const selectedAddable = computed(() => selectedOrders.value.filter(addable))
 const selectedHeld = computed(() => selectedOrders.value.filter(o => o.hold))
 
@@ -110,11 +116,15 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
 // Origen del arrastre: se copia al plan (el ERP no cambia). Con varias seleccionadas viajan las que se pueden agregar.
 const listEl = ref<HTMLElement | null>(null)
 useSortableList(listEl, () => ({
-  group: { name: 'plan-orders', pull: 'clone', put: false },
+  // put: soltar aquí órdenes del plan las quita del plan
+  group: { name: 'plan-orders', pull: 'clone', put: true },
   sort: false,
   handle: '.drag-handle',
   disabled: !props.canEdit,
-}), { selected: () => selectedAddable.value.map(o => o.workOrder) })
+}), {
+  selected: () => selectedAddable.value.map(o => o.workOrder),
+  onDrop: ids => emit('remove', ids),
+})
 </script>
 
 <template>

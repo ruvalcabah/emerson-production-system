@@ -497,6 +497,14 @@ body {
   height: 28px;
 }
 
+.order-row__remove {
+  color: rgba(var(--v-theme-on-surface), 0.45);
+}
+
+.order-row__remove:hover {
+  color: rgb(var(--v-theme-error));
+}
+
 .order-row__more {
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
