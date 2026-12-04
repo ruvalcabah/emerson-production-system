@@ -160,7 +160,7 @@ useSortableList(listEl, () => ({
 
       <v-menu location="bottom end" offset="4">
         <template #activator="{ props: activator }">
-          <v-btn v-bind="activator" v-tooltip:top="t('scheduling.groupTip')" size="small" variant="text" prepend-icon="mdi-format-list-group" class="released__tool" :class="{ 'text-primary': groupKey !== 'none' }">
+          <v-btn v-tooltip:top="t('scheduling.groupTip')" v-bind="activator" size="small" variant="text" prepend-icon="mdi-format-list-group" class="released__tool" :class="{ 'text-primary': groupKey !== 'none' }">
             {{ groupKey === 'none' ? t('scheduling.group') : t(`scheduling.groupShort.${groupKey}`) }}
           </v-btn>
         </template>
@@ -185,8 +185,8 @@ useSortableList(listEl, () => ({
       <v-menu location="bottom end" offset="4" :close-on-content-click="false">
         <template #activator="{ props: activator }">
           <v-btn
-            v-bind="activator"
             v-tooltip:top="t('scheduling.sortTip', { by: t(`scheduling.sortBy.${sortKey}`), dir: t(sortDesc ? 'scheduling.sortDesc' : 'scheduling.sortAsc') })"
+            v-bind="activator"
             size="small"
             variant="text"
             :prepend-icon="sortDesc ? 'mdi-sort-descending' : 'mdi-sort-ascending'"
