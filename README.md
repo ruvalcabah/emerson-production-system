@@ -15,6 +15,8 @@ migraciones (dbmate) y Dockhand. Primer módulo: verificación de material por e
 - Docker Desktop corriendo.
 - Git.
 
+Para desarrollar (herramientas, Claude Code, plugins y MCP): [docs/10-dev-environment.md](docs/10-dev-environment.md).
+
 ## Despliegue
 
 Ejecutar en PowerShell, desde la carpeta del repo.

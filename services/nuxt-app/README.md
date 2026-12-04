@@ -96,14 +96,18 @@ estación simulada aparece montado y, al desmontarlo en Andon, como desmontado s
 
 ## Sesión y permisos
 
-- Sin iniciar sesión se trabaja como **operador**. El ícono de cuenta de la barra superior abre el inicio de sesión
-  de **admin**, con el mismo usuario y contraseña del editor de Node-RED (`NR_ADMIN_USER` / `NR_ADMIN_PASSWORD_HASH`,
-  que `compose.yaml` pasa al servidor como `NUXT_ADMIN_*`).
-- El servidor de Nuxt valida contra el hash bcrypt (`server/api/auth/`) y guarda la sesión en una cookie sellada
-  (`eps-session`, sellada con `NR_CREDENTIAL_SECRET` → `NUXT_SESSION_PASSWORD`). Se cierra tras **4 h sin actividad**;
-  cada interacción la renueva (como máximo una vez por minuto).
-- En el frontend: `useSessionStore()` (`role`, `isAdmin`). Los permisos se aplican en la interfaz (p. ej. solo el
-  admin edita el visor de BOM); las rutas de Node-RED no tienen protección adicional (decisión del usuario).
+- Sin iniciar sesión se trabaja como **operador**. El ícono de cuenta de la barra superior abre el inicio de sesión:
+  **usuario y contraseña** o **gafete RFID**.
+- **Usuarios de la base** (gestión de usuarios, `docs/08`): el servidor de Nuxt los valida con Node-RED
+  (`POST /api/auth/verify` o `/api/auth/badge`) y guarda en la sesión su rol, permisos y líneas. Con contraseña
+  temporal pide cambiarla antes de dar permisos.
+- **Admin**: solo el desarrollador, con el usuario y hash del editor de Node-RED (`NR_ADMIN_USER` /
+  `NR_ADMIN_PASSWORD_HASH` → `NUXT_ADMIN_*`); tiene todos los permisos y líneas.
+- Cookie sellada `eps-session` (`NR_CREDENTIAL_SECRET` → `NUXT_SESSION_PASSWORD`); se cierra tras **4 h sin
+  actividad** y cada interacción la renueva (como máximo una vez por minuto).
+- En el frontend: `useSessionStore()` → `can('scheduling.edit')`, `canLine(lineId)`, `isAdmin`, `isSignedIn`. Los
+  permisos se aplican en la interfaz; la gestión de usuarios (`/api/users/**`) además la revisa el servidor de Nuxt.
+  Las rutas de Node-RED no tienen protección adicional (decisión del usuario).
 - El ícono de engrane abre la configuración de la interfaz: idioma, tema oscuro, vista del índice de módulos y
   pantalla completa (preferencias guardadas en este navegador).
 
