@@ -51,7 +51,7 @@ function statusOf(o: DraftOrder): ViewStatus {
 const defaults: OrderViewState = {
   search: '', status: [], delivery: [], plannerCodes: [], group: [], sort: [{ key: 'sequence', desc: false }], dateField: 'dueDate', dateFrom: null, dateTo: null,
 }
-const { state, items, visibleItems, displayOrder, toggleCollapse, collapseAll, isSequence } = useOrderView<DraftOrder>(() => props.orders.map(o => ({
+const { state, items, visibleItems, displayOrder, toggleCollapse, collapseAll, isSequence, bySequence } = useOrderView<DraftOrder>(() => props.orders.map(o => ({
   item: o,
   view: {
     workOrder: o.workOrder, partNumber: o.partNumber, plannerCode: props.released.get(o.workOrder)?.plannerCode ?? null,
@@ -120,7 +120,8 @@ useSortableList(listEl, () => ({
   group: { name: 'plan-orders', pull: true, put: true },
   handle: '.drag-handle',
   // Reordenar solo viendo la secuencia; soltar desde liberadas siempre
-  sort: isSequence.value,
+  // Reordenar (órdenes o grupos completos) con la vista en secuencia, agrupada o no
+  sort: bySequence.value,
   disabled: !props.canEdit,
 }), {
   selected: () => selected.value,
@@ -304,7 +305,7 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
     </v-expand-transition>
 
     <!-- Vista agrupada u ordenada: la secuencia no se cambia arrastrando -->
-    <div v-if="canEdit && !isSequence && orders.length" class="orders-card__notice">
+    <div v-if="canEdit && !bySequence && orders.length" class="orders-card__notice">
       <v-icon icon="mdi-information-outline" size="14" />
       <span>{{ t('scheduling.viewNotSequence') }}</span>
       <v-btn size="x-small" variant="text" color="primary" @click="state = { ...state, sort: [{ key: 'sequence', desc: false }], group: [] }">
@@ -316,8 +317,9 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
 
     <div ref="listEl" class="orders-card__list" :class="{ 'orders-card__list--empty': !orders.length }">
       <template v-for="item in items" :key="item.id">
-        <!-- sortable-item sin manija: no se arrastra, pero su data-group-ids lleva las órdenes de un grupo colapsado al
-             arrastrar la selección -->
+        <!-- Encabezado de grupo: con la vista en secuencia se arrastra por su manija y mueve el bloque completo del grupo
+             (data-group-ids) antes del grupo donde se suelta. data-group-ids también lleva las órdenes de un grupo
+             colapsado al arrastrar la selección. -->
         <div
           v-if="item.kind === 'group'"
           class="orders-group sortable-item"
@@ -325,7 +327,9 @@ const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`),
           :data-id="item.id"
           :data-group-ids="item.orders.map(o => o.workOrder).join('\n')"
         >
-          <span class="order-row__grip" />
+          <span class="order-row__grip">
+            <v-icon v-if="canEdit && bySequence" v-tooltip:top="t('scheduling.dragGroupPlanTip')" icon="mdi-drag-vertical" class="drag-handle" :aria-label="t('scheduling.dragGroupPlanTip')" />
+          </span>
           <v-checkbox-btn
             v-if="canEdit"
             :model-value="groupState(item.orders).all"

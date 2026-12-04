@@ -16,6 +16,15 @@ export interface SortableListHandlers {
   onDrop?: (ids: string[], beforeId: string | null) => void
 }
 
+// Lugar original de cada nodo tomado (padre y siguiente nodo, incluidos los marcadores de fragmento de Vue). Al revertir
+// se devuelve exactamente ahí: por índice quedaría fuera de su fragmento y Vue ya no podría moverlo ni quitarlo.
+// Compartido entre listas: el onAdd de la lista destino devuelve el nodo a la de origen.
+const origins = new WeakMap<HTMLElement, { parent: Node, next: Node | null }>()
+function restore(node: HTMLElement) {
+  const origin = origins.get(node)
+  if (origin) origin.parent.insertBefore(node, origin.next)
+}
+
 export function useSortableList(
   el: Ref<HTMLElement | null | undefined>,
   options: () => Sortable.Options,
@@ -51,6 +60,7 @@ export function useSortableList(
       chosenClass: 'sortable-chosen',
       ...options(),
       onChoose(evt) {
+        origins.set(evt.item, { parent: evt.item.parentNode!, next: evt.item.nextSibling })
         // Arrastre múltiple: la tomada está seleccionada y hay más seleccionadas (en el orden en que se ven)
         const id = evt.item.dataset.id ?? ''
         const selected = handlers.selected?.() ?? []
@@ -81,9 +91,7 @@ export function useSortableList(
         const ids = idsOf(evt.item)
         const beforeId = beforeIdOf(evt.from, evt.item, ids)
         // Regresar el nodo a su lugar original: Vue lo moverá al cambiar el arreglo
-        const from = evt.oldDraggableIndex ?? 0
-        evt.item.remove()
-        evt.from.insertBefore(evt.item, items(evt.from)[from] ?? null)
+        restore(evt.item)
         cleanup(evt.item, evt.from)
         handlers.onMove?.(ids, beforeId)
       },
@@ -91,14 +99,27 @@ export function useSortableList(
         // El nodo es de la otra lista: se quita y la lista lo dibuja desde sus datos
         const ids = idsOf(evt.item)
         const beforeId = beforeIdOf(evt.to, evt.item, ids)
-        evt.item.remove()
+        if (evt.pullMode === 'clone') {
+          // Origen en modo "clone": el original vuelve al lugar del clon en onRemove
+          evt.item.remove()
+        }
+        else {
+          // Origen que entrega el nodo (p. ej. del plan a las liberadas): vuelve YA a su lugar en el origen, antes de
+          // avisar, para que Vue lo quite de ahí al cambiar el arreglo (si se reinsertara después, quedaría huérfano)
+          restore(evt.item)
+          evt.item.dataset.restored = '1'
+        }
         cleanup(evt.item, evt.from)
         handlers.onDrop?.(ids, beforeId)
       },
       onRemove(evt) {
+        if (evt.item.dataset.restored) {
+          delete evt.item.dataset.restored
+          return
+        }
         // Lista de origen en modo "clone": el nodo original vuelve al lugar del clon (Vue lo sigue controlando)
         if (evt.clone?.parentNode) evt.clone.replaceWith(evt.item)
-        else evt.from.insertBefore(evt.item, items(evt.from)[evt.oldDraggableIndex ?? 0] ?? null)
+        else restore(evt.item)
         cleanup(evt.item, evt.from)
       },
       onEnd(evt) {

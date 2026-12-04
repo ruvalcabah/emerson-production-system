@@ -162,8 +162,13 @@ export function useOrderView<T>(rows: () => { item: T, view: ViewOrder }[], init
     }
   }
 
-  type Row = { item: T, view: ViewOrder }
-  /** Agrupa un nivel y ordena los grupos (parte y planner code: primero los de más piezas) */
+  type Row = { item: T, view: ViewOrder, index: number }
+  /** El primer nivel de orden es la secuencia (ascendente): los grupos siguen la secuencia */
+  const bySequence = computed(() => state.value.sort[0]?.key === 'sequence' && !state.value.sort[0]!.desc)
+  /**
+   * Agrupa un nivel y ordena los grupos: en secuencia, por su primera orden en la secuencia (cada grupo es un bloque que
+   * se puede mover); si no, parte y planner code primero los de más piezas, y los demás por su rango natural.
+   */
   function bucket(rows: Row[], g: ViewGroupKey) {
     const map = new Map<string, { info: ReturnType<typeof groupOf>, rows: Row[], qty: number }>()
     for (const row of rows) {
@@ -177,6 +182,7 @@ export function useOrderView<T>(rows: () => { item: T, view: ViewOrder }[], init
       b.qty += row.view.qty
     }
     const list = [...map.values()]
+    if (bySequence.value) return list.sort((a, b) => Math.min(...a.rows.map(r => r.index)) - Math.min(...b.rows.map(r => r.index)))
     if (g === 'partNumber' || g === 'plannerCode') return list.sort((a, b) => b.qty - a.qty || a.info.key.localeCompare(b.info.key))
     return list.sort((a, b) => (typeof a.info.rank === 'number' && typeof b.info.rank === 'number'
       ? a.info.rank - b.info.rank
@@ -247,5 +253,5 @@ export function useOrderView<T>(rows: () => { item: T, view: ViewOrder }[], init
     collapsed.value = value ? new Set(groupIds.value) : new Set()
   }
 
-  return { state, items, visibleItems, displayOrder, isSequence, toggleCollapse, collapseAll }
+  return { state, items, visibleItems, displayOrder, isSequence, bySequence, toggleCollapse, collapseAll }
 }

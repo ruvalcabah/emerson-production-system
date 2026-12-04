@@ -588,7 +588,7 @@
     "notOnHold": "Not on hold",
     "resequence": "Resequence",
     "priorityShort": "Priority",
-    "viewNotSequence": "The view is not in sequence: to reorder by dragging, go back to the sequence.",
+    "viewNotSequence": "The view doesn't follow the sequence: to reorder by dragging, sort by sequence.",
     "showSequence": "Show sequence",
     "sequenceTip": "Position in the plan sequence",
     "nSelected": "{n} selected",
@@ -661,7 +661,8 @@
     "applyViewOrderOff": "The view already shows the sequence",
     "unsavedBadge": "Unsaved",
     "removeN": "Remove ({n})",
-    "removed": "{n} order(s) removed from the plan"
+    "removed": "{n} order(s) removed from the plan",
+    "dragGroupPlanTip": "Drag to move the whole group in the sequence"
   },
   "dispatch": {
     "planOf": "Plan for {date}",

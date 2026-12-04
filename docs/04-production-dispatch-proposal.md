@@ -300,7 +300,11 @@ prioridad; hasta 3 niveles anidados, colapsables, con resumen al colapsar: parte
 hold) y ordenar en hasta 3 niveles, cada uno ascendente o descendente (secuencia, fechas, work order, parte, cantidad,
 estatus, prioridad). Selección múltiple, por uno o
 varios grupos, y arrastre en grupo (las seleccionadas, o el grupo completo por la manija de su encabezado; un grupo
-seleccionado arrastra toda la selección, incluidas las órdenes de grupos colapsados). En el plan, reordenar
+seleccionado arrastra toda la selección, en el orden en que se seleccionó, incluidas las órdenes de grupos colapsados).
+En el plan: con la vista ordenada por secuencia (agrupada o no) se reordena arrastrando órdenes o grupos completos (cada
+grupo es un bloque de la secuencia y los grupos se muestran en el orden de la secuencia); "Resecuenciar → Aplicar el
+orden de la vista" convierte el orden y los grupos que se ven en la secuencia. Quitar del plan: ✕ en la fila, "Quitar
+(n)" en la selección o arrastrando de regreso a las liberadas. En el plan, reordenar
 arrastrando solo con la vista en secuencia sin agrupar.
 
 ## 10. Pendientes del usuario (no bloquean el arranque)

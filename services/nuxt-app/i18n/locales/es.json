@@ -588,7 +588,7 @@
     "notOnHold": "Sin hold",
     "resequence": "Resecuenciar",
     "priorityShort": "Prioridad",
-    "viewNotSequence": "La vista no está en secuencia: para reordenar arrastrando, vuelva a la secuencia.",
+    "viewNotSequence": "La vista no sigue la secuencia: para reordenar arrastrando, ordene por secuencia.",
     "showSequence": "Ver secuencia",
     "sequenceTip": "Posición en la secuencia del plan",
     "nSelected": "{n} seleccionadas",
@@ -661,7 +661,8 @@
     "applyViewOrderOff": "La vista ya muestra la secuencia",
     "unsavedBadge": "Sin guardar",
     "removeN": "Quitar ({n})",
-    "removed": "{n} orden(es) quitada(s) del plan"
+    "removed": "{n} orden(es) quitada(s) del plan",
+    "dragGroupPlanTip": "Arrastrar para mover el grupo completo en la secuencia"
   },
   "dispatch": {
     "planOf": "Plan del {date}",
