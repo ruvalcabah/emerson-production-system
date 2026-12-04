@@ -38,6 +38,9 @@ broker agrega un servicio central más, usuarios/ACLs propios y caminos duplicad
 **Diseño probable**: un broker en la PC de Operations, usuario por estación, ACL por tópicos por línea; la bandeja HTTP
 actual se queda como respaldo.
 
+**Referencia para la integración** (aportada por el usuario; no revisada):
+https://www.youtube.com/watch?v=rid5M4ifGPA
+
 ## 3. Orden sugerido
 
 Flujos de Node-RED con datos reales → Grafana con usuario de solo lectura → MQTT solo si surge uno de los casos de §2.
