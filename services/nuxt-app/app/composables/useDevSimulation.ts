@@ -59,6 +59,21 @@ function initialState(): SimState {
 
 const state = reactive<SimState>(initialState())
 
+// BOM real de ejemplo (servidor de Nuxt, solo desarrollo; archivo local fuera de git). Si existe, la orden activa
+// simulada usa su end item y el BOM de Andon y del módulo BOM sale de ahí.
+interface SampleBom { meta: Record<string, unknown> | null, rows: Record<string, unknown>[] }
+let samplePromise: Promise<SampleBom | null> | null = null
+function loadSample() {
+  // Respuesta sin filas (p. ej. la ruta aún no existe y responde HTML): sin ejemplo
+  samplePromise ??= $fetch<SampleBom>('/api/dev/sample-bom')
+    .then(s => (s && Array.isArray(s.rows) && s.rows.length ? s : null))
+    .catch(() => null)
+  return samplePromise
+}
+const sampleEndItem = (s: SampleBom) => String(s.rows.find(r => Number(r.LEVEL) === 1)?.ASSEMBLY_ITEM ?? s.rows[0]?.ITEM_NUMBER ?? '')
+/** Visor de componentes simulado (master.bom_watch) */
+const simWatch: Record<string, BomWatchItem[]> = {}
+
 /** Turno simulado de 9 h que contiene la hora actual (inicia en la hora en punto, 5 h antes) */
 function simShift() {
   const start = new Date()
@@ -159,9 +174,52 @@ export function useDevSimulation() {
 
   const ok = () => delay<EventOk>({ eventId: newEventId() })
 
+  // La orden de ejemplo genérica pasa a ser la del BOM real (antes de la primera respuesta)
+  async function ready() {
+    const sample = await loadSample()
+    const endItem = sample && sampleEndItem(sample)
+    if (endItem && state.partNumber === 'PN-SIM-100') Object.assign(state, { workOrder: `SIM-${endItem}`, partNumber: endItem })
+  }
+  async function sampleBom(workOrder: string, endItem?: string | null) {
+    const sample = await loadSample()
+    if (!sample) return null
+    return {
+      workOrder,
+      endItem: endItem ?? sampleEndItem(sample),
+      fetchedAt: new Date().toISOString(),
+      lines: bomLinesFromErpRows(sample.rows),
+      payload: { meta: sample.meta, rows: sample.rows },
+    }
+  }
+
   return {
-    getOverview: () => delay(overview()),
-    getMold: () => delay(mold()),
+    /** BOM de una orden: el de ejemplo (cualquier orden), o EPS_WO_NOT_FOUND si no hay archivo */
+    async getBom(workOrder: string): Promise<Bom> {
+      const bom = await sampleBom(workOrder)
+      if (!bom) simError(404, 'EPS_WO_NOT_FOUND', `la orden ${workOrder} no existe (simulación sin BOM de ejemplo)`)
+      return delay(bom)
+    },
+    /** Copia del BOM de la orden activa */
+    async getActiveBom(): Promise<ActiveBom | null> {
+      await ready()
+      if (!state.workOrder) return delay(null)
+      const bom = await sampleBom(state.workOrder, state.partNumber)
+      return delay(bom ? { ...bom, endItem: bom.endItem!, qtyOrdered: state.qtyOrdered } : null)
+    },
+    /** Visor: lo guardado en la simulación; para el end item de ejemplo, de inicio todos sus materiales */
+    async getBomWatch(endItem: string): Promise<BomWatch> {
+      const sample = await loadSample()
+      const defaults = sample && sampleEndItem(sample) === endItem
+        ? bomMaterials(bomLinesFromErpRows(sample.rows)).map(m => ({ componentItem: m.componentItem, label: null }))
+        : []
+      return delay({ endItem, items: simWatch[endItem] ?? defaults })
+    },
+    saveBomWatch(endItem: string, items: BomWatchItem[]) {
+      simWatch[endItem] = items
+      return delay<BomWatch>({ endItem, items })
+    },
+    getOverview: () => ready().then(() => delay(overview())),
+    getMold: () => ready().then(() => delay(mold())),
 
     startWorkOrder(body: { workOrder: string, partNumber: string, qty?: number }): Promise<StartWorkOrderResult> {
       flush()

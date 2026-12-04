@@ -48,3 +48,5 @@ docs/ICC-*.pdf
 docs/*Moldes*.xlsx
 # Respuestas reales del ERP usadas como ejemplo (números de parte, precios y volúmenes internos)
 docs/examples/
+# BOM real de ejemplo para la simulación (servidor de Nuxt en desarrollo)
+services/nuxt-app/.dev-data/

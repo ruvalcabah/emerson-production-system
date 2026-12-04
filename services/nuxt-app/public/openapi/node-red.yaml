@@ -420,7 +420,8 @@ paths:
         El flujo consulta el MSSQL (consulta que define el usuario) filtrando por los planner codes de la línea y
         agrega de la base local `scheduledOn`: la fecha del plan más reciente donde está la orden
         (`SELECT max(p.plan_date) FROM master.plan_order o JOIN master.production_plan p USING (plan_id)
-        WHERE o.work_order = $1 AND NOT o.removed`). Campos del ERP provisionales (docs/04 §8.1).
+        WHERE o.work_order = $1 AND NOT o.removed`) y `hold` de `master.order_hold` (`reason`, `note`, `held_at`,
+        `held_by`; null sin hold). `releasedAt`: fecha de liberación del ERP. Campos del ERP provisionales (docs/04 §8.1).
       parameters:
         - { name: lineId, in: query, required: true, schema: { type: string } }
       responses:
@@ -432,6 +433,55 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/ReleasedOrder' }
         '503': { $ref: '#/components/responses/Error' }
+  /api/scheduling/hold:
+    post:
+      tags: [Scheduling]
+      summary: Poner órdenes en hold (detenidas)
+      description: |
+        `master.set_order_hold(p_work_orders, p_reason, p_note, p_hostname, p_changed_by)`. Liberadas en el ERP pero
+        sin poder correr (falta de material, calidad…). Si ya estaban en hold, cambia el motivo. `OTHER` exige nota.
+        Una orden en hold no se agrega al plan.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workOrders, reason]
+              properties:
+                workOrders: { type: array, items: { type: string } }
+                reason: { $ref: '#/components/schemas/HoldReason' }
+                note: { type: string }
+                changedBy: { type: string }
+      responses:
+        '200':
+          description: Órdenes en hold
+          content:
+            application/json:
+              schema: { type: object, properties: { workOrders: { type: array, items: { type: string } } } }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/scheduling/hold/clear:
+    post:
+      tags: [Scheduling]
+      summary: Liberar el hold
+      description: '`master.clear_order_hold(p_work_orders, p_note, p_hostname, p_changed_by)`. Responde las que se liberaron.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workOrders]
+              properties:
+                workOrders: { type: array, items: { type: string } }
+                note: { type: string }
+                changedBy: { type: string }
+      responses:
+        '200':
+          description: Órdenes liberadas
+          content:
+            application/json:
+              schema: { type: object, properties: { workOrders: { type: array, items: { type: string } } } }
   /api/scheduling/plan:
     get:
       tags: [Scheduling]
@@ -1099,7 +1149,19 @@ components:
         qtyOrdered: { type: integer }
         qtyOpen: { type: integer }
         dueDate: { type: [string, 'null'], format: date }
+        releasedAt: { type: [string, 'null'], format: date, description: Fecha de liberación en el ERP }
         scheduledOn: { type: [string, 'null'], format: date, description: Fecha del plan donde ya está }
+        hold:
+          type: [object, 'null']
+          description: Hold vigente en EPS (master.order_hold)
+          properties:
+            reason: { $ref: '#/components/schemas/HoldReason' }
+            note: { type: [string, 'null'] }
+            heldAt: { type: string, format: date-time }
+            heldBy: { type: [string, 'null'] }
+    HoldReason:
+      type: string
+      enum: [MATERIAL, QUALITY, ENGINEERING, EQUIPMENT, CUSTOMER, OTHER]
     PlanOrderInput:
       type: object
       required: [workOrder, partNumber, qtyPlanned]

@@ -139,8 +139,19 @@ body {
     font-size: 13px;
   }
 
-  .v-chip__prepend {
+  // Vuetify da margen negativo al ícono (pensado para chips altos): aquí lo pegaba al borde
+  .v-icon--start {
+    margin-inline-start: 0;
     margin-inline-end: 4px;
+  }
+
+  .v-icon--end {
+    margin-inline-start: 4px;
+    margin-inline-end: -2px;
+  }
+
+  .v-chip__filter {
+    margin-inline-start: -2px;
   }
 }
 
@@ -162,7 +173,13 @@ body {
   font-size: 0.75rem;
   font-weight: 400;
   line-height: 1.4;
-  max-width: 260px;
+  width: max-content;
+  // Vuetify fija max-width en línea al abrir (el ancho disponible de la pantalla): sin !important el texto largo
+  // queda en una sola línea de lado a lado
+  max-width: min(240px, 90vw) !important;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
 
@@ -275,6 +292,233 @@ body {
   input[type='number'] {
     -moz-appearance: textfield;
   }
+}
+
+// ─── Listas de órdenes (Scheduling) ─────────────────────────────────────────
+// Mismas filas en "Órdenes liberadas" y "Plan del día": separador de 1 px, selección y estados en tono suave.
+.orders-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.orders-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 4px;
+}
+
+.orders-card__search {
+  flex: 0 1 200px;
+  min-width: 140px;
+}
+
+.orders-card__selection,
+.orders-card__notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  font-size: 0.8125rem;
+}
+
+.orders-card__selection {
+  background: rgba(var(--v-theme-primary), 0.06);
+}
+
+.orders-card__notice {
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.orders-card__list {
+  flex: 1;
+  min-height: 72px;
+  max-height: 62vh;
+  overflow-y: auto;
+}
+
+// Sin órdenes: la lista queda como zona para soltar
+.orders-card__list--empty {
+  margin: 12px;
+  border: 2px dashed rgba(var(--v-border-color), 0.3);
+  border-radius: 8px;
+}
+
+.orders-card__empty {
+  padding: 20px 16px;
+  text-align: center;
+  font-size: 0.875rem;
+  pointer-events: none;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+// Encabezado de grupo: fijo al desplazar la lista
+.orders-group {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 2px 12px 2px 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: rgb(var(--v-theme-background));
+  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+
+.orders-group__meta {
+  margin-inline-start: auto;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.order-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 4px 12px 4px 0;
+  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  background: rgb(var(--v-theme-surface));
+}
+
+.order-row--selected {
+  background: rgba(var(--v-theme-primary), 0.05);
+}
+
+.order-row--muted {
+  opacity: 0.55;
+}
+
+.order-row--held .order-row__main > .order-row__title > .font-weight-bold {
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.order-row--urgent {
+  box-shadow: inset 3px 0 0 rgb(var(--v-theme-error));
+}
+
+.order-row__grip {
+  display: flex;
+  justify-content: center;
+  flex: 0 0 24px;
+}
+
+.order-row__check {
+  flex: 0 0 auto;
+  margin-inline-start: -6px;
+}
+
+.order-row__seq {
+  flex: 0 0 18px;
+  text-align: end;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.order-row__main {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.order-row__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.order-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.order-row__note {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.order-row__qty {
+  flex: 0 0 76px;
+}
+
+.order-row__priority {
+  min-width: 84px;
+  cursor: pointer;
+}
+
+.order-row__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.order-row__state {
+  display: inline-flex;
+  justify-content: center;
+}
+
+// Columna de acciones de ancho fijo: las filas sin "+" quedan alineadas con las demás
+.order-row__actions > .v-btn,
+.order-row__actions > .order-row__state {
+  width: 28px;
+  height: 28px;
+}
+
+.order-row__more {
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.order-row .drag-handle {
+  cursor: grab;
+  color: rgba(var(--v-theme-on-surface), 0.45);
+  touch-action: none;
+}
+
+// Arrastre: hueco donde caerá y contador cuando viajan varias
+.orders-card .sortable-ghost {
+  opacity: 0.4;
+  background: rgba(var(--v-theme-primary), 0.12);
+}
+
+.orders-card .sortable-multi {
+  opacity: 0.35;
+}
+
+.order-row[data-count] {
+  position: relative;
+}
+
+.order-row[data-count]::after {
+  content: attr(data-count);
+  position: absolute;
+  top: 4px;
+  left: 14px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  color: rgb(var(--v-theme-on-primary));
+  background: rgb(var(--v-theme-primary));
 }
 
 // ─── Superficies flotantes ──────────────────────────────────────────────────

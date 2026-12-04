@@ -25,6 +25,8 @@ const sim = reactive({
   /** `${stationId}|${workOrder}` → estatus de la orden en esa estación */
   stationOrders: {} as Record<string, SimStationOrder>,
   notices: [] as (PlanNotice & { acknowledged: boolean })[],
+  /** workOrder → hold vigente (master.order_hold) */
+  holds: {} as Record<string, OrderHold>,
   lastTick: Date.now(),
 })
 
@@ -69,10 +71,16 @@ export function useDevPlanningSimulation() {
         qtyOrdered: qty,
         qtyOpen: i % 5 === 0 ? Math.round(qty * 0.6) : qty,
         dueDate: localDate((i % 9) - 2),
+        releasedAt: localDate(-((i * 5 + seed) % 12) - 3),
         scheduledOn: scheduledOn(workOrder),
+        // Una orden de ejemplo detenida por falta de material
+        hold: sim.holds[workOrder] ?? (i === 6 && !(workOrder in heldCleared) ? { reason: 'MATERIAL' as const, note: 'Waiting for magnet wire', heldAt: new Date().toISOString(), heldBy: 'sim' } : null),
       }
     })
   }
+
+  /** Órdenes de ejemplo cuyo hold inicial ya se liberó */
+  const heldCleared: Record<string, true> = {}
 
   function scheduledOn(workOrder: string): string | null {
     const dates = Object.values(sim.plans)
@@ -342,6 +350,19 @@ export function useDevPlanningSimulation() {
     getPlanLines: () => delay(lines()),
     getReleasedOrders: (lineId: string) => delay(releasedOrders(lineId)),
     getPlan: (date: string, lineId: string) => delay(sim.plans[planKey(date, lineId)] ?? null),
+    setOrderHold(body: { workOrders: string[], reason: HoldReason, note?: string }) {
+      if (!body.workOrders.length) simError(400, 'EPS_INVALID_INPUT', 'no se indicaron órdenes')
+      if (body.reason === 'OTHER' && !body.note?.trim()) simError(400, 'EPS_NOTE_REQUIRED', 'el motivo "otro" requiere una nota')
+      for (const wo of body.workOrders) {
+        sim.holds[wo] = { reason: body.reason, note: body.note?.trim() || null, heldAt: new Date().toISOString(), heldBy: session.user ?? 'sim' }
+      }
+      return delay({ workOrders: body.workOrders })
+    },
+    clearOrderHold(body: { workOrders: string[] }) {
+      sim.holds = Object.fromEntries(Object.entries(sim.holds).filter(([wo]) => !body.workOrders.includes(wo)))
+      for (const wo of body.workOrders) heldCleared[wo] = true
+      return delay({ workOrders: body.workOrders })
+    },
     savePlan: (body: { planDate: string, lineId: string, orders: PlanOrderInput[], note?: string }) => delay(savePlan(body)),
     releasePlan: (planId: string, body: { note?: string }) => delay(releasePlan(planId, body.note)),
     movePlanOrder: (planId: string, body: { workOrder: string, toLineId: string, note: string }) => delay(movePlanOrder(planId, body)),

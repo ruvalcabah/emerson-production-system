@@ -84,15 +84,16 @@ export function useEpsApi() {
   const by = () => session.user ?? undefined
 
   return {
-    /** BOM: siempre de Node-RED/ERP (sin simulación del ERP) */
-    getBom: (workOrder: string) => get<Bom>(`/api/bom/${encodeURIComponent(workOrder)}`),
-    /** Componentes del visor de un número de parte final (datos maestros; no se simulan) */
-    getBomWatch: (endItem: string) => get<BomWatch>(`/api/bom/watch/${encodeURIComponent(endItem)}`),
+    /** BOM de una orden (Node-RED/ERP). En simulación: el BOM real de ejemplo local (.dev-data, fuera de git) */
+    getBom: (workOrder: string) => (simulated() ? sim!.getBom(workOrder) : get<Bom>(`/api/bom/${encodeURIComponent(workOrder)}`)),
+    /** Componentes del visor de un número de parte final (en simulación, en memoria) */
+    getBomWatch: (endItem: string) => (simulated() ? sim!.getBomWatch(endItem) : get<BomWatch>(`/api/bom/watch/${encodeURIComponent(endItem)}`)),
     /** Guarda la lista completa (admin) */
-    saveBomWatch: (endItem: string, items: BomWatchItem[]) =>
-      nodeRedFetch<BomWatch>(`/api/bom/watch/${encodeURIComponent(endItem)}`, { method: 'PUT', body: { items }, timeout }),
-    /** Copia del BOM de la orden activa (sin simulación del ERP: en simulación no hay copia) */
-    getActiveBom: () => (simulated() ? Promise.resolve(null) : get<ActiveBom | null>('/api/andon/bom')),
+    saveBomWatch: (endItem: string, items: BomWatchItem[]) => (simulated()
+      ? sim!.saveBomWatch(endItem, items)
+      : nodeRedFetch<BomWatch>(`/api/bom/watch/${encodeURIComponent(endItem)}`, { method: 'PUT', body: { items }, timeout })),
+    /** Copia del BOM de la orden activa */
+    getActiveBom: () => (simulated() ? sim!.getActiveBom() : get<ActiveBom | null>('/api/andon/bom')),
     getOverview: () => (simulated() ? sim!.getOverview() : get<StationOverview>('/api/station/overview')),
     getMold: () => (simulated() ? sim!.getMold() : get<MoldStatus | null>('/api/andon/mold')),
     /** Catálogo de moldes para montar (catálogo local de la estación) */
@@ -121,6 +122,12 @@ export function useEpsApi() {
       (simulated() ? planSim!.getReleasedOrders(lineId) : get<ReleasedOrder[]>('/api/scheduling/released-orders', { lineId })),
     getPlan: (date: string, lineId: string) =>
       (simulated() ? planSim!.getPlan(date, lineId) : get<Plan | null>('/api/scheduling/plan', { date, lineId })),
+    /** Pone en hold (detiene) órdenes liberadas; con otro motivo, lo cambia */
+    setOrderHold: (body: { workOrders: string[], reason: HoldReason, note?: string }) =>
+      (simulated() ? planSim!.setOrderHold(body) : post<{ workOrders: string[] }>('/api/scheduling/hold', { ...body, changedBy: by() })),
+    /** Libera el hold de las órdenes */
+    clearOrderHold: (body: { workOrders: string[], note?: string }) =>
+      (simulated() ? planSim!.clearOrderHold(body) : post<{ workOrders: string[] }>('/api/scheduling/hold/clear', { ...body, changedBy: by() })),
     /** Guarda la lista completa en el orden de la secuencia */
     savePlan: (body: { planDate: string, lineId: string, orders: PlanOrderInput[], note?: string }) =>
       (simulated() ? planSim!.savePlan(body) : put<Plan>('/api/scheduling/plan', { ...body, changedBy: by() })),

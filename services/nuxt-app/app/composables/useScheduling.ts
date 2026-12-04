@@ -55,6 +55,8 @@ export function useScheduling() {
   const snapshot = (orders: DraftOrder[]) => JSON.stringify(orders.map(toInput))
   const dirty = computed(() => snapshot(draft.value) !== savedSnapshot.value)
   const inPlan = computed(() => new Set(draft.value.map(o => o.workOrder)))
+  /** Órdenes del ERP por work order (planner code, liberación y hold para el plan) */
+  const releasedByWo = computed(() => new Map(released.value.map(o => [o.workOrder, o])))
   /** Cambios de modelo (setups): cada vez que cambia el número de parte en la secuencia, más el primero */
   const setups = computed(() => draft.value.reduce((count, order, index) =>
     count + (index === 0 || draft.value[index - 1]!.partNumber !== order.partNumber ? 1 : 0), 0))
@@ -138,27 +140,38 @@ export function useScheduling() {
     }
   }
 
-  /** Agrega órdenes del ERP en la posición indicada (al final si no se indica); ignora las que ya están */
-  function addOrders(orders: ReleasedOrder[], index = draft.value.length) {
-    const fresh = orders.filter(o => !inPlan.value.has(o.workOrder)).map(fromReleased)
-    draft.value.splice(index, 0, ...fresh)
+  /** Posición de inserción: antes de beforeId (al final si es null o ya no está) */
+  const insertIndex = (list: DraftOrder[], beforeId: string | null) => {
+    const i = beforeId ? list.findIndex(o => o.workOrder === beforeId) : -1
+    return i < 0 ? list.length : i
+  }
+
+  /** Agrega órdenes del ERP antes de beforeId (al final si no se indica); ignora las que ya están o están en hold */
+  function addOrders(orders: ReleasedOrder[], beforeId: string | null = null) {
+    const fresh = orders.filter(o => !inPlan.value.has(o.workOrder) && !o.hold).map(fromReleased)
+    draft.value.splice(insertIndex(draft.value, beforeId), 0, ...fresh)
     return fresh.length
   }
 
-  /** Cambia cantidad, prioridad o nota de una orden del borrador */
-  function updateOrder(workOrder: string, patch: Partial<Pick<PlanOrderInput, 'qtyPlanned' | 'priority' | 'note'>>) {
-    const order = draft.value.find(o => o.workOrder === workOrder)
-    if (order) Object.assign(order, patch)
+  /** Cambia cantidad, prioridad o nota de una o varias órdenes del borrador */
+  function updateOrders(workOrders: string[], patch: Partial<Pick<PlanOrderInput, 'qtyPlanned' | 'priority' | 'note'>>) {
+    for (const order of draft.value) {
+      if (workOrders.includes(order.workOrder)) Object.assign(order, patch)
+    }
   }
 
-  function removeOrder(workOrder: string) {
-    draft.value = draft.value.filter(o => o.workOrder !== workOrder)
+  /** Quita del borrador (las ya abiertas en una estación no se quitan) */
+  function removeOrders(workOrders: string[]) {
+    draft.value = draft.value.filter(o => o.started || !workOrders.includes(o.workOrder))
   }
 
-  function moveOrder(from: number, to: number) {
-    if (to < 0 || to >= draft.value.length || from === to) return
-    const [order] = draft.value.splice(from, 1)
-    draft.value.splice(to, 0, order!)
+  /** Mueve una o varias órdenes (conservan su orden relativo) antes de beforeId, o al final */
+  function moveOrders(workOrders: string[], beforeId: string | null) {
+    const moving = draft.value.filter(o => workOrders.includes(o.workOrder))
+    if (!moving.length) return
+    const rest = draft.value.filter(o => !workOrders.includes(o.workOrder))
+    rest.splice(insertIndex(rest, beforeId), 0, ...moving)
+    draft.value = rest
   }
 
   /** Agrupa por número de parte (en el orden en que aparece cada parte) para reducir setups; las urgentes primero */
@@ -215,7 +228,19 @@ export function useScheduling() {
   return {
     lines, lineId, date, plan, draft, released, progress, changes, carryOverRows,
     loading, busy, loadError, releasedError, status, canEdit, dirty, inPlan, setups, totalQty,
-    load, loadLive, addOrders, updateOrder, removeOrder, moveOrder, groupByPart, sortByDueDate, discard,
+    releasedByWo,
+    load, loadLive, addOrders, updateOrders, removeOrders, moveOrders, groupByPart, sortByDueDate, discard,
+
+    /** Hold: detener órdenes liberadas (o cambiar el motivo); se recargan las liberadas para ver el estado */
+    setHold: (workOrders: string[], reason: HoldReason, note: string) => run(async () => {
+      await api.setOrderHold({ workOrders, reason, note: note || undefined })
+      await loadReleased()
+    }, t('scheduling.heldOk', { n: workOrders.length })),
+
+    clearHold: (workOrders: string[], note: string) => run(async () => {
+      await api.clearOrderHold({ workOrders, note: note || undefined })
+      await loadReleased()
+    }, t('scheduling.holdClearedOk', { n: workOrders.length })),
 
     save: (note?: string) => {
       let published: number | null = null

@@ -235,8 +235,21 @@ export interface ReleasedOrder {
   qtyOrdered: number
   qtyOpen: number
   dueDate: string | null
+  /** Fecha de liberación en el ERP */
+  releasedAt: string | null
   /** Fecha del plan donde ya está programada */
   scheduledOn: string | null
+  /** Detenida en EPS (master.order_hold); null si no */
+  hold: OrderHold | null
+}
+
+/** Motivos de hold (valores de la base) */
+export type HoldReason = 'MATERIAL' | 'QUALITY' | 'ENGINEERING' | 'EQUIPMENT' | 'CUSTOMER' | 'OTHER'
+export interface OrderHold {
+  reason: HoldReason
+  note: string | null
+  heldAt: string
+  heldBy: string | null
 }
 
 /** Orden del plan tal como se guarda (el orden del arreglo es la secuencia) */

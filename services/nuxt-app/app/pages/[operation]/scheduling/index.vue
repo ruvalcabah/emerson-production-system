@@ -8,7 +8,7 @@ import { useSessionStore } from '~/stores/session'
 const scheduling = useScheduling()
 const {
   lines, lineId, date, plan, draft, released, progress, changes, carryOverRows,
-  loading, busy, loadError, releasedError, status, canEdit, dirty, inPlan, setups, totalQty,
+  loading, busy, loadError, releasedError, status, canEdit, dirty, inPlan, setups, totalQty, releasedByWo,
 } = scheduling
 
 const session = useSessionStore()
@@ -46,14 +46,13 @@ async function setDate(value: string) {
 }
 onBeforeRouteLeave(guardDirty)
 
-// Arrastrar desde el ERP y botón agregar
-function addOrders(orders: ReleasedOrder[], index?: number) {
-  const added = scheduling.addOrders(orders, index)
+// Arrastrar desde el ERP (una o varias) y botón agregar
+function addOrders(orders: ReleasedOrder[], beforeId: string | null = null) {
+  const added = scheduling.addOrders(orders, beforeId)
   if (added) toast(t('scheduling.added', { n: added }), 'success', 1500)
 }
-function dropFromErp(workOrder: string, index: number) {
-  const order = released.value.find(o => o.workOrder === workOrder)
-  if (order) addOrders([order], index)
+function dropFromErp(workOrders: string[], beforeId: string | null) {
+  addOrders(released.value.filter(o => workOrders.includes(o.workOrder)), beforeId)
 }
 
 // Acciones con diálogo (nota opcional) y error en línea
@@ -102,9 +101,6 @@ async function applySuggestion() {
       <template #meta>
         <v-chip v-if="plan" size="small" variant="tonal" :color="planStatusStyle[status].color" :prepend-icon="planStatusStyle[status].icon" label>
           {{ t(`scheduling.planStatus.${status}`) }}
-        </v-chip>
-        <v-chip v-else-if="!loading" size="small" variant="tonal" label prepend-icon="mdi-file-outline">
-          {{ t('scheduling.noPlanYet') }}
         </v-chip>
         <span v-if="plan && plan.revision" v-tooltip:bottom="t('scheduling.revisionTip')" class="text-body-small">
           {{ t('scheduling.revision', { n: plan.revision }) }}
@@ -176,6 +172,8 @@ async function applySuggestion() {
               :can-edit="canEdit"
               :plan-date="date"
               :error="releasedError"
+              :on-hold="scheduling.setHold"
+              :on-clear-hold="scheduling.clearHold"
               @add="addOrders"
             />
           </v-col>
@@ -187,13 +185,16 @@ async function applySuggestion() {
               :setups="setups"
               :total-qty="totalQty"
               :progress="progress"
+              :released="releasedByWo"
               :lines="lines"
               :line-id="lineId"
               :on-move-line="scheduling.moveToLine"
+              :on-hold="scheduling.setHold"
+              :on-clear-hold="scheduling.clearHold"
               @drop="dropFromErp"
-              @move="scheduling.moveOrder"
-              @update="scheduling.updateOrder"
-              @remove="scheduling.removeOrder"
+              @move="scheduling.moveOrders"
+              @update="scheduling.updateOrders"
+              @remove="scheduling.removeOrders"
               @group-by-part="scheduling.groupByPart"
               @sort-by-due="scheduling.sortByDueDate"
               @suggest="applySuggestion"

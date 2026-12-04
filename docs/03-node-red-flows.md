@@ -310,7 +310,7 @@ Node-RED (`/api/dispatch/events`, snake_case tal cual).
 
 | # | Dónde | Qué hace |
 |---|---|---|
-| 11 | Operations | `/api/scheduling/*`: líneas, órdenes liberadas del ERP, plan (GET/PUT), liberar, mover, cerrar, arrastre, avance y bitácora. Funciones `master.*` |
+| 11 | Operations | `/api/scheduling/*`: líneas, órdenes liberadas del ERP (con `releasedAt` del ERP y `hold` de `master.order_hold`), plan (GET/PUT), liberar, mover, cerrar, arrastre, avance, bitácora y hold (`/hold`, `/hold/clear`: `master.set_order_hold` / `master.clear_order_hold`, migración 017). Funciones `master.*` |
 | 12 | Operations | Aviso a las estaciones: después de liberar o publicar cambios (`changes > 0`), `POST http://<hostname>:1880/api/plan/notify` a cada `master.station.hostname` de la línea (de ambas líneas al mover). Sin respuesta: se ignora (la alcanza el sondeo) |
 | 13 | Operations | `GET /api/plan/:lineId?since=n` (plan de hoy + cambios desde `n`) y `POST /api/events` (`master.ingest_events`, todos los flujos de eventos) |
 | 14 | Estación | Sondeo cada 60 s y al recibir `POST /api/plan/notify` (ver abajo); `/api/dispatch/*` con funciones `local.*`; publicar `{ type: "dispatch", data: <cola> }` en `/ws/andon` cuando cambie la cola |

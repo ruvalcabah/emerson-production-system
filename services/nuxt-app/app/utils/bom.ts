@@ -145,3 +145,24 @@ export function formatQty(value: number | null): string {
   if (value === null) return '—'
   return new Intl.NumberFormat('es-MX', { maximumFractionDigits: 4 }).format(value)
 }
+
+/**
+ * Filas de la consulta del ERP (POST /bom) → líneas del contrato. Mismo mapeo que el function node "bom-response"
+ * del flujo 3 (docs/03); aquí lo usa la simulación de desarrollo con el BOM de ejemplo.
+ */
+export function bomLinesFromErpRows(rows: Record<string, unknown>[]): BomLine[] {
+  const num = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v))
+  const str = (v: unknown) => (v === null || v === undefined ? null : String(v))
+  return rows.map(r => ({
+    level: num(r.LEVEL) ?? 1,
+    parentItem: str(r.ASSEMBLY_ITEM),
+    parentType: str(r.ASSEMBLY_ITEM_TYPE) as BomItemType | null,
+    componentItem: String(r.COMPONENT_ITEM ?? '').trim(),
+    itemType: str(r.COMPONENT_ITEM_TYPE) as BomItemType | null,
+    description: str(r.COMPONENT_DESCRIPTION),
+    qtyPer: num(r.QTY),
+    operation: num(r.OPERATION),
+    uom: str(r.PRIMARY_UOM_CODE),
+    plannerCode: str(r.PLANNER_CODE),
+  }))
+}

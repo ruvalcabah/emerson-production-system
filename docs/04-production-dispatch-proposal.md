@@ -284,6 +284,21 @@ Operations hace de central temporal.
 - **Órdenes liberadas del ERP** simuladas en el modo simulación (no se simula el ERP en Node-RED: regla del
   proyecto); valores en inglés.
 
+## 9.1 Órdenes en hold (2026-12-03, migración 017)
+
+Una orden liberada en el ERP puede estar **detenida** (falta de material, calidad, ingeniería, equipo, cliente u otro).
+El supervisor la pone en hold desde Scheduling (una orden o varias seleccionadas); es dato de EPS (el ERP no se
+modifica): `master.order_hold` (hold vigente por orden) y `event.order_hold_log` (altas y liberaciones). Una orden en
+hold no se agrega al plan; en el plan se marca con su badge. "Otro" exige nota. Endpoints `POST /api/scheduling/hold`
+y `/api/scheduling/hold/clear`; `GET /api/scheduling/released-orders` agrega `hold` y `releasedAt` (fecha de liberación
+del ERP, para ordenar y agrupar).
+
+**Vista de las dos tarjetas** (liberadas y plan, estado independiente): búsqueda, filtros (estatus, entrega, planner
+code), agrupar (fecha compromiso, fecha de liberación, entrega, estatus, motivo de hold, número de parte, planner code,
+prioridad) y ordenar (secuencia, fechas, work order, parte, cantidad, estatus, prioridad). Selección múltiple, por grupo
+y arrastre en grupo (las seleccionadas o el grupo completo por la manija de su encabezado). En el plan, reordenar
+arrastrando solo con la vista en secuencia sin agrupar.
+
 ## 10. Pendientes del usuario (no bloquean el arranque)
 
 1. Campos reales de la consulta del ERP (§8.1).

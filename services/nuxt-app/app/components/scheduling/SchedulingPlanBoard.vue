@@ -1,8 +1,12 @@
-<!-- Plan del día en secuencia. Se ordena arrastrando por la manija (mouse o táctil) y recibe órdenes arrastradas desde
-     las liberadas del ERP. Cantidad y prioridad se editan en la fila; el menú de cada orden tiene subir/bajar al
-     inicio o al final, nota, mover a otra línea y quitar. Cada cambio de número de parte se marca como setup. -->
+<!-- Plan del día en secuencia. Se reordena arrastrando por la manija (si la tomada está seleccionada, van todas las
+     seleccionadas) y recibe órdenes arrastradas desde las liberadas del ERP. Misma barra de vista que las liberadas
+     (filtros, grupos, orden; estado propio): reordenar arrastrando solo con la vista en "Secuencia" sin agrupar.
+     Cantidad y prioridad se editan en la fila; menú por orden y barra para las seleccionadas (inicio / final,
+     prioridad, hold, quitar). El cambio de número de parte (setup) se marca con su badge.
+     Estilos de filas compartidos: "Listas de órdenes" en assets/css/main.scss. -->
 <script setup lang="ts">
 import type { DraftOrder } from '~/composables/useScheduling'
+import type { OrderViewState, ViewOrder, ViewStatus } from '~/composables/useOrderView'
 
 const props = defineProps<{
   orders: DraftOrder[]
@@ -12,16 +16,20 @@ const props = defineProps<{
   totalQty: number
   /** Avance por orden (estatus en el plan liberado) */
   progress: PlanProgress[]
+  /** Órdenes del ERP por work order (planner code, fecha de liberación y hold) */
+  released: Map<string, ReleasedOrder>
   lines: PlanLine[]
   lineId: string
   onMoveLine: (workOrder: string, toLineId: string, note: string) => Promise<EpsError | null>
+  onHold: (workOrders: string[], reason: HoldReason, note: string) => Promise<EpsError | null>
+  onClearHold: (workOrders: string[], note: string) => Promise<EpsError | null>
 }>()
 
 const emit = defineEmits<{
-  drop: [workOrder: string, index: number]
-  move: [from: number, to: number]
-  update: [workOrder: string, patch: Partial<Pick<PlanOrderInput, 'qtyPlanned' | 'priority' | 'note'>>]
-  remove: [workOrder: string]
+  drop: [workOrders: string[], beforeId: string | null]
+  move: [workOrders: string[], beforeId: string | null]
+  update: [workOrders: string[], patch: Partial<Pick<PlanOrderInput, 'qtyPlanned' | 'priority' | 'note'>>]
+  remove: [workOrders: string[]]
   groupByPart: []
   sortByDue: []
   suggest: []
@@ -29,25 +37,88 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const progressByWo = computed(() => new Map(props.progress.map(row => [row.workOrder, row])))
+const sequenceOf = computed(() => new Map(props.orders.map((o, i) => [o.workOrder, i])))
 const priorities: Priority[] = ['NORMAL', 'HIGH', 'URGENT']
 
-/** La fila inicia un cambio de modelo (setup) */
-const isSetup = (index: number) => index > 0 && props.orders[index - 1]!.partNumber !== props.orders[index]!.partNumber
+const holdOf = (wo: string) => props.released.get(wo)?.hold ?? null
+function statusOf(o: DraftOrder): ViewStatus {
+  if (holdOf(o.workOrder)) return 'ON_HOLD'
+  return progressByWo.value.get(o.workOrder)?.orderStatus ?? 'PENDING'
+}
+const defaults: OrderViewState = {
+  search: '', status: [], delivery: [], plannerCodes: [], group: 'none', sort: 'sequence', desc: false,
+}
+const { state, groups, visibleItems, isSequence } = useOrderView<DraftOrder>(() => props.orders.map(o => ({
+  item: o,
+  view: {
+    workOrder: o.workOrder, partNumber: o.partNumber, plannerCode: props.released.get(o.workOrder)?.plannerCode ?? null,
+    dueDate: o.dueDate, releasedAt: props.released.get(o.workOrder)?.releasedAt ?? null, qty: o.qtyPlanned,
+    status: statusOf(o), hold: holdOf(o.workOrder), priority: o.priority,
+  } satisfies ViewOrder,
+})), defaults)
+const plannerCodes = computed(() => [...new Set(props.orders.map(o => props.released.get(o.workOrder)?.plannerCode).filter((c): c is string => Boolean(c)))].sort())
+
+/** La fila inicia un cambio de modelo (setup) respecto a la anterior en la secuencia */
+const isSetup = (o: DraftOrder) => {
+  const i = sequenceOf.value.get(o.workOrder) ?? 0
+  return i > 0 && props.orders[i - 1]!.partNumber !== o.partNumber
+}
+
+// Selección
+const selected = ref<string[]>([])
+const selectAll = computed(() => (props.canEdit
+  ? { all: visibleItems.value.length > 0 && visibleItems.value.every(o => selected.value.includes(o.workOrder)), some: selected.value.length > 0 }
+  : null))
+function toggleAll() {
+  selected.value = selectAll.value?.all ? [] : visibleItems.value.map(o => o.workOrder)
+}
+watch(() => props.orders, (list) => {
+  const ok = new Set(list.map(o => o.workOrder))
+  if (selected.value.some(wo => !ok.has(wo))) selected.value = selected.value.filter(wo => ok.has(wo))
+})
+/** Seleccionadas en el orden de la secuencia */
+const selectedInSequence = computed(() => props.orders.filter(o => selected.value.includes(o.workOrder)))
+const selectedRemovable = computed(() => selectedInSequence.value.filter(o => !o.started).map(o => o.workOrder))
+const selectedHeld = computed(() => selectedInSequence.value.filter(o => holdOf(o.workOrder)).map(o => o.workOrder))
+/** Selección de un grupo completo */
+function groupState(list: DraftOrder[]) {
+  const ids = list.map(o => o.workOrder)
+  const n = ids.filter(id => selected.value.includes(id)).length
+  return { ids, all: ids.length > 0 && n === ids.length, some: n > 0 }
+}
+function toggleGroup(list: DraftOrder[]) {
+  const { ids, all } = groupState(list)
+  selected.value = all ? selected.value.filter(id => !ids.includes(id)) : [...new Set([...selected.value, ...ids])]
+}
+
+function moveSelected(where: 'top' | 'bottom') {
+  const ids = selectedInSequence.value.map(o => o.workOrder)
+  const rest = props.orders.filter(o => !ids.includes(o.workOrder))
+  emit('move', ids, where === 'top' ? (rest[0]?.workOrder ?? null) : null)
+}
+function removeSelected() {
+  emit('remove', selectedRemovable.value)
+  selected.value = []
+}
 
 const listEl = ref<HTMLElement | null>(null)
 useSortableList(listEl, () => ({
   group: { name: 'plan-orders', pull: false, put: true },
   handle: '.drag-handle',
+  // Reordenar solo viendo la secuencia; soltar desde liberadas siempre
+  sort: isSequence.value,
   disabled: !props.canEdit,
 }), {
-  onMove: (from, to) => emit('move', from, to),
-  onDrop: (workOrder, index) => emit('drop', workOrder, index),
+  selected: () => selected.value,
+  onMove: (ids, beforeId) => emit('move', ids, beforeId),
+  onDrop: (ids, beforeId) => emit('drop', ids, beforeId),
 })
 
 function setQty(order: DraftOrder, value: string | number) {
   const qty = Math.round(Number(value))
-  if (qty > 0 && qty !== order.qtyPlanned) emit('update', order.workOrder, { qtyPlanned: qty })
+  if (qty > 0 && qty !== order.qtyPlanned) emit('update', [order.workOrder], { qtyPlanned: qty })
 }
+const firstOther = (o: DraftOrder) => props.orders.find(x => x.workOrder !== o.workOrder)?.workOrder ?? null
 
 // Nota de una orden
 const noteDialog = ref(false)
@@ -59,7 +130,7 @@ function openNote(order: DraftOrder) {
   noteDialog.value = true
 }
 function saveNote() {
-  if (noteOrder.value) emit('update', noteOrder.value.workOrder, { note: noteText.value.trim() || null })
+  if (noteOrder.value) emit('update', [noteOrder.value.workOrder], { note: noteText.value.trim() || null })
   noteDialog.value = false
 }
 
@@ -85,11 +156,29 @@ async function confirmMove() {
   moving.value = false
   if (!moveError.value) moveDialog.value = false
 }
+
+// Hold
+const holdOpen = ref(false)
+const holdMode = ref<'hold' | 'clear'>('hold')
+const holdTargets = ref<string[]>([])
+function openHold(mode: 'hold' | 'clear', workOrders: string[]) {
+  holdMode.value = mode
+  holdTargets.value = workOrders
+  holdOpen.value = true
+}
+async function confirmHold(reason: HoldReason | null, note: string) {
+  const error = reason
+    ? await props.onHold(holdTargets.value, reason, note)
+    : await props.onClearHold(holdTargets.value, note)
+  if (!error) selected.value = []
+  return error
+}
+const holdTip = (hold: OrderHold) => [t(`scheduling.holdReason.${hold.reason}`), hold.note].filter(Boolean).join(': ')
 </script>
 
 <template>
-  <v-card variant="flat" class="border board">
-    <div class="board__header">
+  <v-card variant="flat" class="border orders-card">
+    <div class="orders-card__header">
       <v-icon icon="mdi-format-list-numbered" size="20" class="text-medium-emphasis" />
       <span class="text-title-small font-weight-bold">{{ t('scheduling.planTitle') }}</span>
       <v-chip variant="tonal" label>
@@ -102,13 +191,34 @@ async function confirmMove() {
         {{ t('common.pieces', { n: totalQty.toLocaleString() }) }}
       </v-chip>
       <v-spacer />
+      <v-text-field
+        v-model="state.search"
+        :placeholder="t('scheduling.searchOrdersShort')"
+        prepend-inner-icon="mdi-magnify"
+        clearable
+        class="orders-card__search eps-slim-field"
+        :aria-label="t('scheduling.searchOrders')"
+      />
+    </div>
+
+    <SchedulingOrderToolbar
+      v-model:state="state"
+      :statuses="['PENDING', 'IN_PROGRESS', 'COMPLETED', 'CARRIED_OVER', 'ON_HOLD']"
+      :sorts="['sequence', 'dueDate', 'priority', 'releasedAt', 'workOrder', 'partNumber', 'qty', 'status']"
+      :groups="['none', 'partNumber', 'priority', 'status', 'dueDate', 'delivery', 'hold', 'plannerCode']"
+      :planner-codes="plannerCodes"
+      :defaults="defaults"
+      :select-all="selectAll"
+      @toggle-all="toggleAll"
+    >
+      <!-- Reordenar la secuencia (cambia el plan, no solo la vista) -->
       <v-menu v-if="canEdit" location="bottom end" offset="4">
         <template #activator="{ props: activator }">
-          <v-btn v-bind="activator" size="small" variant="text" prepend-icon="mdi-sort" append-icon="mdi-chevron-down" :disabled="orders.length < 2">
-            {{ t('scheduling.arrange') }}
+          <v-btn v-bind="activator" size="small" variant="tonal" prepend-icon="mdi-auto-fix" :disabled="orders.length < 2">
+            {{ t('scheduling.resequence') }}
           </v-btn>
         </template>
-        <v-list min-width="240">
+        <v-list min-width="250">
           <v-list-subheader>{{ t('scheduling.arrangeHeader') }}</v-list-subheader>
           <v-list-item prepend-icon="mdi-format-list-group" :title="t('scheduling.groupByPart')" :subtitle="t('scheduling.groupByPartHint')" @click="emit('groupByPart')" />
           <v-list-item prepend-icon="mdi-calendar-arrow-right" :title="t('scheduling.sortByDue')" :subtitle="t('scheduling.sortByDueHint')" @click="emit('sortByDue')" />
@@ -116,126 +226,207 @@ async function confirmMove() {
           <v-list-item prepend-icon="mdi-auto-fix" :title="t('scheduling.suggest')" :subtitle="t('scheduling.suggestHint')" @click="emit('suggest')" />
         </v-list>
       </v-menu>
-    </div>
+    </SchedulingOrderToolbar>
 
-    <v-divider />
-
-    <div ref="listEl" class="board__list" :class="{ 'board__list--empty': !orders.length }">
-      <div
-        v-for="(order, index) in orders"
-        :key="order.workOrder"
-        :data-id="order.workOrder"
-        class="sortable-item board__row"
-        :class="{ 'board__row--setup': isSetup(index), 'board__row--urgent': order.priority === 'URGENT' }"
-      >
-        <v-icon v-if="canEdit" icon="mdi-drag-vertical" class="drag-handle" :aria-label="t('scheduling.dragHint')" />
-        <span class="board__seq">{{ index + 1 }}</span>
-        <div class="board__main">
-          <div class="d-flex align-center flex-wrap ga-2">
-            <span class="font-weight-bold">{{ order.workOrder }}</span>
-            <SchedulingPartChip :part-number="order.partNumber" />
-            <v-chip v-if="isSetup(index)" v-tooltip:top="t('scheduling.setupTip')" color="secondary" variant="tonal" prepend-icon="mdi-swap-horizontal" label>
-              {{ t('scheduling.setup') }}
-            </v-chip>
-            <v-chip v-if="order.carried" color="warning" variant="tonal" prepend-icon="mdi-calendar-arrow-right" label>
-              {{ t('scheduling.carried') }}
-            </v-chip>
-          </div>
-          <div v-if="order.note" class="board__note">
-            <v-icon icon="mdi-note-text-outline" size="14" /> {{ order.note }}
-          </div>
-        </div>
-
-        <SchedulingDueChip :due-date="order.dueDate" :delivery="progressByWo.get(order.workOrder)?.delivery" />
-
-        <v-chip
-          v-if="status !== 'DRAFT' && progressByWo.get(order.workOrder)"
-          variant="tonal"
-          :color="orderStatusStyle[progressByWo.get(order.workOrder)!.orderStatus].color"
-          :prepend-icon="orderStatusStyle[progressByWo.get(order.workOrder)!.orderStatus].icon"
-          label
-        >
-          {{ t(`scheduling.orderStatus.${progressByWo.get(order.workOrder)!.orderStatus}`) }}
-        </v-chip>
-
-        <v-text-field
-          :model-value="order.qtyPlanned"
-          type="number"
-          min="1"
-          :readonly="!canEdit"
-          class="board__qty eps-num-field"
-          :aria-label="t('scheduling.qtyPlanned')"
-          @update:model-value="setQty(order, $event)"
-        />
-
-        <v-menu :disabled="!canEdit" location="bottom end" offset="4">
+    <!-- Acciones sobre la selección -->
+    <v-expand-transition>
+      <div v-if="canEdit && selected.length" class="orders-card__selection">
+        <span class="font-weight-medium">{{ t('scheduling.nSelected', { n: selected.length }) }}</span>
+        <v-spacer />
+        <v-btn v-tooltip:top="t('scheduling.toTop')" icon="mdi-format-vertical-align-top" size="x-small" variant="text" :aria-label="t('scheduling.toTop')" @click="moveSelected('top')" />
+        <v-btn v-tooltip:top="t('scheduling.toBottom')" icon="mdi-format-vertical-align-bottom" size="x-small" variant="text" :aria-label="t('scheduling.toBottom')" @click="moveSelected('bottom')" />
+        <v-menu location="bottom end" offset="4">
           <template #activator="{ props: activator }">
-            <v-chip
-              v-tooltip:top="t('scheduling.priorityTip')"
-              v-bind="activator"
-              variant="tonal"
-              :color="priorityStyle[order.priority].color"
-              :prepend-icon="priorityStyle[order.priority].icon"
-              :append-icon="canEdit ? 'mdi-menu-down' : undefined"
-              label
-              class="board__priority"
-            >
-              {{ t(`scheduling.priority.${order.priority}`) }}
-            </v-chip>
+            <v-btn v-bind="activator" size="small" variant="text" prepend-icon="mdi-flag-outline">
+              {{ t('scheduling.priorityShort') }}
+            </v-btn>
           </template>
           <v-list min-width="160">
             <v-list-subheader>{{ t('scheduling.priorityTip') }}</v-list-subheader>
-            <v-list-item
-              v-for="priority in priorities"
-              :key="priority"
-              :title="t(`scheduling.priority.${priority}`)"
-              :active="priority === order.priority"
-              :color="priorityStyle[priority].color"
-              @click="emit('update', order.workOrder, { priority })"
-            >
+            <v-list-item v-for="p in priorities" :key="p" :title="t(`scheduling.priority.${p}`)" @click="emit('update', selected, { priority: p })">
               <template #prepend>
-                <v-icon :icon="priorityStyle[priority].icon" :color="priorityStyle[priority].color" />
-              </template>
-              <template v-if="priority === order.priority" #append>
-                <v-icon icon="mdi-check" size="16" />
+                <v-icon :icon="priorityStyle[p].icon" :color="priorityStyle[p].color" />
               </template>
             </v-list-item>
           </v-list>
         </v-menu>
-
-        <v-menu v-if="canEdit" location="bottom end" offset="4">
-          <template #activator="{ props: activator }">
-            <v-btn v-bind="activator" icon="mdi-dots-horizontal" size="x-small" variant="text" class="board__more" :aria-label="t('scheduling.orderActions')" />
-          </template>
-          <v-list min-width="220">
-            <v-list-subheader>{{ order.workOrder }}</v-list-subheader>
-            <v-list-item prepend-icon="mdi-format-vertical-align-top" :title="t('scheduling.toTop')" :disabled="index === 0" @click="emit('move', index, 0)" />
-            <v-list-item prepend-icon="mdi-format-vertical-align-bottom" :title="t('scheduling.toBottom')" :disabled="index === orders.length - 1" @click="emit('move', index, orders.length - 1)" />
-            <v-list-item prepend-icon="mdi-note-edit-outline" :title="t(order.note ? 'scheduling.editNote' : 'scheduling.addNote')" @click="openNote(order)" />
-            <v-list-item
-              v-if="status === 'RELEASED'"
-              prepend-icon="mdi-transfer-right"
-              :title="t('scheduling.moveToLine')"
-              :subtitle="order.started ? t('scheduling.startedLocked') : undefined"
-              :disabled="order.started || !otherLines.length"
-              @click="openMove(order)"
-            />
-            <v-divider />
-            <v-list-item
-              prepend-icon="mdi-playlist-remove"
-              base-color="error"
-              :title="t('scheduling.removeFromPlan')"
-              :subtitle="order.started ? t('scheduling.startedLocked') : undefined"
-              :disabled="order.started"
-              @click="emit('remove', order.workOrder)"
-            />
-          </v-list>
-        </v-menu>
+        <v-btn size="small" variant="text" color="error" prepend-icon="mdi-pause-octagon-outline" @click="openHold('hold', selected)">
+          {{ t('scheduling.hold') }}
+        </v-btn>
+        <v-btn v-if="selectedHeld.length" size="small" variant="text" color="success" prepend-icon="mdi-play-circle-outline" @click="openHold('clear', selectedHeld)">
+          {{ t('scheduling.clearHold') }}
+        </v-btn>
+        <v-btn v-if="selectedRemovable.length" v-tooltip:top="t('scheduling.removeFromPlan')" icon="mdi-playlist-remove" size="x-small" variant="text" color="error" :aria-label="t('scheduling.removeFromPlan')" @click="removeSelected" />
+        <v-btn v-tooltip:top="t('scheduling.clearSelection')" icon="mdi-close" size="x-small" variant="text" :aria-label="t('scheduling.clearSelection')" @click="selected = []" />
       </div>
+    </v-expand-transition>
+
+    <!-- Vista agrupada u ordenada: la secuencia no se cambia arrastrando -->
+    <div v-if="canEdit && !isSequence && orders.length" class="orders-card__notice">
+      <v-icon icon="mdi-information-outline" size="14" />
+      <span>{{ t('scheduling.viewNotSequence') }}</span>
+      <v-btn size="x-small" variant="text" color="primary" @click="state = { ...state, sort: 'sequence', group: 'none', desc: false }">
+        {{ t('scheduling.showSequence') }}
+      </v-btn>
+    </div>
+
+    <v-divider />
+
+    <div ref="listEl" class="orders-card__list" :class="{ 'orders-card__list--empty': !orders.length }">
+      <template v-for="group in groups" :key="group.key">
+        <div v-if="state.group !== 'none'" class="orders-group">
+          <span class="order-row__grip" />
+          <v-checkbox-btn
+            v-if="canEdit"
+            :model-value="groupState(group.orders).all"
+            :indeterminate="groupState(group.orders).some && !groupState(group.orders).all"
+            class="order-row__check"
+            :aria-label="t('scheduling.selectGroup', { group: group.label })"
+            @update:model-value="toggleGroup(group.orders)"
+          />
+          <v-icon v-if="group.delivery" :icon="deliveryStyle[group.delivery].icon" :color="deliveryStyle[group.delivery].color" size="14" />
+          <SchedulingPartChip v-if="state.group === 'partNumber'" :part-number="group.key" />
+          <span v-else>{{ group.label }}</span>
+          <span class="orders-group__meta">{{ t('scheduling.groupMeta', { n: group.orders.length, qty: group.qty.toLocaleString() }) }}</span>
+        </div>
+        <div
+          v-for="order in group.orders"
+          :key="order.workOrder"
+          :data-id="order.workOrder"
+          class="sortable-item order-row"
+          :class="{
+            'order-row--urgent': order.priority === 'URGENT',
+            'order-row--held': holdOf(order.workOrder),
+            'order-row--selected': selected.includes(order.workOrder),
+          }"
+        >
+          <span class="order-row__grip">
+            <v-icon v-if="canEdit" icon="mdi-drag-vertical" class="drag-handle" :aria-label="t('scheduling.dragHint')" />
+          </span>
+          <v-checkbox-btn v-if="canEdit" v-model="selected" :value="order.workOrder" class="order-row__check" :aria-label="order.workOrder" />
+          <span v-tooltip:top="t('scheduling.sequenceTip')" class="order-row__seq">{{ (sequenceOf.get(order.workOrder) ?? 0) + 1 }}</span>
+          <div class="order-row__main">
+            <div class="order-row__title">
+              <span class="font-weight-bold">{{ order.workOrder }}</span>
+              <SchedulingPartChip :part-number="order.partNumber" />
+              <v-chip v-if="isSetup(order)" v-tooltip:top="t('scheduling.setupTip')" color="secondary" variant="tonal" prepend-icon="mdi-swap-horizontal" label>
+                {{ t('scheduling.setup') }}
+              </v-chip>
+              <v-chip v-if="order.carried" color="warning" variant="tonal" prepend-icon="mdi-calendar-arrow-right" label>
+                {{ t('scheduling.carried') }}
+              </v-chip>
+              <v-chip v-if="holdOf(order.workOrder)" v-tooltip:top="holdTip(holdOf(order.workOrder)!)" color="error" variant="tonal" prepend-icon="mdi-pause-octagon-outline" label>
+                {{ t('scheduling.onHold') }}
+              </v-chip>
+            </div>
+            <div v-if="order.note" class="order-row__meta">
+              <v-icon icon="mdi-note-text-outline" size="13" />
+              <span class="order-row__note">{{ order.note }}</span>
+            </div>
+          </div>
+
+          <SchedulingDueChip :due-date="order.dueDate" :delivery="progressByWo.get(order.workOrder)?.delivery" />
+
+          <v-chip
+            v-if="status !== 'DRAFT' && progressByWo.get(order.workOrder)"
+            variant="tonal"
+            :color="orderStatusStyle[progressByWo.get(order.workOrder)!.orderStatus].color"
+            :prepend-icon="orderStatusStyle[progressByWo.get(order.workOrder)!.orderStatus].icon"
+            label
+          >
+            {{ t(`scheduling.orderStatus.${progressByWo.get(order.workOrder)!.orderStatus}`) }}
+          </v-chip>
+
+          <v-text-field
+            :model-value="order.qtyPlanned"
+            type="number"
+            min="1"
+            :readonly="!canEdit"
+            class="order-row__qty eps-num-field"
+            :aria-label="t('scheduling.qtyPlanned')"
+            @update:model-value="setQty(order, $event)"
+          />
+
+          <v-menu :disabled="!canEdit" location="bottom end" offset="4">
+            <template #activator="{ props: activator }">
+              <v-chip
+                v-tooltip:top="t('scheduling.priorityTip')"
+                v-bind="activator"
+                variant="tonal"
+                :color="priorityStyle[order.priority].color"
+                :prepend-icon="priorityStyle[order.priority].icon"
+                :append-icon="canEdit ? 'mdi-menu-down' : undefined"
+                label
+                class="order-row__priority"
+              >
+                {{ t(`scheduling.priority.${order.priority}`) }}
+              </v-chip>
+            </template>
+            <v-list min-width="160">
+              <v-list-subheader>{{ t('scheduling.priorityTip') }}</v-list-subheader>
+              <v-list-item
+                v-for="priority in priorities"
+                :key="priority"
+                :title="t(`scheduling.priority.${priority}`)"
+                :active="priority === order.priority"
+                :color="priorityStyle[priority].color"
+                @click="emit('update', [order.workOrder], { priority })"
+              >
+                <template #prepend>
+                  <v-icon :icon="priorityStyle[priority].icon" :color="priorityStyle[priority].color" />
+                </template>
+                <template v-if="priority === order.priority" #append>
+                  <v-icon icon="mdi-check" size="16" />
+                </template>
+              </v-list-item>
+            </v-list>
+          </v-menu>
+
+          <div class="order-row__actions">
+            <v-menu v-if="canEdit" location="bottom end" offset="4">
+              <template #activator="{ props: activator }">
+                <v-btn v-bind="activator" icon="mdi-dots-horizontal" size="x-small" variant="text" class="order-row__more" :aria-label="t('scheduling.orderActions')" />
+              </template>
+              <v-list min-width="220">
+                <v-list-subheader>{{ order.workOrder }}</v-list-subheader>
+                <v-list-item prepend-icon="mdi-format-vertical-align-top" :title="t('scheduling.toTop')" :disabled="sequenceOf.get(order.workOrder) === 0" @click="emit('move', [order.workOrder], firstOther(order))" />
+                <v-list-item prepend-icon="mdi-format-vertical-align-bottom" :title="t('scheduling.toBottom')" :disabled="sequenceOf.get(order.workOrder) === orders.length - 1" @click="emit('move', [order.workOrder], null)" />
+                <v-list-item prepend-icon="mdi-note-edit-outline" :title="t(order.note ? 'scheduling.editNote' : 'scheduling.addNote')" @click="openNote(order)" />
+                <v-list-item
+                  prepend-icon="mdi-pause-octagon-outline"
+                  :title="holdOf(order.workOrder) ? t('scheduling.changeHold') : t('scheduling.hold')"
+                  @click="openHold('hold', [order.workOrder])"
+                />
+                <v-list-item v-if="holdOf(order.workOrder)" prepend-icon="mdi-play-circle-outline" base-color="success" :title="t('scheduling.clearHold')" @click="openHold('clear', [order.workOrder])" />
+                <v-list-item
+                  v-if="status === 'RELEASED'"
+                  prepend-icon="mdi-transfer-right"
+                  :title="t('scheduling.moveToLine')"
+                  :subtitle="order.started ? t('scheduling.startedLocked') : undefined"
+                  :disabled="order.started || !otherLines.length"
+                  @click="openMove(order)"
+                />
+                <v-divider />
+                <v-list-item
+                  prepend-icon="mdi-playlist-remove"
+                  base-color="error"
+                  :title="t('scheduling.removeFromPlan')"
+                  :subtitle="order.started ? t('scheduling.startedLocked') : undefined"
+                  :disabled="order.started"
+                  @click="emit('remove', [order.workOrder])"
+                />
+              </v-list>
+            </v-menu>
+          </div>
+        </div>
+      </template>
       <!-- Fuera de los índices de arrastre (no tiene la clase sortable-item) -->
-      <div v-if="!orders.length" class="board__empty">
-        <v-icon icon="mdi-gesture-tap-hold" size="32" class="mb-2" />
+      <div v-if="!orders.length" class="orders-card__empty">
+        <v-icon icon="mdi-gesture-tap-hold" size="28" class="mb-2" />
         <div>{{ canEdit ? t('scheduling.emptyPlanEdit') : t('scheduling.emptyPlan') }}</div>
+      </div>
+      <div v-else-if="!visibleItems.length" class="orders-card__empty">
+        {{ t('scheduling.noMatches') }}
       </div>
     </div>
 
@@ -261,100 +452,7 @@ async function confirmMove() {
       <v-select v-model="moveLine" :items="otherLines" :label="t('scheduling.targetLine')" />
       <v-textarea v-model="moveNote" :label="t('scheduling.moveReason')" rows="2" auto-grow />
     </AppFormDialog>
+
+    <SchedulingHoldDialog v-model="holdOpen" :work-orders="holdTargets" :mode="holdMode" :on-confirm="confirmHold" />
   </v-card>
 </template>
-
-<style scoped>
-.board__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-}
-
-.board__list {
-  min-height: 72px;
-  max-height: 62vh;
-  overflow-y: auto;
-}
-
-/* Sin órdenes: la lista queda como zona para soltar */
-.board__list--empty {
-  margin: 12px;
-  border: 2px dashed rgba(var(--v-border-color), 0.3);
-  border-radius: 8px;
-}
-
-.board__empty {
-  padding: 16px;
-  text-align: center;
-  font-size: 0.875rem;
-  pointer-events: none;
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-}
-
-.board__row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 10px 5px 2px;
-  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-  background: rgb(var(--v-theme-surface));
-}
-
-/* Cambio de número de parte: línea superior marcada */
-.board__row--setup {
-  border-top: 2px solid rgba(var(--v-theme-secondary), 0.6);
-}
-
-.board__row--urgent {
-  box-shadow: inset 3px 0 0 rgb(var(--v-theme-error));
-}
-
-.board__seq {
-  width: 24px;
-  text-align: end;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-}
-
-.board__main {
-  flex: 1;
-  min-width: 0;
-  font-size: 0.875rem;
-}
-
-.board__note {
-  font-size: 0.75rem;
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.board__qty {
-  flex: 0 0 76px;
-}
-
-.board__priority {
-  min-width: 84px;
-  cursor: pointer;
-}
-
-.board__more {
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-}
-
-.drag-handle {
-  cursor: grab;
-  color: rgba(var(--v-theme-on-surface), 0.45);
-  touch-action: none;
-}
-
-:deep(.sortable-ghost) {
-  opacity: 0.4;
-  background: rgba(var(--v-theme-primary), 0.12);
-}
-</style>

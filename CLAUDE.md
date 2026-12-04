@@ -145,4 +145,8 @@ Primer módulo: verificación de material por escaneo. Nombre corto `eps` en com
 - 2026-12-03: 28 moldes de Coils y 236 refacciones/consumibles del plan de refaccionamiento en el catálogo cifrado
   (migración 016, `docs/07`). Scrap con datos automáticos (orden, parte, molde, Mold Counter, ciclos) y costo estándar
   del end item (`p_std_cost` / `local.set_work_order_cost`); aviso ≥ 100 USD de ICC-8.7-03.
+- 2026-12-03: Scheduling: hold de órdenes (migración 017, `docs/04` §9.1), vista compartida de las dos tarjetas
+  (`useOrderView` + `SchedulingOrderToolbar`: filtros, agrupar, ordenar), selección múltiple y por grupo, arrastre en
+  grupo (`useSortableList` por ids), selector de línea en menú. Simulación Dev: BOM real de ejemplo local
+  (`services/nuxt-app/.dev-data/sample-bom.json`, fuera de git) como orden activa, end item y BOM.
 - Fase 3 (runbook): completar las páginas *pendiente* de `services/nuxt-app/content/2.runbook/`.
